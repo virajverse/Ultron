@@ -1,0 +1,1070 @@
+[
+ {
+  "path": "Runtime/__init__.py",
+  "slice": "s14_runtime_core",
+  "lines": 1,
+  "bytes": 37,
+  "doc": "",
+  "classes": [],
+  "funcs": [],
+  "imports": [],
+  "findings": [],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "Runtime/api.py",
+  "slice": "s14_runtime_core",
+  "lines": 225,
+  "bytes": 8570,
+  "doc": "Runtime Public API\n==================\nClean public interface for Boot Manager.\nBoot Manager should ONLY call these functions - no internal access.\n\nAuthor: Viraj (Taliyo Tech)",
+  "classes": [],
+  "funcs": [
+   {
+    "name": "boot",
+    "line": 17,
+    "end": 34,
+    "args": [],
+    "async": false,
+    "doc": "PUBLIC API: Boot runtime infrastructure.\nDiscovers hardware, loads drivers, registers organs automatically.\n\nReturns:\n    bool: True if boot successful"
+   },
+   {
+    "name": "is_ready",
+    "line": 37,
+    "end": 51,
+    "args": [],
+    "async": false,
+    "doc": "PUBLIC API: Check if runtime is ready.\n\nReturns:\n    bool: True if runtime operational"
+   },
+   {
+    "name": "mount_organs",
+    "line": 54,
+    "end": 159,
+    "args": [],
+    "async": false,
+    "doc": "PUBLIC API: Mount physical organs in persistent mode.\nBoot Manager calls this WITHOUT knowing driver classes.\nRespects ULTRON_SCREEN_ONLY, ULTRON_DISABLE_CAMERA, ULTRON_DISABLE_MIC env flags.\n\nReturns:\n    dict: Mounted organ handles (screen, camera, microphone, etc.)"
+   },
+   {
+    "name": "unmount_organs",
+    "line": 162,
+    "end": 197,
+    "args": [
+     "organs"
+    ],
+    "async": false,
+    "doc": "PUBLIC API: Unmount and close all organs.\n\nArgs:\n    organs: Dict of organ handles from mount_organs()"
+   },
+   {
+    "name": "get_health",
+    "line": 200,
+    "end": 225,
+    "args": [],
+    "async": false,
+    "doc": "PUBLIC API: Get runtime health status.\n\nReturns:\n    dict: Health metrics (without exposing internals)"
+   }
+  ],
+  "imports": [
+   {
+    "name": "os",
+    "orig": "os",
+    "module": "os",
+    "rel": "",
+    "is_module": false,
+    "line": 10
+   },
+   {
+    "name": "logging",
+    "orig": "logging",
+    "module": "logging",
+    "rel": "",
+    "is_module": false,
+    "line": 11
+   },
+   {
+    "name": "Dict",
+    "orig": "Dict",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 12
+   },
+   {
+    "name": "Any",
+    "orig": "Any",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 12
+   },
+   {
+    "name": "Optional",
+    "orig": "Optional",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 12
+   },
+   {
+    "name": "bootstrap_runtime",
+    "orig": "bootstrap_runtime",
+    "module": "Runtime.core.bootstrap",
+    "rel": "Runtime/core/bootstrap.py",
+    "is_module": false,
+    "line": 26
+   },
+   {
+    "name": "DeviceManager",
+    "orig": "DeviceManager",
+    "module": "Runtime.core.device_manager",
+    "rel": "Runtime/core/device_manager.py",
+    "is_module": false,
+    "line": 28
+   },
+   {
+    "name": "RuntimeContext",
+    "orig": "RuntimeContext",
+    "module": "Runtime.core.context",
+    "rel": "Runtime/core/context.py",
+    "is_module": false,
+    "line": 45
+   },
+   {
+    "name": "RuntimeState",
+    "orig": "RuntimeState",
+    "module": "Runtime.core.state_machine",
+    "rel": "Runtime/core/state_machine.py",
+    "is_module": false,
+    "line": 46
+   },
+   {
+    "name": "RuntimeContext",
+    "orig": "RuntimeContext",
+    "module": "Runtime.core.context",
+    "rel": "Runtime/core/context.py",
+    "is_module": false,
+    "line": 208
+   },
+   {
+    "name": "EventBusSensoryDispatcher",
+    "orig": "EventBusSensoryDispatcher",
+    "module": "Connector.adapters.dispatcher",
+    "rel": "Connector/adapters/dispatcher.py",
+    "is_module": false,
+    "line": 68
+   },
+   {
+    "name": "CameraAdapter",
+    "orig": "CameraAdapter",
+    "module": "Connector.adapters.camera",
+    "rel": "Connector/adapters/camera.py",
+    "is_module": false,
+    "line": 86
+   },
+   {
+    "name": "AudioAdapter",
+    "orig": "AudioAdapter",
+    "module": "Connector.adapters.audio",
+    "rel": "Connector/adapters/audio.py",
+    "is_module": false,
+    "line": 107
+   },
+   {
+    "name": "ScreenAdapter",
+    "orig": "ScreenAdapter",
+    "module": "Connector.adapters.screen",
+    "rel": "Connector/adapters/screen.py",
+    "is_module": false,
+    "line": 124
+   },
+   {
+    "name": "PILImageGrabDriver",
+    "orig": "PILImageGrabDriver",
+    "module": "Runtime.drivers.screen.pil_driver",
+    "rel": "Runtime/drivers/screen/pil_driver.py",
+    "is_module": false,
+    "line": 125
+   },
+   {
+    "name": "Eye",
+    "orig": "Eye",
+    "module": "Runtime.organs.eye.system",
+    "rel": "Runtime/organs/eye/system.py",
+    "is_module": false,
+    "line": 140
+   }
+  ],
+  "findings": [
+   {
+    "kind": "SWALLOWED_RETURN_DEFAULT",
+    "line": 32,
+    "text": "except -> return False"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 32,
+    "text": "except Exception"
+   },
+   {
+    "kind": "SWALLOWED_RETURN_DEFAULT",
+    "line": 50,
+    "text": "except -> return False"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 50,
+    "text": "except Exception"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 156,
+    "text": "except Exception"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 70,
+    "text": "except Exception"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 99,
+    "text": "except Exception"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 116,
+    "text": "except Exception"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 151,
+    "text": "except Exception"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 142,
+    "text": "except Exception"
+   },
+   {
+    "kind": "BARE_EXCEPT",
+    "line": 176,
+    "text": "def unmount_organs(organs: Dict[str, Any]) -> None:"
+   },
+   {
+    "kind": "SILENT_EXCEPT_PASS",
+    "line": 176,
+    "text": "except *: pass"
+   },
+   {
+    "kind": "BARE_EXCEPT",
+    "line": 186,
+    "text": "def unmount_organs(organs: Dict[str, Any]) -> None:"
+   },
+   {
+    "kind": "SILENT_EXCEPT_PASS",
+    "line": 186,
+    "text": "except *: pass"
+   },
+   {
+    "kind": "BARE_EXCEPT",
+    "line": 196,
+    "text": "def unmount_organs(organs: Dict[str, Any]) -> None:"
+   },
+   {
+    "kind": "SILENT_EXCEPT_PASS",
+    "line": 196,
+    "text": "except *: pass"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 223,
+    "text": "except Exception"
+   }
+  ],
+  "edges": [
+   {
+    "edge_id": "E00305",
+    "source_layer": "SG_RUNTIME",
+    "source_node": "boot",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "bootstrap_runtime",
+    "signal_name": "bootstrap_runtime",
+    "payload_or_schema": "args",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "Runtime/api.py:27 -> Runtime/core/bootstrap.py:bootstrap_runtime",
+    "note": ""
+   },
+   {
+    "edge_id": "E00306",
+    "source_layer": "SG_RUNTIME",
+    "source_node": "boot",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "DeviceManager.__init__",
+    "signal_name": "DeviceManager.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "Runtime/api.py:29 -> Runtime/core/device_manager.py:DeviceManager.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E00307",
+    "source_layer": "SG_RUNTIME",
+    "source_node": "boot",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "DeviceManager",
+    "signal_name": "DeviceManager",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "Runtime/api.py:29 -> Runtime/core/device_manager.py:DeviceManager",
+    "note": ""
+   },
+   {
+    "edge_id": "E00308",
+    "source_layer": "SG_RUNTIME",
+    "source_node": "boot",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "DeviceManager.bootstrap_all_available_devices",
+    "signal_name": "DeviceManager.bootstrap_all_available_devices",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "Runtime/api.py:30 -> Runtime/core/device_manager.py:DeviceManager.bootstrap_all_available_devices",
+    "note": ""
+   },
+   {
+    "edge_id": "E00309",
+    "source_layer": "SG_RUNTIME",
+    "source_node": "is_ready",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "RuntimeContext.get_instance",
+    "signal_name": "RuntimeContext.get_instance",
+    "payload_or_schema": "cls",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "Runtime/api.py:47 -> Runtime/core/context.py:RuntimeContext.get_instance",
+    "note": ""
+   },
+   {
+    "edge_id": "E00310",
+    "source_layer": "SG_RUNTIME",
+    "source_node": "mount_organs",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "EventBusSensoryDispatcher.__init__",
+    "signal_name": "EventBusSensoryDispatcher.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "Runtime/api.py:69 -> Connector/adapters/dispatcher.py:EventBusSensoryDispatcher.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E00311",
+    "source_layer": "SG_RUNTIME",
+    "source_node": "mount_organs",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "EventBusSensoryDispatcher",
+    "signal_name": "EventBusSensoryDispatcher",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "Runtime/api.py:69 -> Connector/adapters/dispatcher.py:EventBusSensoryDispatcher",
+    "note": ""
+   },
+   {
+    "edge_id": "E00312",
+    "source_layer": "SG_RUNTIME",
+    "source_node": "mount_organs",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "CameraAdapter.__init__",
+    "signal_name": "CameraAdapter.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "Runtime/api.py:87 -> Connector/adapters/camera.py:CameraAdapter.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E00313",
+    "source_layer": "SG_RUNTIME",
+    "source_node": "mount_organs",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "CameraAdapter",
+    "signal_name": "CameraAdapter",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "Runtime/api.py:87 -> Connector/adapters/camera.py:CameraAdapter",
+    "note": ""
+   },
+   {
+    "edge_id": "E00314",
+    "source_layer": "SG_RUNTIME",
+    "source_node": "mount_organs",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "CameraAdapter.initialize",
+    "signal_name": "CameraAdapter.initialize",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "Runtime/api.py:92 -> Connector/adapters/camera.py:CameraAdapter.initialize",
+    "note": ""
+   },
+   {
+    "edge_id": "E00315",
+    "source_layer": "SG_RUNTIME",
+    "source_node": "mount_organs",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "CameraAdapter.capture",
+    "signal_name": "CameraAdapter.capture",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "Runtime/api.py:94 -> Runtime/core/adapters/camera_adapter.py:CameraAdapter.capture",
+    "note": ""
+   },
+   {
+    "edge_id": "E00316",
+    "source_layer": "SG_RUNTIME",
+    "source_node": "mount_organs",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "AudioAdapter.__init__",
+    "signal_name": "AudioAdapter.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "Runtime/api.py:108 -> Connector/adapters/audio.py:AudioAdapter.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E00317",
+    "source_layer": "SG_RUNTIME",
+    "source_node": "mount_organs",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "AudioAdapter",
+    "signal_name": "AudioAdapter",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "Runtime/api.py:108 -> Connector/adapters/audio.py:AudioAdapter",
+    "note": ""
+   },
+   {
+    "edge_id": "E00318",
+    "source_layer": "SG_RUNTIME",
+    "source_node": "mount_organs",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "AudioAdapter.initialize",
+    "signal_name": "AudioAdapter.initialize",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "Runtime/api.py:113 -> Connector/adapters/audio.py:AudioAdapter.initialize",
+    "note": ""
+   },
+   {
+    "edge_id": "E00319",
+    "source_layer": "SG_RUNTIME",
+    "source_node": "mount_organs",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "PILImageGrabDriver.__init__",
+    "signal_name": "PILImageGrabDriver.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "Runtime/api.py:126 -> Runtime/drivers/screen/pil_driver.py:PILImageGrabDriver.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E00320",
+    "source_layer": "SG_RUNTIME",
+    "source_node": "mount_organs",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "PILImageGrabDriver",
+    "signal_name": "PILImageGrabDriver",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "Runtime/api.py:126 -> Runtime/drivers/screen/pil_driver.py:PILImageGrabDriver",
+    "note": ""
+   },
+   {
+    "edge_id": "E00321",
+    "source_layer": "SG_RUNTIME",
+    "source_node": "mount_organs",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "PILImageGrabDriver.open",
+    "signal_name": "PILImageGrabDriver.open",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "Runtime/api.py:127 -> Runtime/drivers/screen/pil_driver.py:PILImageGrabDriver.open",
+    "note": ""
+   },
+   {
+    "edge_id": "E00322",
+    "source_layer": "SG_RUNTIME",
+    "source_node": "mount_organs",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "ScreenAdapter.__init__",
+    "signal_name": "ScreenAdapter.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "Runtime/api.py:128 -> Connector/adapters/screen.py:ScreenAdapter.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E00323",
+    "source_layer": "SG_RUNTIME",
+    "source_node": "mount_organs",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "ScreenAdapter",
+    "signal_name": "ScreenAdapter",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "Runtime/api.py:128 -> Connector/adapters/screen.py:ScreenAdapter",
+    "note": ""
+   },
+   {
+    "edge_id": "E00324",
+    "source_layer": "SG_RUNTIME",
+    "source_node": "mount_organs",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "ScreenAdapter.initialize",
+    "signal_name": "ScreenAdapter.initialize",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "Runtime/api.py:134 -> Connector/adapters/screen.py:ScreenAdapter.initialize",
+    "note": ""
+   },
+   {
+    "edge_id": "E00325",
+    "source_layer": "SG_RUNTIME",
+    "source_node": "mount_organs",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "Eye.__init__",
+    "signal_name": "Eye.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "Runtime/api.py:141 -> Runtime/organs/eye/system.py:Eye.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E00326",
+    "source_layer": "SG_RUNTIME",
+    "source_node": "mount_organs",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "Eye",
+    "signal_name": "Eye",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "Runtime/api.py:141 -> Runtime/organs/eye/system.py:Eye",
+    "note": ""
+   },
+   {
+    "edge_id": "E00327",
+    "source_layer": "SG_RUNTIME",
+    "source_node": "mount_organs",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "ScreenAdapter.connect_eye",
+    "signal_name": "ScreenAdapter.connect_eye",
+    "payload_or_schema": "eye",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "Runtime/api.py:145 -> Connector/adapters/screen.py:ScreenAdapter.connect_eye",
+    "note": ""
+   },
+   {
+    "edge_id": "E00328",
+    "source_layer": "SG_RUNTIME",
+    "source_node": "get_health",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "RuntimeContext.get_instance",
+    "signal_name": "RuntimeContext.get_instance",
+    "payload_or_schema": "cls",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "Runtime/api.py:209 -> Runtime/core/context.py:RuntimeContext.get_instance",
+    "note": ""
+   }
+  ],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "Runtime/lifecycle/recovery_sequence.py",
+  "slice": "s14_runtime_core",
+  "lines": 256,
+  "bytes": 10532,
+  "doc": "RecoverySequence \u2014 5-Level Progressive Watchdog Recovery Engine.\n\nLevel 1: Retry \u2014 re-executes the failing subsystem cycle.\nLevel 2: Reset \u2014 re-initializes the subsystem from scratch.\nLevel 3: Adapter Restart \u2014 iterates failed adapters and calls initialize() on each,\n         with per-adapter error isolation.\nLevel 4: Thread Pool Cleanup \u2014 prunes dead thread references from context.threads,\n         then transitions the circuit breaker from OPEN \u2192 HALF_OPEN.\nLevel 5: Degraded Mode \u2014 switches the Runtime to DEGRADED state and disables\n         non-essential subsystems until the next recovery wi",
+  "classes": [
+   {
+    "name": "CircuitState",
+    "line": 26,
+    "end": 30,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "RecoverySequence",
+    "line": 33,
+    "end": 255,
+    "abstract": false,
+    "attrs": [
+     [
+      "context",
+      40
+     ],
+     [
+      "escalation_level",
+      41
+     ],
+     [
+      "circuit_state",
+      42
+     ],
+     [
+      "failure_count",
+      43
+     ],
+     [
+      "_lock",
+      44
+     ]
+    ],
+    "bases": [],
+    "doc": "RecoverySequence orchestrates circuit breaker states and 5 progressive levels\nof watchdog recovery escalation matching specs/recovery_sequence.md.",
+    "methods": [
+     {
+      "name": "__init__",
+      "line": 39,
+      "end": 44,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "trigger_escalation",
+      "line": 50,
+      "end": 70,
+      "abstract": false,
+      "args": [
+       "reason"
+      ],
+      "async": false,
+      "doc": "Escalates watchdog recovery across 5 progressive levels."
+     },
+     {
+      "name": "_level_1_gc",
+      "line": 76,
+      "end": 81,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "Level 1: Force Python garbage collection to free leaked heap memory."
+     },
+     {
+      "name": "_level_2_cache_clear",
+      "line": 83,
+      "end": 89,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "Level 2: Invalidate runtime capability cache to force re-discovery on next query."
+     },
+     {
+      "name": "_level_3_restart_adapters",
+      "line": 91,
+      "end": 131,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "Level 3: Real adapter restart \u2014 iterates the AdapterRegistry and calls\ninitialize() on every adapter whose health status reports FAILED.\n\nEach adapter restart is isolated: if one adapter's initialize() throws,\nthe exception is caught and logged, but other adapters still proceed."
+     },
+     {
+      "name": "_level_4_prune_threads",
+      "line": 133,
+      "end": 169,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "Level 4: Prune dead thread references from RuntimeContext.threads list.\n\nRemoves all Thread objects where is_alive() == False. This is the\ncorrect thread pool cleanup for this runtime \u2014 dead thread handles\nare garbage-collected, releasing their stack memory.\n\nAlso transitions the circuit breaker from OPEN \u2192 HALF_OPEN to allow\nthe next incoming request to serve as a probe retry."
+     },
+     {
+      "name": "_level_5_safe_degraded_mode",
+      "line": 171,
+      "end": 185,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "Level 5: Transition to MANUAL_RECOVERY_REQUIRED \u2014 safe degraded mode.\n\nAll previous recovery levels have failed. The system enters minimum viable\noperation \u2014 only mandatory core subsystems remain active. Manual\nintervention is required to restore full functionality."
+     },
+     {
+      "name": "report_failure",
+      "line": 191,
+      "end": 223,
+      "abstract": false,
+      "args": [
+       "adapter_id"
+      ],
+      "async": false,
+      "doc": "Reports adapter failure and transitions circuit breaker state.\n\nCircuit breaker states:\n  CLOSED    (0\u20132 failures) \u2192 normal operation\n  OPEN      (\u22653 failures)  \u2192 requests blocked, escalation triggered\n  HALF_OPEN               \u2192 probe allowed; success resets, failure re-opens"
+     },
+     {
+      "name": "report_success",
+      "line": 225,
+      "end": 238,
+      "abstract": false,
+      "args": [
+       "adapter_id"
+      ],
+      "async": false,
+      "doc": "Reports a successful adapter operation. If the circuit was HALF_OPEN,\nthis probe success closes the circuit and resets the failure counter."
+     },
+     {
+      "name": "reset_escalation",
+      "line": 240,
+      "end": 255,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "Resets escalation level and failure count after manual recovery.\nCall this after human intervention has restored the system from\nLevel 5 MANUAL_RECOVERY_REQUIRED state."
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "threading",
+    "orig": "threading",
+    "module": "threading",
+    "rel": "",
+    "is_module": false,
+    "line": 17
+   },
+   {
+    "name": "logging",
+    "orig": "logging",
+    "module": "logging",
+    "rel": "",
+    "is_module": false,
+    "line": 18
+   },
+   {
+    "name": "gc",
+    "orig": "gc",
+    "module": "gc",
+    "rel": "",
+    "is_module": false,
+    "line": 19
+   },
+   {
+    "name": "RuntimeContext",
+    "orig": "RuntimeContext",
+    "module": "Runtime.core.context",
+    "rel": "Runtime/core/context.py",
+    "is_module": false,
+    "line": 20
+   },
+   {
+    "name": "RuntimeState",
+    "orig": "RuntimeState",
+    "module": "Runtime.core.state_machine",
+    "rel": "Runtime/core/state_machine.py",
+    "is_module": false,
+    "line": 21
+   }
+  ],
+  "findings": [
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 123,
+    "text": "except Exception"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 116,
+    "text": "except Exception"
+   }
+  ],
+  "edges": [
+   {
+    "edge_id": "E00695",
+    "source_layer": "SG_RUNTIME",
+    "source_node": "RecoverySequence.__init__",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "RuntimeContext.get_instance",
+    "signal_name": "RuntimeContext.get_instance",
+    "payload_or_schema": "cls",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "Runtime/lifecycle/recovery_sequence.py:40 -> Runtime/core/context.py:RuntimeContext.get_instance",
+    "note": ""
+   },
+   {
+    "edge_id": "E00696",
+    "source_layer": "SG_RUNTIME",
+    "source_node": "RecoverySequence.trigger_escalation",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "RecoverySequence._level_1_gc",
+    "signal_name": "RecoverySequence._level_1_gc",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "Runtime/lifecycle/recovery_sequence.py:62 -> Runtime/lifecycle/recovery_sequence.py:RecoverySequence._level_1_gc",
+    "note": ""
+   },
+   {
+    "edge_id": "E00697",
+    "source_layer": "SG_RUNTIME",
+    "source_node": "RecoverySequence.trigger_escalation",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "RecoverySequence._level_2_cache_clear",
+    "signal_name": "RecoverySequence._level_2_cache_clear",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "Runtime/lifecycle/recovery_sequence.py:64 -> Runtime/lifecycle/recovery_sequence.py:RecoverySequence._level_2_cache_clear",
+    "note": ""
+   },
+   {
+    "edge_id": "E00698",
+    "source_layer": "SG_RUNTIME",
+    "source_node": "RecoverySequence.trigger_escalation",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "RecoverySequence._level_3_restart_adapters",
+    "signal_name": "RecoverySequence._level_3_restart_adapters",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "Runtime/lifecycle/recovery_sequence.py:66 -> Runtime/lifecycle/recovery_sequence.py:RecoverySequence._level_3_restart_adapters",
+    "note": ""
+   },
+   {
+    "edge_id": "E00699",
+    "source_layer": "SG_RUNTIME",
+    "source_node": "RecoverySequence.trigger_escalation",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "RecoverySequence._level_4_prune_threads",
+    "signal_name": "RecoverySequence._level_4_prune_threads",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "Runtime/lifecycle/recovery_sequence.py:68 -> Runtime/lifecycle/recovery_sequence.py:RecoverySequence._level_4_prune_threads",
+    "note": ""
+   },
+   {
+    "edge_id": "E00700",
+    "source_layer": "SG_RUNTIME",
+    "source_node": "RecoverySequence.trigger_escalation",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "RecoverySequence._level_5_safe_degraded_mode",
+    "signal_name": "RecoverySequence._level_5_safe_degraded_mode",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "Runtime/lifecycle/recovery_sequence.py:70 -> Runtime/lifecycle/recovery_sequence.py:RecoverySequence._level_5_safe_degraded_mode",
+    "note": ""
+   }
+  ],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "Runtime/lifecycle/shutdown_sequence.py",
+  "slice": "s14_runtime_core",
+  "lines": 34,
+  "bytes": 1432,
+  "doc": "",
+  "classes": [
+   {
+    "name": "ShutdownSequence",
+    "line": 7,
+    "end": 34,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "ShutdownSequence encapsulates clean exit commands, including de-registration,\nreleasing driver pointers, and closing sockets matching specs/shutdown_sequence.md.",
+    "methods": [
+     {
+      "name": "execute_shutdown",
+      "line": 13,
+      "end": 34,
+      "abstract": false,
+      "args": [
+       "cls"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "logging",
+    "orig": "logging",
+    "module": "logging",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "RuntimeContext",
+    "orig": "RuntimeContext",
+    "module": "Runtime.core.context",
+    "rel": "Runtime/core/context.py",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "RuntimeState",
+    "orig": "RuntimeState",
+    "module": "Runtime.core.state_machine",
+    "rel": "Runtime/core/state_machine.py",
+    "is_module": false,
+    "line": 3
+   }
+  ],
+  "findings": [],
+  "edges": [
+   {
+    "edge_id": "E00701",
+    "source_layer": "SG_RUNTIME",
+    "source_node": "ShutdownSequence.execute_shutdown",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "RuntimeContext.get_instance",
+    "signal_name": "RuntimeContext.get_instance",
+    "payload_or_schema": "cls",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "Runtime/lifecycle/shutdown_sequence.py:14 -> Runtime/core/context.py:RuntimeContext.get_instance",
+    "note": ""
+   }
+  ],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "Runtime/lifecycle/sleep_models.py",
+  "slice": "s14_runtime_core",
+  "lines": 20,
+  "bytes": 378,
+  "doc": "Runtime hardware and organ sleep state dataclasses.\nRe-exported from canonical models.cycle_models.",
+  "classes": [],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "OrganSleepConfig",
+    "orig": "OrganSleepConfig",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 6
+   },
+   {
+    "name": "DeviceSleepState",
+    "orig": "DeviceSleepState",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 6
+   },
+   {
+    "name": "SleepScore",
+    "orig": "SleepScore",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 6
+   },
+   {
+    "name": "SleepPermissionResult",
+    "orig": "SleepPermissionResult",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 6
+   },
+   {
+    "name": "SleepReport",
+    "orig": "SleepReport",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 6
+   }
+  ],
+  "findings": [],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "Runtime/lifecycle/state.py",
+  "slice": "s14_runtime_core",
+  "lines": 10,
+  "bytes": 339,
+  "doc": "Runtime.lifecycle.state \u2014 Public re-export module.\n\nRuntimeState is defined in Runtime.core.state_machine.\nThis module provides a canonical backward-compatible import alias:\n    from Runtime.lifecycle.state import LifecycleState",
+  "classes": [],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "LifecycleState",
+    "orig": "RuntimeState",
+    "module": "Runtime.core.state_machine",
+    "rel": "Runtime/core/state_machine.py",
+    "is_module": false,
+    "line": 8
+   }
+  ],
+  "findings": [],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "Runtime/lifecycle/state_enums.py",
+  "slice": "s14_runtime_core",
+  "lines": 8,
+  "bytes": 226,
+  "doc": "Runtime System and Cognitive state enums.\nRe-exported from canonical models.cognitive_state.",
+  "classes": [],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "CognitiveStateEnum",
+    "orig": "CognitiveStateEnum",
+    "module": "models.cognitive_state",
+    "rel": "models/cognitive_state.py",
+    "is_module": false,
+    "line": 6
+   },
+   {
+    "name": "SystemStateEnum",
+    "orig": "SystemStateEnum",
+    "module": "models.cognitive_state",
+    "rel": "models/cognitive_state.py",
+    "is_module": false,
+    "line": 6
+   }
+  ],
+  "findings": [],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ }
+]

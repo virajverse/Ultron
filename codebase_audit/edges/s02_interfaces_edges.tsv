@@ -1,0 +1,4 @@
+edge_id	source_layer	source_node	target_layer	target_node	signal_name	payload_or_schema	transport_type	wire_status	provenance
+s02_interfaces_E00001	SG_CONTRACTS	ICognitiveSystem.get_resource_status	SG_CONTRACTS	ICognitiveSystem.get_health_status	ICognitiveSystem.get_health_status	void	CALL	CONDITIONAL	interfaces/system_interfaces.py:79 -> interfaces/system_interfaces.py:ICognitiveSystem.get_health_status
+s02_interfaces_D00001	SYSTEMS	IWorkingMemorySystem.get_summary	NONE	no_caller	IWorkingMemorySystem.get_summary	-	DEAD_DEFINITION	DEAD_OR_ORPHAN	interfaces/system_interfaces.py:186 -> (no call site)
+s02_interfaces_D00002	SYSTEMS	IWorkingMemorySystem.get_active_items	NONE	no_caller	IWorkingMemorySystem.get_active_items	-	DEAD_DEFINITION	DEAD_OR_ORPHAN	interfaces/system_interfaces.py:192 -> (no call site)

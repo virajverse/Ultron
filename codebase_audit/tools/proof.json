@@ -1,0 +1,37 @@
+{
+ "actual": {
+  "in_scope_files": 832,
+  "in_scope_lines": 113983,
+  "callables_total": 4254,
+  "callables_live": 1383,
+  "callables_conditional": 385,
+  "callables_dead": 2486,
+  "ledger_rows": 8394,
+  "unique_wires": 6845,
+  "unique_live_wires": 5096,
+  "callables_incl_nested": 4343,
+  "graph_lines": 6845,
+  "module_report_files": 21,
+  "module_report_lines": 54928,
+  "mermaid_graphs_in_modules": 853,
+  "orphan_published_events": 11,
+  "live_rows": 4809,
+  "conditional_rows": 1715,
+  "dead_rows": 1870,
+  "unwired_modules": 146,
+  "zero_in_edge_modules": 207,
+  "event_topics_published": 16,
+  "event_topics_subscribed": 8,
+  "orphan_subscribed_events": 3
+ },
+ "verified_rows": 8394,
+ "ledger_rows": 8394,
+ "mismatch": 0,
+ "callables": 4254,
+ "split": [
+  1383,
+  385,
+  2486
+ ],
+ "failed": false
+}

@@ -1,0 +1,4300 @@
+[
+ {
+  "path": "Connector/__init__.py",
+  "slice": "s17_connector_core",
+  "lines": 6,
+  "bytes": 131,
+  "doc": "Connector layer package initialization.\nDefines public APIs for sensory and device-facing adapters.",
+  "classes": [],
+  "funcs": [],
+  "imports": [],
+  "findings": [],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "Connector/body_manager.py",
+  "slice": "s17_connector_core",
+  "lines": 90,
+  "bytes": 3387,
+  "doc": "",
+  "classes": [
+   {
+    "name": "BodyRegistration",
+    "line": 8,
+    "end": 33,
+    "abstract": false,
+    "attrs": [
+     [
+      "body_id",
+      21
+     ],
+     [
+      "raw_body_type",
+      22
+     ],
+     [
+      "body_type",
+      23
+     ],
+     [
+      "raw_name",
+      24
+     ],
+     [
+      "instance_index",
+      25
+     ],
+     [
+      "display_name",
+      27
+     ],
+     [
+      "capabilities",
+      28
+     ],
+     [
+      "status",
+      29
+     ]
+    ],
+    "bases": [],
+    "doc": "Metadata representation of a registered Body Runtime Instance.\nFollows canonical naming: <PlatformType> Body #<Index> (<HumanFriendlyName>)",
+    "methods": [
+     {
+      "name": "__init__",
+      "line": 13,
+      "end": 29,
+      "abstract": false,
+      "args": [
+       "body_id",
+       "body_type",
+       "name",
+       "capabilities",
+       "instance_index"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "name",
+      "line": 32,
+      "end": 33,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "BodyManager",
+    "line": 35,
+    "end": 90,
+    "abstract": false,
+    "attrs": [
+     [
+      "_bodies",
+      41
+     ],
+     [
+      "_type_counters",
+      42
+     ],
+     [
+      "_lock",
+      43
+     ]
+    ],
+    "bases": [],
+    "doc": "Manages registration, canonical naming, health, and multi-body connection lifecycle.\nCommunication Hierarchy: Physical Device -> Platform Runtime -> Body Runtime Instance -> Runtime -> Connector -> Brain.",
+    "methods": [
+     {
+      "name": "__init__",
+      "line": 40,
+      "end": 43,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "get_next_instance_index",
+      "line": 45,
+      "end": 52,
+      "abstract": false,
+      "args": [
+       "body_type"
+      ],
+      "async": false,
+      "doc": "Computes next instance index for a given body type."
+     },
+     {
+      "name": "register_body",
+      "line": 54,
+      "end": 70,
+      "abstract": false,
+      "args": [
+       "body_id",
+       "body_type",
+       "name",
+       "capabilities",
+       "instance_index"
+      ],
+      "async": false,
+      "doc": "Registers a new Body instance using canonical naming convention."
+     },
+     {
+      "name": "remove_body",
+      "line": 72,
+      "end": 76,
+      "abstract": false,
+      "args": [
+       "body_id"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "get_body",
+      "line": 78,
+      "end": 80,
+      "abstract": false,
+      "args": [
+       "body_id"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "list_bodies",
+      "line": 82,
+      "end": 84,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "update_body_status",
+      "line": 86,
+      "end": 90,
+      "abstract": false,
+      "args": [
+       "body_id",
+       "status"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "logging",
+    "orig": "logging",
+    "module": "logging",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "threading",
+    "orig": "threading",
+    "module": "threading",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "Dict",
+    "orig": "Dict",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "Any",
+    "orig": "Any",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "List",
+    "orig": "List",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "Optional",
+    "orig": "Optional",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "UUID",
+    "orig": "UUID",
+    "module": "uuid",
+    "rel": "",
+    "is_module": false,
+    "line": 4
+   }
+  ],
+  "findings": [],
+  "edges": [
+   {
+    "edge_id": "E00104",
+    "source_layer": "SG_CONNECTOR",
+    "source_node": "BodyManager.register_body",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "BodyManager.get_next_instance_index",
+    "signal_name": "BodyManager.get_next_instance_index",
+    "payload_or_schema": "body_type",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "Connector/body_manager.py:65 -> Connector/body_manager.py:BodyManager.get_next_instance_index",
+    "note": ""
+   },
+   {
+    "edge_id": "E00105",
+    "source_layer": "SG_CONNECTOR",
+    "source_node": "BodyManager.register_body",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "BodyRegistration.__init__",
+    "signal_name": "BodyRegistration.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "Connector/body_manager.py:67 -> Connector/body_manager.py:BodyRegistration.__init__",
+    "note": ""
+   }
+  ],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "Connector/bridge_guard.py",
+  "slice": "s17_connector_core",
+  "lines": 60,
+  "bytes": 2467,
+  "doc": "",
+  "classes": [
+   {
+    "name": "SensorBridgeGuard",
+    "line": 7,
+    "end": 60,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Guarantees exactly ONE active sensory bridge between ConnectorEventBus and ExecutiveTriggerBus.\nPrevents duplicate SENSOR_EVENT interrupts from being dispatched on every physical stimulus.",
+    "methods": [
+     {
+      "name": "register_bridge",
+      "line": 17,
+      "end": 38,
+      "abstract": false,
+      "args": [
+       "cls",
+       "bridge_id",
+       "bridge_instance"
+      ],
+      "async": false,
+      "doc": "Attempts to register as the primary active sensor bridge.\nIf another bridge is already running, returns False (skipping duplicate start)."
+     },
+     {
+      "name": "unregister_bridge",
+      "line": 41,
+      "end": 47,
+      "abstract": false,
+      "args": [
+       "cls",
+       "bridge_id"
+      ],
+      "async": false,
+      "doc": "Unregisters the bridge if it is currently registered."
+     },
+     {
+      "name": "is_bridge_active",
+      "line": 50,
+      "end": 53,
+      "abstract": false,
+      "args": [
+       "cls",
+       "bridge_id"
+      ],
+      "async": false,
+      "doc": "Returns True if the specified bridge is the active registered primary bridge."
+     },
+     {
+      "name": "reset",
+      "line": 56,
+      "end": 60,
+      "abstract": false,
+      "args": [
+       "cls"
+      ],
+      "async": false,
+      "doc": "Reset state (for testing)."
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "logging",
+    "orig": "logging",
+    "module": "logging",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "threading",
+    "orig": "threading",
+    "module": "threading",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "Optional",
+    "orig": "Optional",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "Any",
+    "orig": "Any",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   }
+  ],
+  "findings": [],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "Connector/capability_negotiation.py",
+  "slice": "s17_connector_core",
+  "lines": 59,
+  "bytes": 2708,
+  "doc": "",
+  "classes": [
+   {
+    "name": "CapacityState",
+    "line": 6,
+    "end": 17,
+    "abstract": false,
+    "attrs": [
+     [
+      "current",
+      8
+     ],
+     [
+      "maximum",
+      9
+     ],
+     [
+      "reserved",
+      10
+     ]
+    ],
+    "bases": [],
+    "doc": "",
+    "methods": [
+     {
+      "name": "__init__",
+      "line": 7,
+      "end": 10,
+      "abstract": false,
+      "args": [
+       "current",
+       "maximum",
+       "reserved"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "available",
+      "line": 13,
+      "end": 17,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "CapabilityNegotiator",
+    "line": 19,
+    "end": 59,
+    "abstract": false,
+    "attrs": [
+     [
+      "_capacities",
+      25
+     ]
+    ],
+    "bases": [],
+    "doc": "Tracks dynamic capacity matrices (Current, Maximum, Available, Reserved)\nand executes upscaling/downscaling matching strategies.",
+    "methods": [
+     {
+      "name": "__init__",
+      "line": 24,
+      "end": 25,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "register_capacity",
+      "line": 27,
+      "end": 31,
+      "abstract": false,
+      "args": [
+       "sensor_id",
+       "capacity_name",
+       "current",
+       "maximum",
+       "reserved"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "reserve_capacity",
+      "line": 33,
+      "end": 41,
+      "abstract": false,
+      "args": [
+       "sensor_id",
+       "capacity_name",
+       "amount"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "release_capacity",
+      "line": 43,
+      "end": 47,
+      "abstract": false,
+      "args": [
+       "sensor_id",
+       "capacity_name",
+       "amount"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "negotiate_fps",
+      "line": 49,
+      "end": 59,
+      "abstract": false,
+      "args": [
+       "sensor_id",
+       "requested_fps"
+      ],
+      "async": false,
+      "doc": "Determines the optimized frame rate based on maximum bounds and reserved capacities."
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "logging",
+    "orig": "logging",
+    "module": "logging",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "Dict",
+    "orig": "Dict",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "Any",
+    "orig": "Any",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   }
+  ],
+  "findings": [],
+  "edges": [
+   {
+    "edge_id": "E00106",
+    "source_layer": "SG_CONNECTOR",
+    "source_node": "CapabilityNegotiator.register_capacity",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "CapacityState.__init__",
+    "signal_name": "CapacityState.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "Connector/capability_negotiation.py:30 -> Connector/capability_negotiation.py:CapacityState.__init__",
+    "note": ""
+   }
+  ],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "Connector/command_router.py",
+  "slice": "s17_connector_core",
+  "lines": 157,
+  "bytes": 6585,
+  "doc": "",
+  "classes": [
+   {
+    "name": "CommandStatus",
+    "line": 9,
+    "end": 15,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "CommandTracker",
+    "line": 17,
+    "end": 37,
+    "abstract": false,
+    "attrs": [
+     [
+      "command_id",
+      19
+     ],
+     [
+      "name",
+      20
+     ],
+     [
+      "data",
+      21
+     ],
+     [
+      "idempotency_token",
+      22
+     ],
+     [
+      "status",
+      23
+     ],
+     [
+      "created_time",
+      25
+     ],
+     [
+      "start_time",
+      26
+     ],
+     [
+      "end_time",
+      27
+     ],
+     [
+      "retries",
+      29
+     ],
+     [
+      "failure_reason",
+      30
+     ],
+     [
+      "result",
+      31
+     ]
+    ],
+    "bases": [],
+    "doc": "",
+    "methods": [
+     {
+      "name": "__init__",
+      "line": 18,
+      "end": 31,
+      "abstract": false,
+      "args": [
+       "command_id",
+       "name",
+       "data",
+       "idempotency_token"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "latency",
+      "line": 34,
+      "end": 37,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "CommandRouter",
+    "line": 39,
+    "end": 157,
+    "abstract": false,
+    "attrs": [
+     [
+      "_trackers",
+      46
+     ],
+     [
+      "_handlers",
+      47
+     ],
+     [
+      "_idempotency_map",
+      48
+     ],
+     [
+      "_in_flight_tokens",
+      49
+     ],
+     [
+      "_lock",
+      50
+     ]
+    ],
+    "bases": [],
+    "doc": "Handles downstream control commands routing from Brain Core down to target adapters/hardware APIs.\nSupports a strict Command Acknowledgement (ACK) cycle with detailed execution state updates.\nGuarantees zero zombie threads, result-discard on timeout, and idempotency / double-execution guards.",
+    "methods": [
+     {
+      "name": "__init__",
+      "line": 45,
+      "end": 50,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "register_command_handler",
+      "line": 52,
+      "end": 55,
+      "abstract": false,
+      "args": [
+       "command_name",
+       "handler"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "unregister_command_handler",
+      "line": 57,
+      "end": 60,
+      "abstract": false,
+      "args": [
+       "command_name"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "route_command",
+      "line": 62,
+      "end": 153,
+      "abstract": false,
+      "args": [
+       "command_name",
+       "data",
+       "timeout",
+       "idempotency_token"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "get_command_status",
+      "line": 155,
+      "end": 157,
+      "abstract": false,
+      "args": [
+       "command_id"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "time",
+    "orig": "time",
+    "module": "time",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "logging",
+    "orig": "logging",
+    "module": "logging",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "threading",
+    "orig": "threading",
+    "module": "threading",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "Dict",
+    "orig": "Dict",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "Any",
+    "orig": "Any",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "Callable",
+    "orig": "Callable",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "Optional",
+    "orig": "Optional",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "Set",
+    "orig": "Set",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "UUID",
+    "orig": "UUID",
+    "module": "uuid",
+    "rel": "",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "uuid4",
+    "orig": "uuid4",
+    "module": "uuid",
+    "rel": "",
+    "is_module": false,
+    "line": 5
+   }
+  ],
+  "findings": [
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 124,
+    "text": "except Exception"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 124,
+    "text": "except Exception"
+   }
+  ],
+  "edges": [
+   {
+    "edge_id": "E00107",
+    "source_layer": "SG_CONNECTOR",
+    "source_node": "CommandRouter.route_command",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "CommandTracker.__init__",
+    "signal_name": "CommandTracker.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "Connector/command_router.py:78 -> Connector/command_router.py:CommandTracker.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E00108",
+    "source_layer": "SG_CONNECTOR",
+    "source_node": "CommandRouter.route_command",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "CommandTracker.__init__",
+    "signal_name": "CommandTracker.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "Connector/command_router.py:91 -> Connector/command_router.py:CommandTracker.__init__",
+    "note": ""
+   }
+  ],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "Connector/compatibility.py",
+  "slice": "s17_connector_core",
+  "lines": 62,
+  "bytes": 2771,
+  "doc": "",
+  "classes": [
+   {
+    "name": "BrainCompatibilityScanner",
+    "line": 7,
+    "end": 62,
+    "abstract": false,
+    "attrs": [
+     [
+      "_brain_requirements",
+      15
+     ]
+    ],
+    "bases": [],
+    "doc": "Scans and maps raw device parameters against rigid Brain targets.\nFormulates transcoding/optimization configurations (upscale, downscale, crop)\nwithout modifying Brain Core requirement objects.",
+    "methods": [
+     {
+      "name": "__init__",
+      "line": 13,
+      "end": 25,
+      "abstract": false,
+      "args": [
+       "brain_requirements"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "scan_and_optimize",
+      "line": 27,
+      "end": 62,
+      "abstract": false,
+      "args": [
+       "sensor_id",
+       "sensor_type",
+       "caps"
+      ],
+      "async": false,
+      "doc": "Formulates optimization config based on capability disparity checks."
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "logging",
+    "orig": "logging",
+    "module": "logging",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "Dict",
+    "orig": "Dict",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "Any",
+    "orig": "Any",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "Tuple",
+    "orig": "Tuple",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "SensorCapabilities",
+    "orig": "SensorCapabilities",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 3
+   }
+  ],
+  "findings": [],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "Connector/config_manager.py",
+  "slice": "s17_connector_core",
+  "lines": 29,
+  "bytes": 1225,
+  "doc": "",
+  "classes": [
+   {
+    "name": "ConnectorConfigManager",
+    "line": 7,
+    "end": 29,
+    "abstract": false,
+    "attrs": [
+     [
+      "_config",
+      13
+     ],
+     [
+      "_lock",
+      14
+     ]
+    ],
+    "bases": [],
+    "doc": "Centralized configuration authority.\nAdapters query their parameters from this manager instead of reading JSON files directly.",
+    "methods": [
+     {
+      "name": "__init__",
+      "line": 12,
+      "end": 14,
+      "abstract": false,
+      "args": [
+       "global_config"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "get_adapter_config",
+      "line": 16,
+      "end": 20,
+      "abstract": false,
+      "args": [
+       "sensor_id"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "update_adapter_config",
+      "line": 22,
+      "end": 29,
+      "abstract": false,
+      "args": [
+       "sensor_id",
+       "updates"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "logging",
+    "orig": "logging",
+    "module": "logging",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "threading",
+    "orig": "threading",
+    "module": "threading",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "Dict",
+    "orig": "Dict",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "Any",
+    "orig": "Any",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "Optional",
+    "orig": "Optional",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   }
+  ],
+  "findings": [],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "Connector/connector_event_bus.py",
+  "slice": "s17_connector_core",
+  "lines": 178,
+  "bytes": 7959,
+  "doc": "",
+  "classes": [
+   {
+    "name": "ConnectorEventBus",
+    "line": 8,
+    "end": 54,
+    "abstract": false,
+    "attrs": [
+     [
+      "_subscriptions",
+      24
+     ],
+     [
+      "_lock",
+      25
+     ]
+    ],
+    "bases": [],
+    "doc": "Decoupled local Event Bus publisher-subscriber broker.\nEnables single-publisher multiple-consumer operations (Perception, Recorder, Logger, etc.)",
+    "methods": [
+     {
+      "name": "get_instance",
+      "line": 17,
+      "end": 21,
+      "abstract": false,
+      "args": [
+       "cls"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "__init__",
+      "line": 23,
+      "end": 25,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "subscribe",
+      "line": 27,
+      "end": 32,
+      "abstract": false,
+      "args": [
+       "topic",
+       "callback"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "unsubscribe",
+      "line": 34,
+      "end": 43,
+      "abstract": false,
+      "args": [
+       "topic",
+       "callback"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "publish",
+      "line": 45,
+      "end": 54,
+      "abstract": false,
+      "args": [
+       "topic",
+       "reading"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "ConnectorStreamBridge",
+    "line": 57,
+    "end": 178,
+    "abstract": false,
+    "attrs": [
+     [
+      "event_bus",
+      70
+     ],
+     [
+      "executive_trigger_bus",
+      71
+     ],
+     [
+      "perception_system",
+      72
+     ],
+     [
+      "heartbeat_interval_sec",
+      73
+     ],
+     [
+      "_running",
+      74
+     ],
+     [
+      "_stop_event",
+      75
+     ],
+     [
+      "_thread",
+      76
+     ],
+     [
+      "_lock",
+      77
+     ]
+    ],
+    "bases": [],
+    "doc": "Bridge connecting pre-existing ConnectorEventBus (Active hardware/sensor interrupts)\nand ResourceMonitor (Passive system telemetry) directly to Executive's UnifiedCognitiveTriggerBus.\nProvides Dual-Mode Observation Streaming.",
+    "methods": [
+     {
+      "name": "__init__",
+      "line": 63,
+      "end": 80,
+      "abstract": false,
+      "args": [
+       "event_bus",
+       "executive_trigger_bus",
+       "perception_system",
+       "heartbeat_interval_sec"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "set_trigger_bus",
+      "line": 82,
+      "end": 84,
+      "abstract": false,
+      "args": [
+       "trigger_bus"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "set_perception_system",
+      "line": 86,
+      "end": 88,
+      "abstract": false,
+      "args": [
+       "perception_system"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "_on_active_sensor_event",
+      "line": 90,
+      "end": 129,
+      "abstract": false,
+      "args": [
+       "reading"
+      ],
+      "async": false,
+      "doc": "Dispatches active sensor event interrupt to Executive Trigger Bus & Perception System."
+     },
+     {
+      "name": "start_passive_stream",
+      "line": 131,
+      "end": 148,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "Starts background passive system telemetry stream."
+     },
+     {
+      "name": "stop_passive_stream",
+      "line": 150,
+      "end": 160,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "Stops background passive system telemetry stream."
+     },
+     {
+      "name": "_passive_loop",
+      "line": 162,
+      "end": 178,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "logging",
+    "orig": "logging",
+    "module": "logging",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "threading",
+    "orig": "threading",
+    "module": "threading",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "Dict",
+    "orig": "Dict",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "List",
+    "orig": "List",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "Callable",
+    "orig": "Callable",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "Any",
+    "orig": "Any",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "Optional",
+    "orig": "Optional",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "SensorReading",
+    "orig": "SensorReading",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "SensorBridgeGuard",
+    "orig": "SensorBridgeGuard",
+    "module": "Connector.bridge_guard",
+    "rel": "Connector/bridge_guard.py",
+    "is_module": false,
+    "line": 92
+   },
+   {
+    "name": "SensorBridgeGuard",
+    "orig": "SensorBridgeGuard",
+    "module": "Connector.bridge_guard",
+    "rel": "Connector/bridge_guard.py",
+    "is_module": false,
+    "line": 133
+   },
+   {
+    "name": "SensorBridgeGuard",
+    "orig": "SensorBridgeGuard",
+    "module": "Connector.bridge_guard",
+    "rel": "Connector/bridge_guard.py",
+    "is_module": false,
+    "line": 152
+   },
+   {
+    "name": "ResourceMonitor",
+    "orig": "ResourceMonitor",
+    "module": "Runtime.core.resource_monitor",
+    "rel": "Runtime/core/resource_monitor.py",
+    "is_module": false,
+    "line": 163
+   }
+  ],
+  "findings": [
+   {
+    "kind": "SILENT_EXCEPT_PASS",
+    "line": 40,
+    "text": "except ValueError: pass"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 53,
+    "text": "except Exception"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 113,
+    "text": "except Exception"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 128,
+    "text": "except Exception"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 175,
+    "text": "except Exception"
+   }
+  ],
+  "edges": [
+   {
+    "edge_id": "E00109",
+    "source_layer": "SG_CONNECTOR",
+    "source_node": "ConnectorStreamBridge.__init__",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "ConnectorEventBus.subscribe",
+    "signal_name": "ConnectorEventBus.subscribe",
+    "payload_or_schema": "topic,callback",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "Connector/connector_event_bus.py:80 -> Connector/connector_event_bus.py:ConnectorEventBus.subscribe",
+    "note": ""
+   },
+   {
+    "edge_id": "E00110",
+    "source_layer": "SG_CONNECTOR",
+    "source_node": "ConnectorStreamBridge._on_active_sensor_event",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "SensorBridgeGuard.is_bridge_active",
+    "signal_name": "SensorBridgeGuard.is_bridge_active",
+    "payload_or_schema": "cls,bridge_id",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "Connector/connector_event_bus.py:117 -> Connector/bridge_guard.py:SensorBridgeGuard.is_bridge_active",
+    "note": ""
+   },
+   {
+    "edge_id": "E00111",
+    "source_layer": "SG_CONNECTOR",
+    "source_node": "ConnectorStreamBridge.start_passive_stream",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "SensorBridgeGuard.register_bridge",
+    "signal_name": "SensorBridgeGuard.register_bridge",
+    "payload_or_schema": "cls,bridge_id,bridge_instance",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "Connector/connector_event_bus.py:135 -> Connector/bridge_guard.py:SensorBridgeGuard.register_bridge",
+    "note": ""
+   },
+   {
+    "edge_id": "E00112",
+    "source_layer": "SG_CONNECTOR",
+    "source_node": "ConnectorStreamBridge.start_passive_stream",
+    "target_layer": "EXTERNAL",
+    "target_node": "Thread.start",
+    "signal_name": "start",
+    "payload_or_schema": "-",
+    "transport_type": "THREAD_START",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "Connector/connector_event_bus.py:147 -> external:Thread.start",
+    "note": ""
+   },
+   {
+    "edge_id": "E00113",
+    "source_layer": "SG_CONNECTOR",
+    "source_node": "ConnectorStreamBridge.stop_passive_stream",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "SensorBridgeGuard.unregister_bridge",
+    "signal_name": "SensorBridgeGuard.unregister_bridge",
+    "payload_or_schema": "cls,bridge_id",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "Connector/connector_event_bus.py:160 -> Connector/bridge_guard.py:SensorBridgeGuard.unregister_bridge",
+    "note": ""
+   },
+   {
+    "edge_id": "E00114",
+    "source_layer": "SG_CONNECTOR",
+    "source_node": "ConnectorStreamBridge._passive_loop",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "ResourceMonitor.take_snapshot",
+    "signal_name": "ResourceMonitor.take_snapshot",
+    "payload_or_schema": "cls",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "Connector/connector_event_bus.py:166 -> Runtime/core/resource_monitor.py:ResourceMonitor.take_snapshot",
+    "note": ""
+   }
+  ],
+  "event_pubs": [],
+  "event_subs": [
+   [
+    "*",
+    80,
+    "ConnectorStreamBridge.__init__"
+   ]
+  ]
+ },
+ {
+  "path": "Connector/discovery_manager.py",
+  "slice": "s17_connector_core",
+  "lines": 68,
+  "bytes": 2678,
+  "doc": "",
+  "classes": [
+   {
+    "name": "DiscoveryManager",
+    "line": 14,
+    "end": 68,
+    "abstract": false,
+    "attrs": [
+     [
+      "_discovered_endpoints",
+      21
+     ],
+     [
+      "_lock",
+      22
+     ],
+     [
+      "_is_scanning",
+      23
+     ]
+    ],
+    "bases": [],
+    "doc": "Scans real network interfaces, active local sockets, and dynamic peripheral arrival channels.\nStrictly adheres to Reality Preservation Principle: returns true OS discovered interfaces\nand active endpoints rather than fabricating fake hardware.",
+    "methods": [
+     {
+      "name": "__init__",
+      "line": 20,
+      "end": 23,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "start_scanning",
+      "line": 25,
+      "end": 61,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "get_discovered_endpoints",
+      "line": 63,
+      "end": 65,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "stop_scanning",
+      "line": 67,
+      "end": 68,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "socket",
+    "orig": "socket",
+    "module": "socket",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "logging",
+    "orig": "logging",
+    "module": "logging",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "time",
+    "orig": "time",
+    "module": "time",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "threading",
+    "orig": "threading",
+    "module": "threading",
+    "rel": "",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "Dict",
+    "orig": "Dict",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "List",
+    "orig": "List",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "Any",
+    "orig": "Any",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "psutil",
+    "orig": "psutil",
+    "module": "psutil",
+    "rel": "",
+    "is_module": false,
+    "line": 7
+   }
+  ],
+  "findings": [
+   {
+    "kind": "SILENT_EXCEPT_PASS",
+    "line": 58,
+    "text": "except Exception: pass"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 58,
+    "text": "except Exception"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 45,
+    "text": "except Exception"
+   }
+  ],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "Connector/health_manager.py",
+  "slice": "s17_connector_core",
+  "lines": 115,
+  "bytes": 4320,
+  "doc": "",
+  "classes": [
+   {
+    "name": "HealthManager",
+    "line": 14,
+    "end": 115,
+    "abstract": false,
+    "attrs": [
+     [
+      "check_interval",
+      22
+     ],
+     [
+      "_telemetry",
+      23
+     ],
+     [
+      "_lock",
+      24
+     ],
+     [
+      "_thread",
+      25
+     ],
+     [
+      "_shutdown_event",
+      26
+     ]
+    ],
+    "bases": [],
+    "doc": "Monitors real host device operational conditions: battery, CPU loads, RAM, thermal levels,\nstorage capacities, and network metrics using psutil and real OS queries.\nStrictly follows Cognitive Integrity & Reality Preservation: returns explicit None/UNAVAILABLE\nfor unread metrics rather than dummy defaults.",
+    "methods": [
+     {
+      "name": "__init__",
+      "line": 21,
+      "end": 26,
+      "abstract": false,
+      "args": [
+       "check_interval"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "_query_real_hardware_metrics",
+      "line": 28,
+      "end": 89,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "Queries true physical OS kernel metrics."
+     },
+     {
+      "name": "get_health_telemetry",
+      "line": 91,
+      "end": 94,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "start",
+      "line": 96,
+      "end": 103,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "stop",
+      "line": 105,
+      "end": 109,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "_health_check_loop",
+      "line": 111,
+      "end": 115,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "time",
+    "orig": "time",
+    "module": "time",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "logging",
+    "orig": "logging",
+    "module": "logging",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "threading",
+    "orig": "threading",
+    "module": "threading",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "Dict",
+    "orig": "Dict",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "Any",
+    "orig": "Any",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "psutil",
+    "orig": "psutil",
+    "module": "psutil",
+    "rel": "",
+    "is_module": false,
+    "line": 9
+   }
+  ],
+  "findings": [
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 45,
+    "text": "except Exception"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 53,
+    "text": "except Exception"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 66,
+    "text": "except Exception"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 74,
+    "text": "except Exception"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 84,
+    "text": "except Exception"
+   }
+  ],
+  "edges": [
+   {
+    "edge_id": "E00118",
+    "source_layer": "SG_CONNECTOR",
+    "source_node": "HealthManager.__init__",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "HealthManager._query_real_hardware_metrics",
+    "signal_name": "HealthManager._query_real_hardware_metrics",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "Connector/health_manager.py:23 -> Connector/health_manager.py:HealthManager._query_real_hardware_metrics",
+    "note": ""
+   },
+   {
+    "edge_id": "E00119",
+    "source_layer": "SG_CONNECTOR",
+    "source_node": "HealthManager.get_health_telemetry",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "HealthManager._query_real_hardware_metrics",
+    "signal_name": "HealthManager._query_real_hardware_metrics",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "Connector/health_manager.py:93 -> Connector/health_manager.py:HealthManager._query_real_hardware_metrics",
+    "note": ""
+   },
+   {
+    "edge_id": "E00120",
+    "source_layer": "SG_CONNECTOR",
+    "source_node": "HealthManager.start",
+    "target_layer": "EXTERNAL",
+    "target_node": "Thread.start",
+    "signal_name": "start",
+    "payload_or_schema": "-",
+    "transport_type": "THREAD_START",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "Connector/health_manager.py:102 -> external:Thread.start",
+    "note": ""
+   },
+   {
+    "edge_id": "E00121",
+    "source_layer": "SG_CONNECTOR",
+    "source_node": "HealthManager._health_check_loop",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "HealthManager._query_real_hardware_metrics",
+    "signal_name": "HealthManager._query_real_hardware_metrics",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "Connector/health_manager.py:114 -> Connector/health_manager.py:HealthManager._query_real_hardware_metrics",
+    "note": ""
+   }
+  ],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "Connector/identity_system.py",
+  "slice": "s17_connector_core",
+  "lines": 27,
+  "bytes": 944,
+  "doc": "",
+  "classes": [
+   {
+    "name": "IdentitySystem",
+    "line": 5,
+    "end": 27,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Computes immutable cryptographic fingerprints and UUID registrations for:\nBody, Organ, Driver, Adapter, Sensor, and Actuator.\nFingerprint hash = SHA256 of (Vendor + Product + Serial + Capability + BodyID).",
+    "methods": [
+     {
+      "name": "generate_fingerprint",
+      "line": 12,
+      "end": 21,
+      "abstract": false,
+      "args": [
+       "vendor",
+       "product",
+       "serial",
+       "capabilities_summary",
+       "body_id"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "generate_uuid_from_fingerprint",
+      "line": 24,
+      "end": 27,
+      "abstract": false,
+      "args": [
+       "fingerprint"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "hashlib",
+    "orig": "hashlib",
+    "module": "hashlib",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "uuid",
+    "orig": "uuid",
+    "module": "uuid",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "Dict",
+    "orig": "Dict",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "Any",
+    "orig": "Any",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   }
+  ],
+  "findings": [],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "Connector/organ_memory.py",
+  "slice": "s17_connector_core",
+  "lines": 68,
+  "bytes": 2927,
+  "doc": "",
+  "classes": [
+   {
+    "name": "OrganMemoryManager",
+    "line": 9,
+    "end": 68,
+    "abstract": false,
+    "attrs": [
+     [
+      "cache_dir",
+      16
+     ]
+    ],
+    "bases": [],
+    "doc": "Manages persistent hardware-only caches for sensory organ profiles,\nskipping first-time calibration when known device fingerprints are matched.\nDoes not persist cognitive/semantic memory structures.",
+    "methods": [
+     {
+      "name": "__init__",
+      "line": 15,
+      "end": 20,
+      "abstract": false,
+      "args": [
+       "cache_dir"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "_get_path",
+      "line": 22,
+      "end": 23,
+      "abstract": false,
+      "args": [
+       "sensor_id"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "load_profile",
+      "line": 25,
+      "end": 36,
+      "abstract": false,
+      "args": [
+       "sensor_id"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "save_profile",
+      "line": 38,
+      "end": 46,
+      "abstract": false,
+      "args": [
+       "sensor_id",
+       "profile"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "_sanitize_cognitive_leaks",
+      "line": 48,
+      "end": 68,
+      "abstract": false,
+      "args": [
+       "profile"
+      ],
+      "async": false,
+      "doc": "Returns a sanitized copy of the profile without mutating the input dictionary.\nUses exact-key matching against cognitive/semantic concepts to prevent\nspurious deletion of legitimate keys like 'occupancy', 'interface', 'objectivity'."
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "os",
+    "orig": "os",
+    "module": "os",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "json",
+    "orig": "json",
+    "module": "json",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "copy",
+    "orig": "copy",
+    "module": "copy",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "logging",
+    "orig": "logging",
+    "module": "logging",
+    "rel": "",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "Dict",
+    "orig": "Dict",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "Any",
+    "orig": "Any",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "Optional",
+    "orig": "Optional",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 5
+   }
+  ],
+  "findings": [
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 19,
+    "text": "except Exception"
+   },
+   {
+    "kind": "SWALLOWED_RETURN_DEFAULT",
+    "line": 34,
+    "text": "except -> return None"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 34,
+    "text": "except Exception"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 45,
+    "text": "except Exception"
+   }
+  ],
+  "edges": [
+   {
+    "edge_id": "E00122",
+    "source_layer": "SG_CONNECTOR",
+    "source_node": "OrganMemoryManager.load_profile",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "OrganMemoryManager._get_path",
+    "signal_name": "OrganMemoryManager._get_path",
+    "payload_or_schema": "sensor_id",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "Connector/organ_memory.py:26 -> Connector/organ_memory.py:OrganMemoryManager._get_path",
+    "note": ""
+   },
+   {
+    "edge_id": "E00123",
+    "source_layer": "SG_CONNECTOR",
+    "source_node": "OrganMemoryManager.load_profile",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "OrganMemoryManager._sanitize_cognitive_leaks",
+    "signal_name": "OrganMemoryManager._sanitize_cognitive_leaks",
+    "payload_or_schema": "profile",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "Connector/organ_memory.py:33 -> Connector/organ_memory.py:OrganMemoryManager._sanitize_cognitive_leaks",
+    "note": ""
+   },
+   {
+    "edge_id": "E00124",
+    "source_layer": "SG_CONNECTOR",
+    "source_node": "OrganMemoryManager.save_profile",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "OrganMemoryManager._sanitize_cognitive_leaks",
+    "signal_name": "OrganMemoryManager._sanitize_cognitive_leaks",
+    "payload_or_schema": "profile",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "Connector/organ_memory.py:40 -> Connector/organ_memory.py:OrganMemoryManager._sanitize_cognitive_leaks",
+    "note": ""
+   },
+   {
+    "edge_id": "E00125",
+    "source_layer": "SG_CONNECTOR",
+    "source_node": "OrganMemoryManager.save_profile",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "OrganMemoryManager._get_path",
+    "signal_name": "OrganMemoryManager._get_path",
+    "payload_or_schema": "sensor_id",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "Connector/organ_memory.py:41 -> Connector/organ_memory.py:OrganMemoryManager._get_path",
+    "note": ""
+   }
+  ],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "Connector/organ_registry.py",
+  "slice": "s17_connector_core",
+  "lines": 86,
+  "bytes": 3567,
+  "doc": "",
+  "classes": [
+   {
+    "name": "RegistryNode",
+    "line": 8,
+    "end": 14,
+    "abstract": false,
+    "attrs": [
+     [
+      "node_id",
+      10
+     ],
+     [
+      "name",
+      11
+     ],
+     [
+      "node_type",
+      12
+     ],
+     [
+      "metadata",
+      13
+     ],
+     [
+      "children",
+      14
+     ]
+    ],
+    "bases": [],
+    "doc": "",
+    "methods": [
+     {
+      "name": "__init__",
+      "line": 9,
+      "end": 14,
+      "abstract": false,
+      "args": [
+       "node_id",
+       "name",
+       "node_type",
+       "metadata"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "OrganRegistry",
+    "line": 16,
+    "end": 86,
+    "abstract": false,
+    "attrs": [
+     [
+      "_roots",
+      23
+     ],
+     [
+      "_all_nodes",
+      24
+     ],
+     [
+      "_lock",
+      25
+     ]
+    ],
+    "bases": [],
+    "doc": "Tracks structured hierarchical relationships of registered Connector elements:\nBody -> Organ -> Driver -> Adapter -> Sensor / Actuator.\nAllows downstream diagnostics queries to traverse the structural map.",
+    "methods": [
+     {
+      "name": "__init__",
+      "line": 22,
+      "end": 25,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "add_node",
+      "line": 27,
+      "end": 54,
+      "abstract": false,
+      "args": [
+       "node_id",
+       "name",
+       "node_type",
+       "parent_id",
+       "metadata"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "remove_node",
+      "line": 56,
+      "end": 69,
+      "abstract": false,
+      "args": [
+       "node_id"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "get_node",
+      "line": 71,
+      "end": 73,
+      "abstract": false,
+      "args": [
+       "node_id"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "print_tree",
+      "line": 75,
+      "end": 80,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "_build_tree_str",
+      "line": 82,
+      "end": 86,
+      "abstract": false,
+      "args": [
+       "node",
+       "level",
+       "lines"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "logging",
+    "orig": "logging",
+    "module": "logging",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "threading",
+    "orig": "threading",
+    "module": "threading",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "Dict",
+    "orig": "Dict",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "Any",
+    "orig": "Any",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "List",
+    "orig": "List",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "Optional",
+    "orig": "Optional",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "UUID",
+    "orig": "UUID",
+    "module": "uuid",
+    "rel": "",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "RuntimeContext",
+    "orig": "RuntimeContext",
+    "module": "Runtime.core.context",
+    "rel": "Runtime/core/context.py",
+    "is_module": false,
+    "line": 46
+   }
+  ],
+  "findings": [
+   {
+    "kind": "SILENT_EXCEPT_PASS",
+    "line": 51,
+    "text": "except Exception: pass"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 51,
+    "text": "except Exception"
+   }
+  ],
+  "edges": [
+   {
+    "edge_id": "E00126",
+    "source_layer": "SG_CONNECTOR",
+    "source_node": "OrganRegistry.add_node",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "RegistryNode.__init__",
+    "signal_name": "RegistryNode.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "Connector/organ_registry.py:29 -> Connector/organ_registry.py:RegistryNode.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E00127",
+    "source_layer": "SG_CONNECTOR",
+    "source_node": "OrganRegistry.add_node",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "RuntimeContext.get_instance",
+    "signal_name": "RuntimeContext.get_instance",
+    "payload_or_schema": "cls",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "Connector/organ_registry.py:47 -> Runtime/core/context.py:RuntimeContext.get_instance",
+    "note": ""
+   },
+   {
+    "edge_id": "E00128",
+    "source_layer": "SG_CONNECTOR",
+    "source_node": "OrganRegistry.print_tree",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "OrganRegistry._build_tree_str",
+    "signal_name": "OrganRegistry._build_tree_str",
+    "payload_or_schema": "node,level,lines",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "Connector/organ_registry.py:79 -> Connector/organ_registry.py:OrganRegistry._build_tree_str",
+    "note": ""
+   }
+  ],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "Connector/plugin_loader.py",
+  "slice": "s17_connector_core",
+  "lines": 25,
+  "bytes": 1094,
+  "doc": "",
+  "classes": [
+   {
+    "name": "PluginLoader",
+    "line": 8,
+    "end": 25,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Dynamically loads and instantiates sensor/actuator adapters at runtime\nwithout modifying the core Connector codebase.",
+    "methods": [
+     {
+      "name": "load_adapter",
+      "line": 14,
+      "end": 25,
+      "abstract": false,
+      "args": [
+       "module_path",
+       "class_name",
+       "sensor_id",
+       "config"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "importlib",
+    "orig": "importlib",
+    "module": "importlib",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "logging",
+    "orig": "logging",
+    "module": "logging",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "Dict",
+    "orig": "Dict",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "Any",
+    "orig": "Any",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "Type",
+    "orig": "Type",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "BaseSensorAdapter",
+    "orig": "BaseSensorAdapter",
+    "module": "Connector.adapters.base",
+    "rel": "Connector/adapters/base.py",
+    "is_module": false,
+    "line": 4
+   }
+  ],
+  "findings": [
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 23,
+    "text": "except Exception"
+   }
+  ],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "Connector/sandbox_body_agent.py",
+  "slice": "s17_connector_core",
+  "lines": 529,
+  "bytes": 21567,
+  "doc": "ULTRON \u2014 Remote Windows 11 Sandbox Body Agent (Pure Body Operating Layer)\n=========================================================================\nLAW-001 / LAW-002 Compliant:\n  - Contains ZERO cognitive logic, planning, or memory.\n  - Strictly observes Sandbox display pixels + executes Brain motor plans.\n  - Zero Microphone & Zero Camera access (capabilities: screen, mouse, keyboard).\n  - Connects over Cloudflare WSS Tunnel (wss://ultron-stream.taliyotechnologies.com)\n    or any specified ws:// / wss:// Brain Gateway URL.\n\nUsage inside Windows 11 Sandbox:\n  python Connector/sandbox_body_agen",
+  "classes": [
+   {
+    "name": "SimpleWebSocketClient",
+    "line": 85,
+    "end": 250,
+    "abstract": false,
+    "attrs": [
+     [
+      "url",
+      87
+     ],
+     [
+      "timeout",
+      88
+     ],
+     [
+      "_sock",
+      89
+     ],
+     [
+      "_send_lock",
+      90
+     ],
+     [
+      "_recv_buf",
+      91
+     ],
+     [
+      "connected",
+      92
+     ]
+    ],
+    "bases": [],
+    "doc": "",
+    "methods": [
+     {
+      "name": "__init__",
+      "line": 86,
+      "end": 92,
+      "abstract": false,
+      "args": [
+       "url",
+       "timeout"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "connect",
+      "line": 94,
+      "end": 153,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "_recv_exact",
+      "line": 155,
+      "end": 168,
+      "abstract": false,
+      "args": [
+       "n"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "send_frame",
+      "line": 170,
+      "end": 192,
+      "abstract": false,
+      "args": [
+       "opcode",
+       "payload"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "send_json",
+      "line": 194,
+      "end": 196,
+      "abstract": false,
+      "args": [
+       "obj"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "recv_json",
+      "line": 198,
+      "end": 240,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "close",
+      "line": 242,
+      "end": 250,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   }
+  ],
+  "funcs": [
+   {
+    "name": "_enable_dpi_awareness",
+    "line": 41,
+    "end": 52,
+    "args": [],
+    "async": false,
+    "doc": "Align Win32 ImageGrab pixels and SetCursorPos/pynput coordinates in 1:1 physical pixels."
+   },
+   {
+    "name": "_get_cursor_pos",
+    "line": 257,
+    "end": 266,
+    "args": [],
+    "async": false,
+    "doc": ""
+   },
+   {
+    "name": "_attach_interactive_desktop_win32",
+    "line": 269,
+    "end": 279,
+    "args": [],
+    "async": false,
+    "doc": ""
+   },
+   {
+    "name": "capture_screen_jpeg_b64",
+    "line": 282,
+    "end": 303,
+    "args": [
+     "max_width",
+     "quality"
+    ],
+    "async": false,
+    "doc": ""
+   },
+   {
+    "name": "_resolve_key",
+    "line": 306,
+    "end": 338,
+    "args": [
+     "key_name"
+    ],
+    "async": false,
+    "doc": ""
+   },
+   {
+    "name": "execute_motor_action",
+    "line": 341,
+    "end": 432,
+    "args": [
+     "action_cmd",
+     "params"
+    ],
+    "async": false,
+    "doc": "Executes Brain's motor action inside the Sandbox OS and returns factual feedback."
+   },
+   {
+    "name": "run_sandbox_body",
+    "line": 439,
+    "end": 520,
+    "args": [
+     "url",
+     "fps",
+     "device_name"
+    ],
+    "async": false,
+    "doc": ""
+   }
+  ],
+  "imports": [
+   {
+    "name": "argparse",
+    "orig": "argparse",
+    "module": "argparse",
+    "rel": "",
+    "is_module": false,
+    "line": 17
+   },
+   {
+    "name": "base64",
+    "orig": "base64",
+    "module": "base64",
+    "rel": "",
+    "is_module": false,
+    "line": 18
+   },
+   {
+    "name": "ctypes",
+    "orig": "ctypes",
+    "module": "ctypes",
+    "rel": "",
+    "is_module": false,
+    "line": 19
+   },
+   {
+    "name": "hashlib",
+    "orig": "hashlib",
+    "module": "hashlib",
+    "rel": "",
+    "is_module": false,
+    "line": 20
+   },
+   {
+    "name": "io",
+    "orig": "io",
+    "module": "io",
+    "rel": "",
+    "is_module": false,
+    "line": 21
+   },
+   {
+    "name": "json",
+    "orig": "json",
+    "module": "json",
+    "rel": "",
+    "is_module": false,
+    "line": 22
+   },
+   {
+    "name": "logging",
+    "orig": "logging",
+    "module": "logging",
+    "rel": "",
+    "is_module": false,
+    "line": 23
+   },
+   {
+    "name": "os",
+    "orig": "os",
+    "module": "os",
+    "rel": "",
+    "is_module": false,
+    "line": 24
+   },
+   {
+    "name": "socket",
+    "orig": "socket",
+    "module": "socket",
+    "rel": "",
+    "is_module": false,
+    "line": 25
+   },
+   {
+    "name": "ssl",
+    "orig": "ssl",
+    "module": "ssl",
+    "rel": "",
+    "is_module": false,
+    "line": 26
+   },
+   {
+    "name": "struct",
+    "orig": "struct",
+    "module": "struct",
+    "rel": "",
+    "is_module": false,
+    "line": 27
+   },
+   {
+    "name": "threading",
+    "orig": "threading",
+    "module": "threading",
+    "rel": "",
+    "is_module": false,
+    "line": 28
+   },
+   {
+    "name": "time",
+    "orig": "time",
+    "module": "time",
+    "rel": "",
+    "is_module": false,
+    "line": 29
+   },
+   {
+    "name": "uuid",
+    "orig": "uuid",
+    "module": "uuid",
+    "rel": "",
+    "is_module": false,
+    "line": 30
+   },
+   {
+    "name": "Any",
+    "orig": "Any",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 31
+   },
+   {
+    "name": "Dict",
+    "orig": "Dict",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 31
+   },
+   {
+    "name": "Optional",
+    "orig": "Optional",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 31
+   },
+   {
+    "name": "Tuple",
+    "orig": "Tuple",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 31
+   },
+   {
+    "name": "urlparse",
+    "orig": "urlparse",
+    "module": "urllib.parse",
+    "rel": "",
+    "is_module": false,
+    "line": 32
+   },
+   {
+    "name": "Image",
+    "orig": "Image",
+    "module": "PIL",
+    "rel": "",
+    "is_module": false,
+    "line": 60
+   },
+   {
+    "name": "ImageGrab",
+    "orig": "ImageGrab",
+    "module": "PIL",
+    "rel": "",
+    "is_module": false,
+    "line": 60
+   },
+   {
+    "name": "_MouseButton",
+    "orig": "Button",
+    "module": "pynput.mouse",
+    "rel": "",
+    "is_module": false,
+    "line": 68
+   },
+   {
+    "name": "_MouseController",
+    "orig": "Controller",
+    "module": "pynput.mouse",
+    "rel": "",
+    "is_module": false,
+    "line": 68
+   },
+   {
+    "name": "_KbController",
+    "orig": "Controller",
+    "module": "pynput.keyboard",
+    "rel": "",
+    "is_module": false,
+    "line": 69
+   },
+   {
+    "name": "_KbKey",
+    "orig": "Key",
+    "module": "pynput.keyboard",
+    "rel": "",
+    "is_module": false,
+    "line": 69
+   },
+   {
+    "name": "certifi",
+    "orig": "certifi",
+    "module": "certifi",
+    "rel": "",
+    "is_module": false,
+    "line": 107
+   }
+  ],
+  "findings": [
+   {
+    "kind": "WHILE_TRUE",
+    "line": 199,
+    "text": "while True:"
+   },
+   {
+    "kind": "SLEEP",
+    "line": 373,
+    "text": "time.sleep(0.03)"
+   },
+   {
+    "kind": "SLEEP",
+    "line": 382,
+    "text": "time.sleep(0.05)"
+   },
+   {
+    "kind": "SLEEP",
+    "line": 392,
+    "text": "time.sleep(0.05)"
+   },
+   {
+    "kind": "SLEEP",
+    "line": 400,
+    "text": "time.sleep(0.05)"
+   },
+   {
+    "kind": "SLEEP",
+    "line": 485,
+    "text": "time.sleep(max(0.05, interval - elapsed))"
+   },
+   {
+    "kind": "SLEEP",
+    "line": 520,
+    "text": "time.sleep(3.0)"
+   },
+   {
+    "kind": "SILENT_EXCEPT_PASS",
+    "line": 51,
+    "text": "except Exception: pass"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 51,
+    "text": "except Exception"
+   },
+   {
+    "kind": "SILENT_EXCEPT_PASS",
+    "line": 109,
+    "text": "except ImportError: pass"
+   },
+   {
+    "kind": "SWALLOWED_RETURN_DEFAULT",
+    "line": 161,
+    "text": "except -> return None"
+   },
+   {
+    "kind": "WHILE_TRUE_LOOP",
+    "line": 199,
+    "text": "SimpleWebSocketClient.recv_json"
+   },
+   {
+    "kind": "SILENT_EXCEPT_PASS",
+    "line": 233,
+    "text": "except Exception: pass"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 233,
+    "text": "except Exception"
+   },
+   {
+    "kind": "SILENT_EXCEPT_PASS",
+    "line": 239,
+    "text": "except Exception: pass"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 239,
+    "text": "except Exception"
+   },
+   {
+    "kind": "SILENT_EXCEPT_PASS",
+    "line": 249,
+    "text": "except Exception: pass"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 249,
+    "text": "except Exception"
+   },
+   {
+    "kind": "SILENT_EXCEPT_PASS",
+    "line": 264,
+    "text": "except Exception: pass"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 264,
+    "text": "except Exception"
+   },
+   {
+    "kind": "SILENT_EXCEPT_PASS",
+    "line": 278,
+    "text": "except Exception: pass"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 278,
+    "text": "except Exception"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 431,
+    "text": "except Exception"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 371,
+    "text": "except Exception"
+   },
+   {
+    "kind": "SILENT_EXCEPT_PASS",
+    "line": 366,
+    "text": "except Exception: pass"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 366,
+    "text": "except Exception"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 398,
+    "text": "except Exception"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 515,
+    "text": "except Exception"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 476,
+    "text": "except Exception"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 482,
+    "text": "except Exception"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 476,
+    "text": "except Exception"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 482,
+    "text": "except Exception"
+   }
+  ],
+  "edges": [
+   {
+    "edge_id": "E00129",
+    "source_layer": "SG_CONNECTOR",
+    "source_node": "<module>",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "_enable_dpi_awareness",
+    "signal_name": "_enable_dpi_awareness",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "Connector/sandbox_body_agent.py:55 -> Connector/sandbox_body_agent.py:_enable_dpi_awareness",
+    "note": ""
+   },
+   {
+    "edge_id": "E00130",
+    "source_layer": "SG_CONNECTOR",
+    "source_node": "SimpleWebSocketClient.connect",
+    "target_layer": "EXTERNAL",
+    "target_node": "socket.sendall",
+    "signal_name": "sendall",
+    "payload_or_schema": "-",
+    "transport_type": "IPC_SEND",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "Connector/sandbox_body_agent.py:127 -> external:socket.sendall",
+    "note": ""
+   },
+   {
+    "edge_id": "E00131",
+    "source_layer": "SG_CONNECTOR",
+    "source_node": "SimpleWebSocketClient.connect",
+    "target_layer": "EXTERNAL",
+    "target_node": "socket.recv",
+    "signal_name": "recv",
+    "payload_or_schema": "-",
+    "transport_type": "IPC_RECV",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "Connector/sandbox_body_agent.py:131 -> external:socket.recv",
+    "note": ""
+   },
+   {
+    "edge_id": "E00132",
+    "source_layer": "SG_CONNECTOR",
+    "source_node": "SimpleWebSocketClient._recv_exact",
+    "target_layer": "EXTERNAL",
+    "target_node": "socket.recv",
+    "signal_name": "recv",
+    "payload_or_schema": "-",
+    "transport_type": "IPC_RECV",
+    "wire_status": "CONDITIONAL",
+    "provenance": "Connector/sandbox_body_agent.py:160 -> external:socket.recv",
+    "note": ""
+   },
+   {
+    "edge_id": "E00133",
+    "source_layer": "SG_CONNECTOR",
+    "source_node": "SimpleWebSocketClient.send_frame",
+    "target_layer": "EXTERNAL",
+    "target_node": "socket.sendall",
+    "signal_name": "sendall",
+    "payload_or_schema": "-",
+    "transport_type": "IPC_SEND",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "Connector/sandbox_body_agent.py:192 -> external:socket.sendall",
+    "note": ""
+   },
+   {
+    "edge_id": "E00134",
+    "source_layer": "SG_CONNECTOR",
+    "source_node": "SimpleWebSocketClient.send_json",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "SimpleWebSocketClient.send_frame",
+    "signal_name": "SimpleWebSocketClient.send_frame",
+    "payload_or_schema": "opcode,payload",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "Connector/sandbox_body_agent.py:196 -> Connector/sandbox_body_agent.py:SimpleWebSocketClient.send_frame",
+    "note": ""
+   },
+   {
+    "edge_id": "E00135",
+    "source_layer": "SG_CONNECTOR",
+    "source_node": "SimpleWebSocketClient.recv_json",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "SimpleWebSocketClient._recv_exact",
+    "signal_name": "SimpleWebSocketClient._recv_exact",
+    "payload_or_schema": "n",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "Connector/sandbox_body_agent.py:200 -> Connector/sandbox_body_agent.py:SimpleWebSocketClient._recv_exact",
+    "note": ""
+   },
+   {
+    "edge_id": "E00136",
+    "source_layer": "SG_CONNECTOR",
+    "source_node": "SimpleWebSocketClient.recv_json",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "SimpleWebSocketClient._recv_exact",
+    "signal_name": "SimpleWebSocketClient._recv_exact",
+    "payload_or_schema": "n",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "Connector/sandbox_body_agent.py:208 -> Connector/sandbox_body_agent.py:SimpleWebSocketClient._recv_exact",
+    "note": ""
+   },
+   {
+    "edge_id": "E00137",
+    "source_layer": "SG_CONNECTOR",
+    "source_node": "SimpleWebSocketClient.recv_json",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "SimpleWebSocketClient._recv_exact",
+    "signal_name": "SimpleWebSocketClient._recv_exact",
+    "payload_or_schema": "n",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "Connector/sandbox_body_agent.py:213 -> Connector/sandbox_body_agent.py:SimpleWebSocketClient._recv_exact",
+    "note": ""
+   },
+   {
+    "edge_id": "E00138",
+    "source_layer": "SG_CONNECTOR",
+    "source_node": "SimpleWebSocketClient.recv_json",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "SimpleWebSocketClient._recv_exact",
+    "signal_name": "SimpleWebSocketClient._recv_exact",
+    "payload_or_schema": "n",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "Connector/sandbox_body_agent.py:217 -> Connector/sandbox_body_agent.py:SimpleWebSocketClient._recv_exact",
+    "note": ""
+   },
+   {
+    "edge_id": "E00139",
+    "source_layer": "SG_CONNECTOR",
+    "source_node": "SimpleWebSocketClient.recv_json",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "SimpleWebSocketClient._recv_exact",
+    "signal_name": "SimpleWebSocketClient._recv_exact",
+    "payload_or_schema": "n",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "Connector/sandbox_body_agent.py:218 -> Connector/sandbox_body_agent.py:SimpleWebSocketClient._recv_exact",
+    "note": ""
+   },
+   {
+    "edge_id": "E00140",
+    "source_layer": "SG_CONNECTOR",
+    "source_node": "SimpleWebSocketClient.recv_json",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "SimpleWebSocketClient.close",
+    "signal_name": "SimpleWebSocketClient.close",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "Connector/sandbox_body_agent.py:228 -> Connector/sandbox_body_agent.py:SimpleWebSocketClient.close",
+    "note": ""
+   },
+   {
+    "edge_id": "E00141",
+    "source_layer": "SG_CONNECTOR",
+    "source_node": "SimpleWebSocketClient.recv_json",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "SimpleWebSocketClient.send_frame",
+    "signal_name": "SimpleWebSocketClient.send_frame",
+    "payload_or_schema": "opcode,payload",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "Connector/sandbox_body_agent.py:232 -> Connector/sandbox_body_agent.py:SimpleWebSocketClient.send_frame",
+    "note": ""
+   },
+   {
+    "edge_id": "E00142",
+    "source_layer": "SG_CONNECTOR",
+    "source_node": "capture_screen_jpeg_b64",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "_get_cursor_pos",
+    "signal_name": "_get_cursor_pos",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "Connector/sandbox_body_agent.py:294 -> Connector/sandbox_body_agent.py:_get_cursor_pos",
+    "note": ""
+   },
+   {
+    "edge_id": "E00143",
+    "source_layer": "SG_CONNECTOR",
+    "source_node": "execute_motor_action",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "_get_cursor_pos",
+    "signal_name": "_get_cursor_pos",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "Connector/sandbox_body_agent.py:376 -> Connector/sandbox_body_agent.py:_get_cursor_pos",
+    "note": ""
+   },
+   {
+    "edge_id": "E00144",
+    "source_layer": "SG_CONNECTOR",
+    "source_node": "execute_motor_action",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "_get_cursor_pos",
+    "signal_name": "_get_cursor_pos",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "Connector/sandbox_body_agent.py:379 -> Connector/sandbox_body_agent.py:_get_cursor_pos",
+    "note": ""
+   },
+   {
+    "edge_id": "E00145",
+    "source_layer": "SG_CONNECTOR",
+    "source_node": "execute_motor_action",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "_get_cursor_pos",
+    "signal_name": "_get_cursor_pos",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "Connector/sandbox_body_agent.py:384 -> Connector/sandbox_body_agent.py:_get_cursor_pos",
+    "note": ""
+   },
+   {
+    "edge_id": "E00146",
+    "source_layer": "SG_CONNECTOR",
+    "source_node": "execute_motor_action",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "_get_cursor_pos",
+    "signal_name": "_get_cursor_pos",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "Connector/sandbox_body_agent.py:393 -> Connector/sandbox_body_agent.py:_get_cursor_pos",
+    "note": ""
+   },
+   {
+    "edge_id": "E00147",
+    "source_layer": "SG_CONNECTOR",
+    "source_node": "run_sandbox_body",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "SimpleWebSocketClient.__init__",
+    "signal_name": "SimpleWebSocketClient.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "Connector/sandbox_body_agent.py:444 -> Connector/sandbox_body_agent.py:SimpleWebSocketClient.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E00148",
+    "source_layer": "SG_CONNECTOR",
+    "source_node": "_stream_screen_loop",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "capture_screen_jpeg_b64",
+    "signal_name": "capture_screen_jpeg_b64",
+    "payload_or_schema": "max_width,quality",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "Connector/sandbox_body_agent.py:466 -> Connector/sandbox_body_agent.py:capture_screen_jpeg_b64",
+    "note": ""
+   },
+   {
+    "edge_id": "E00149",
+    "source_layer": "SG_CONNECTOR",
+    "source_node": "run_sandbox_body",
+    "target_layer": "EXTERNAL",
+    "target_node": "Thread.start",
+    "signal_name": "start",
+    "payload_or_schema": "-",
+    "transport_type": "THREAD_START",
+    "wire_status": "CONDITIONAL",
+    "provenance": "Connector/sandbox_body_agent.py:497 -> external:Thread.start",
+    "note": ""
+   },
+   {
+    "edge_id": "E00150",
+    "source_layer": "SG_CONNECTOR",
+    "source_node": "run_sandbox_body",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "execute_motor_action",
+    "signal_name": "execute_motor_action",
+    "payload_or_schema": "action_cmd,params",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "Connector/sandbox_body_agent.py:503 -> Connector/sandbox_body_agent.py:execute_motor_action",
+    "note": ""
+   },
+   {
+    "edge_id": "E00151",
+    "source_layer": "SG_CONNECTOR",
+    "source_node": "<module>",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "run_sandbox_body",
+    "signal_name": "run_sandbox_body",
+    "payload_or_schema": "url,fps,device_name",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "Connector/sandbox_body_agent.py:529 -> Connector/sandbox_body_agent.py:run_sandbox_body",
+    "note": ""
+   }
+  ],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "Connector/security.py",
+  "slice": "s17_connector_core",
+  "lines": 165,
+  "bytes": 6737,
+  "doc": "",
+  "classes": [
+   {
+    "name": "ISecurityProvider",
+    "line": 11,
+    "end": 35,
+    "abstract": true,
+    "attrs": [],
+    "bases": [
+     "ABC"
+    ],
+    "doc": "",
+    "methods": [
+     {
+      "name": "authenticate_body",
+      "line": 13,
+      "end": 15,
+      "abstract": true,
+      "args": [
+       "body_id",
+       "credentials"
+      ],
+      "async": false,
+      "doc": "Verifies if the physical body has valid credentials to connect."
+     },
+     {
+      "name": "authorize_organ",
+      "line": 18,
+      "end": 20,
+      "abstract": true,
+      "args": [
+       "body_id",
+       "organ_id",
+       "scope"
+      ],
+      "async": false,
+      "doc": "Checks permission scopes of the registered organ."
+     },
+     {
+      "name": "encrypt_payload",
+      "line": 23,
+      "end": 25,
+      "abstract": true,
+      "args": [
+       "raw_data"
+      ],
+      "async": false,
+      "doc": "Encrypts data blocks for external transmission."
+     },
+     {
+      "name": "decrypt_payload",
+      "line": 28,
+      "end": 30,
+      "abstract": true,
+      "args": [
+       "encrypted_data"
+      ],
+      "async": false,
+      "doc": "Decrypts received hardware blocks."
+     },
+     {
+      "name": "pair_bodies",
+      "line": 33,
+      "end": 35,
+      "abstract": true,
+      "args": [
+       "primary_body_id",
+       "secondary_body_id"
+      ],
+      "async": false,
+      "doc": "Performs pairing configuration authorization setups."
+     }
+    ]
+   },
+   {
+    "name": "UnsecuredSecurityProvider",
+    "line": 38,
+    "end": 65,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "ISecurityProvider"
+    ],
+    "doc": "INSECURE / TEST-ONLY implementation.\nBypasses security boundary. Logs persistent warnings on use.",
+    "methods": [
+     {
+      "name": "__init__",
+      "line": 43,
+      "end": 47,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "authenticate_body",
+      "line": 49,
+      "end": 51,
+      "abstract": false,
+      "args": [
+       "body_id",
+       "credentials"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "authorize_organ",
+      "line": 53,
+      "end": 55,
+      "abstract": false,
+      "args": [
+       "body_id",
+       "organ_id",
+       "scope"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "encrypt_payload",
+      "line": 57,
+      "end": 58,
+      "abstract": false,
+      "args": [
+       "raw_data"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "decrypt_payload",
+      "line": 60,
+      "end": 61,
+      "abstract": false,
+      "args": [
+       "encrypted_data"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "pair_bodies",
+      "line": 63,
+      "end": 65,
+      "abstract": false,
+      "args": [
+       "primary_body_id",
+       "secondary_body_id"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "DefaultSecurityProvider",
+    "line": 68,
+    "end": 165,
+    "abstract": false,
+    "attrs": [
+     [
+      "_authenticated_bodies",
+      75
+     ],
+     [
+      "_key",
+      78
+     ]
+    ],
+    "bases": [
+     "ISecurityProvider"
+    ],
+    "doc": "Standard Production Security Provider.\nEnforces real credential verification, organ authorization scopes,\nand reversible payload masking/encryption.",
+    "methods": [
+     {
+      "name": "__init__",
+      "line": 74,
+      "end": 78,
+      "abstract": false,
+      "args": [
+       "key"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "authenticate_body",
+      "line": 80,
+      "end": 107,
+      "abstract": false,
+      "args": [
+       "body_id",
+       "credentials"
+      ],
+      "async": false,
+      "doc": "Verifies body credentials. Empty or missing credentials are strictly REJECTED."
+     },
+     {
+      "name": "authorize_organ",
+      "line": 109,
+      "end": 124,
+      "abstract": false,
+      "args": [
+       "body_id",
+       "organ_id",
+       "scope"
+      ],
+      "async": false,
+      "doc": "Validates permission scope on organ registration.\nRequires authenticated body and non-empty valid scope."
+     },
+     {
+      "name": "encrypt_payload",
+      "line": 126,
+      "end": 137,
+      "abstract": false,
+      "args": [
+       "raw_data"
+      ],
+      "async": false,
+      "doc": "Encrypts payload using symmetric key stream mask with integrity header.\nGuarantees round-trip decryption without corruption."
+     },
+     {
+      "name": "decrypt_payload",
+      "line": 139,
+      "end": 152,
+      "abstract": false,
+      "args": [
+       "encrypted_data"
+      ],
+      "async": false,
+      "doc": "Decrypts payload and verifies checksum."
+     },
+     {
+      "name": "pair_bodies",
+      "line": 154,
+      "end": 165,
+      "abstract": false,
+      "args": [
+       "primary_body_id",
+       "secondary_body_id"
+      ],
+      "async": false,
+      "doc": "Authorizes pairing of two distinct physical bodies."
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "logging",
+    "orig": "logging",
+    "module": "logging",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "hashlib",
+    "orig": "hashlib",
+    "module": "hashlib",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "os",
+    "orig": "os",
+    "module": "os",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "json",
+    "orig": "json",
+    "module": "json",
+    "rel": "",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "ABC",
+    "orig": "ABC",
+    "module": "abc",
+    "rel": "",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "abstractmethod",
+    "orig": "abstractmethod",
+    "module": "abc",
+    "rel": "",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "Dict",
+    "orig": "Dict",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 6
+   },
+   {
+    "name": "Any",
+    "orig": "Any",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 6
+   },
+   {
+    "name": "Optional",
+    "orig": "Optional",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 6
+   },
+   {
+    "name": "UUID",
+    "orig": "UUID",
+    "module": "uuid",
+    "rel": "",
+    "is_module": false,
+    "line": 7
+   }
+  ],
+  "findings": [],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "Connector/telemetry_manager.py",
+  "slice": "s17_connector_core",
+  "lines": 40,
+  "bytes": 1243,
+  "doc": "",
+  "classes": [
+   {
+    "name": "TelemetryManager",
+    "line": 7,
+    "end": 40,
+    "abstract": false,
+    "attrs": [
+     [
+      "_stats",
+      13
+     ],
+     [
+      "_lock",
+      14
+     ]
+    ],
+    "bases": [],
+    "doc": "Centralized telemetry processor collecting adapter statistics (FPS, latencies,\npacket loss, health ratings) to export to the WebSocket visualization endpoints.",
+    "methods": [
+     {
+      "name": "__init__",
+      "line": 12,
+      "end": 14,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "record_metrics",
+      "line": 16,
+      "end": 32,
+      "abstract": false,
+      "args": [
+       "sensor_id",
+       "fps",
+       "latency",
+       "packet_loss",
+       "health_status"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "get_all_metrics",
+      "line": 34,
+      "end": 36,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "clear",
+      "line": 38,
+      "end": 40,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "logging",
+    "orig": "logging",
+    "module": "logging",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "threading",
+    "orig": "threading",
+    "module": "threading",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "Dict",
+    "orig": "Dict",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "Any",
+    "orig": "Any",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "List",
+    "orig": "List",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   }
+  ],
+  "findings": [],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "Connector/time_sync_manager.py",
+  "slice": "s17_connector_core",
+  "lines": 39,
+  "bytes": 1612,
+  "doc": "",
+  "classes": [
+   {
+    "name": "TimeSyncManager",
+    "line": 9,
+    "end": 39,
+    "abstract": false,
+    "attrs": [
+     [
+      "_offsets",
+      15
+     ],
+     [
+      "_lock",
+      16
+     ]
+    ],
+    "bases": [],
+    "doc": "Tracks and continuously offsets clock drifts across multiple physical bodies\n(Laptop, Phone, Robot, Drone) using NTP-like offset sliding windows.",
+    "methods": [
+     {
+      "name": "__init__",
+      "line": 14,
+      "end": 16,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "update_offset",
+      "line": 18,
+      "end": 27,
+      "abstract": false,
+      "args": [
+       "body_id",
+       "body_time",
+       "system_time"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "get_offset",
+      "line": 29,
+      "end": 31,
+      "abstract": false,
+      "args": [
+       "body_id"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "align_timestamp",
+      "line": 33,
+      "end": 39,
+      "abstract": false,
+      "args": [
+       "body_id",
+       "body_timestamp"
+      ],
+      "async": false,
+      "doc": "Translates raw sensor timestamp values using computed offsets back to system reference times."
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "time",
+    "orig": "time",
+    "module": "time",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "logging",
+    "orig": "logging",
+    "module": "logging",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "threading",
+    "orig": "threading",
+    "module": "threading",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "Dict",
+    "orig": "Dict",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "UUID",
+    "orig": "UUID",
+    "module": "uuid",
+    "rel": "",
+    "is_module": false,
+    "line": 5
+   }
+  ],
+  "findings": [
+   {
+    "kind": "DEFAULT_ZERO",
+    "line": 31,
+    "text": "return self._offsets.get(body_id, 0.0)"
+   },
+   {
+    "kind": "DEFAULT_ZERO",
+    "line": 38,
+    "text": "offset = self._offsets.get(body_id, 0.0)"
+   }
+  ],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "Connector/version_manager.py",
+  "slice": "s17_connector_core",
+  "lines": 27,
+  "bytes": 1161,
+  "doc": "",
+  "classes": [
+   {
+    "name": "ConnectorVersionManager",
+    "line": 6,
+    "end": 27,
+    "abstract": false,
+    "attrs": [
+     [
+      "current_connector_version",
+      12
+     ],
+     [
+      "_compatibility_matrix",
+      14
+     ]
+    ],
+    "bases": [],
+    "doc": "Manages API/feature compatibility mappings across ranges\n(e.g., Connector v5 communicating with Brain Core v1).",
+    "methods": [
+     {
+      "name": "__init__",
+      "line": 11,
+      "end": 18,
+      "abstract": false,
+      "args": [
+       "current_connector_version"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "is_compatible",
+      "line": 20,
+      "end": 27,
+      "abstract": false,
+      "args": [
+       "brain_core_version"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "logging",
+    "orig": "logging",
+    "module": "logging",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "Dict",
+    "orig": "Dict",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "Tuple",
+    "orig": "Tuple",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   }
+  ],
+  "findings": [],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "Connector/watchdog.py",
+  "slice": "s17_connector_core",
+  "lines": 112,
+  "bytes": 5333,
+  "doc": "",
+  "classes": [
+   {
+    "name": "ConnectorWatchdog",
+    "line": 9,
+    "end": 112,
+    "abstract": false,
+    "attrs": [
+     [
+      "ping_interval",
+      21
+     ],
+     [
+      "missing_ping_threshold",
+      22
+     ],
+     [
+      "recovery_cooldown",
+      23
+     ],
+     [
+      "_monitored_adapters",
+      25
+     ],
+     [
+      "_lock",
+      26
+     ],
+     [
+      "_shutdown_event",
+      27
+     ],
+     [
+      "_thread",
+      28
+     ]
+    ],
+    "bases": [],
+    "doc": "Monitors adapter heartbeats, logs latency averages, and executes recovery loops.\nRestricted to restoring local drivers, connections, threads, and instances.\nProhibited from restarting Executive Core, Brain, or Memory.",
+    "methods": [
+     {
+      "name": "__init__",
+      "line": 15,
+      "end": 28,
+      "abstract": false,
+      "args": [
+       "ping_interval",
+       "missing_ping_threshold",
+       "recovery_cooldown"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "register_adapter",
+      "line": 30,
+      "end": 45,
+      "abstract": false,
+      "args": [
+       "sensor_id",
+       "lifecycle_callback",
+       "recovery_callback"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "ping",
+      "line": 47,
+      "end": 55,
+      "abstract": false,
+      "args": [
+       "sensor_id",
+       "current_state"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "start",
+      "line": 57,
+      "end": 64,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "stop",
+      "line": 66,
+      "end": 70,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "_monitor_loop",
+      "line": 72,
+      "end": 112,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "time",
+    "orig": "time",
+    "module": "time",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "logging",
+    "orig": "logging",
+    "module": "logging",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "threading",
+    "orig": "threading",
+    "module": "threading",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "Dict",
+    "orig": "Dict",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "Any",
+    "orig": "Any",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "Callable",
+    "orig": "Callable",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "Optional",
+    "orig": "Optional",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "AdapterLifecycleState",
+    "orig": "AdapterLifecycleState",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   }
+  ],
+  "findings": [
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 101,
+    "text": "except Exception"
+   }
+  ],
+  "edges": [
+   {
+    "edge_id": "E00304",
+    "source_layer": "SG_CONNECTOR",
+    "source_node": "ConnectorWatchdog.start",
+    "target_layer": "EXTERNAL",
+    "target_node": "Thread.start",
+    "signal_name": "start",
+    "payload_or_schema": "-",
+    "transport_type": "THREAD_START",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "Connector/watchdog.py:63 -> external:Thread.start",
+    "note": ""
+   }
+  ],
+  "event_pubs": [],
+  "event_subs": []
+ }
+]

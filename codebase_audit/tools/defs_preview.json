@@ -1,0 +1,3732 @@
+{
+ "Connector/__init__.py": {
+  "doc": "Connector layer package initialization.\nDefines public APIs for sensory and device-facing adapters.",
+  "classes": 0,
+  "funcs": 0
+ },
+ "Connector/actuators/__init__.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "Connector/actuators/actuator_manager.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "Connector/actuators/base.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "Connector/actuators/capability_registry.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "Connector/actuators/execution_journal.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "Connector/actuators/interfaces.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "Connector/actuators/keyboard.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "Connector/actuators/motor_queue.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "Connector/actuators/mouse.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "Connector/actuators/screen.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "Connector/actuators/session.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "Connector/actuators/speaker.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "Connector/actuators/touch.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "Connector/actuators/trajectory_engine.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "Connector/actuators/verification_engine.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Connector/adapters/__init__.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "Connector/adapters/android_connector_adapter.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Connector/adapters/audio.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Connector/adapters/audio_connector_adapter.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Connector/adapters/base.py": {
+  "doc": "",
+  "classes": 2,
+  "funcs": 0
+ },
+ "Connector/adapters/camera.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Connector/adapters/clipboard.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Connector/adapters/dispatcher.py": {
+  "doc": "",
+  "classes": 2,
+  "funcs": 0
+ },
+ "Connector/adapters/file_system.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Connector/adapters/input_hooks.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Connector/adapters/screen.py": {
+  "doc": "",
+  "classes": 11,
+  "funcs": 0
+ },
+ "Connector/adapters/window_state.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Connector/body_manager.py": {
+  "doc": "",
+  "classes": 2,
+  "funcs": 0
+ },
+ "Connector/bridge_guard.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Connector/capability_negotiation.py": {
+  "doc": "",
+  "classes": 2,
+  "funcs": 0
+ },
+ "Connector/command_router.py": {
+  "doc": "",
+  "classes": 3,
+  "funcs": 0
+ },
+ "Connector/compatibility.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Connector/config_manager.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Connector/connector_event_bus.py": {
+  "doc": "",
+  "classes": 2,
+  "funcs": 0
+ },
+ "Connector/diagnostics/crash_report.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Connector/diagnostics/health_report.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Connector/diagnostics/latency_report.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Connector/diagnostics/performance_report.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Connector/discovery_manager.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Connector/drivers/base.py": {
+  "doc": "Connector Base Driver Interface Contract.",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Connector/health_manager.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Connector/identity_system.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Connector/organ_memory.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Connector/organ_registry.py": {
+  "doc": "",
+  "classes": 2,
+  "funcs": 0
+ },
+ "Connector/plugin_loader.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Connector/sandbox_body_agent.py": {
+  "doc": "ULTRON \u2014 Remote Windows 11 Sandbox Body Agent (Pure Body Operating Layer)\n=========================================================================\nLAW-001 / LAW-002 Compliant:\n  - Contains ZERO cognitive logic, planning, or memory.\n  - Strictly observes Sandbox display pixels + executes Brain motor plans.\n  - Zero Microphone & Zero Camera access (capabilities: screen, mouse, keyboard).\n  - Connects over Cloudflare WSS Tunnel (wss://ultron-stream.taliyotechnologies.com)\n    or any specified ws:// / wss:// Brain Gateway URL.\n\nUsage inside Windows 11 Sandbox:\n  python Connector/sandbox_body_agent.py\n  python Connector/sandbox_body_agent.py --url wss://ultron-stream.taliyotechnologies.com --fps 2.0",
+  "classes": 1,
+  "funcs": 7
+ },
+ "Connector/security.py": {
+  "doc": "",
+  "classes": 3,
+  "funcs": 0
+ },
+ "Connector/telemetry_manager.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Connector/time_sync_manager.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Connector/verification/__init__.py": {
+  "doc": "Connector verification subsystem.",
+  "classes": 0,
+  "funcs": 0
+ },
+ "Connector/verification/connector_actuator_validation.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Connector/verification/connector_adapter_validation.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Connector/verification/connector_api_validation.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Connector/verification/connector_architecture_validation.py": {
+  "doc": "",
+  "classes": 3,
+  "funcs": 0
+ },
+ "Connector/verification/connector_boundary_validation.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Connector/verification/connector_capability_validation.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Connector/verification/connector_command_router_validation.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Connector/verification/connector_compatibility_validation.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Connector/verification/connector_constitution_validation.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Connector/verification/connector_device_validation.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Connector/verification/connector_driver_validation.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Connector/verification/connector_event_bus_validation.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Connector/verification/connector_freeze_validation.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Connector/verification/connector_multi_body_validation.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Connector/verification/connector_organ_memory_validation.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Connector/verification/connector_performance_validation.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Connector/verification/connector_recovery_validation.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Connector/verification/connector_release_certification.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 1
+ },
+ "Connector/verification/connector_security_validation.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Connector/verification/connector_sensor_validation.py": {
+  "doc": "",
+  "classes": 2,
+  "funcs": 0
+ },
+ "Connector/verification/connector_stress_validation.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Connector/verification/connector_thread_safety_validation.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Connector/verification/connector_time_sync_validation.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Connector/verification/connector_watchdog_validation.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Connector/verification/core/__init__.py": {
+  "doc": "Core modules for the Connector verification framework.",
+  "classes": 0,
+  "funcs": 0
+ },
+ "Connector/verification/core/base_test.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Connector/verification/core/registry.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Connector/verification/core/result.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Connector/verification/core/runner.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Connector/version_manager.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Connector/watchdog.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/__init__.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "Runtime/api.py": {
+  "doc": "Runtime Public API\n==================\nClean public interface for Boot Manager.\nBoot Manager should ONLY call these functions - no internal access.\n\nAuthor: Viraj (Taliyo Tech)",
+  "classes": 0,
+  "funcs": 5
+ },
+ "Runtime/bodies/__init__.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "Runtime/bodies/android_body.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/bodies/base_body.py": {
+  "doc": "",
+  "classes": 3,
+  "funcs": 0
+ },
+ "Runtime/bodies/laptop_body.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/connector/__init__.py": {
+  "doc": "Runtime \u2194 Connector Bridge\n===========================\nThis package provides the Runtime-side integration bridge between the\nRuntime infrastructure layer and the Connector nervous system.\n\nResponsibilities:\n  - Expose RuntimeConnectorBridge for wiring Connector EventBus \u2192 Executive TriggerBus\n  - Provide stream_bridge_factory() for BootManager / wake scripts to call\n  - Remain completely ignorant of Brain internals (only uses Connector public API)\n\nAuthor: Viraj (Taliyo Tech)",
+  "classes": 0,
+  "funcs": 0
+ },
+ "Runtime/connector/runtime_connector_bridge.py": {
+  "doc": "RuntimeConnectorBridge\n=======================\nRuntime-side bridge that wires the Connector EventBus (hardware sensor\ninterrupts) and the Runtime ResourceMonitor (passive system telemetry)\ndirectly into the Executive's UnifiedCognitiveTriggerBus.\n\nArchitecture:\n  Connector.connector_event_bus.ConnectorEventBus  \u2500\u2500\u2192  (active sensor events)\n  Runtime.core.resource_monitor.ResourceMonitor    \u2500\u2500\u2192  (passive heartbeat)\n                                        \u2193\n                            RuntimeConnectorBridge\n                                        \u2193\n                    Executive.UnifiedCognitiveTriggerBus  \u2500\u2500\u2192  Living Mind Loop\n\nDesign rules followed:\n  - Runtime/connector/ knows NOTHING about Brain or Executive internals.\n  - It only reads from Connector (public EventBus) and pushes to a trig",
+  "classes": 1,
+  "funcs": 1
+ },
+ "Runtime/core/adapters/__init__.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "Runtime/core/adapters/adapter.py": {
+  "doc": "",
+  "classes": 6,
+  "funcs": 0
+ },
+ "Runtime/core/adapters/adapter_builder.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/core/adapters/adapter_factory.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/core/adapters/adapter_manager.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/core/adapters/adapter_registry.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/core/adapters/adapter_resolver.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/core/adapters/base_adapter.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/core/adapters/battery_adapter.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/core/adapters/bluetooth_adapter.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/core/adapters/camera_adapter.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/core/adapters/display_adapter.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/core/adapters/ethernet_adapter.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/core/adapters/gpio_adapter.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/core/adapters/gps_adapter.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/core/adapters/gpu_adapter.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/core/adapters/keyboard_adapter.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/core/adapters/microphone_adapter.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/core/adapters/mouse_adapter.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/core/adapters/network_adapter.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/core/adapters/serial_adapter.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/core/adapters/speaker_adapter.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/core/adapters/storage_adapter.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/core/adapters/touchscreen_adapter.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/core/adapters/usb_adapter.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/core/adapters/wifi_adapter.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/core/bootstrap.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 1
+ },
+ "Runtime/core/capability_registry.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "Runtime/core/config.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 1
+ },
+ "Runtime/core/context.py": {
+  "doc": "",
+  "classes": 4,
+  "funcs": 0
+ },
+ "Runtime/core/device.py": {
+  "doc": "",
+  "classes": 7,
+  "funcs": 0
+ },
+ "Runtime/core/device_builder.py": {
+  "doc": "",
+  "classes": 2,
+  "funcs": 0
+ },
+ "Runtime/core/device_discovery.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/core/device_manager.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/core/device_watcher.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/core/driver.py": {
+  "doc": "",
+  "classes": 2,
+  "funcs": 0
+ },
+ "Runtime/core/driver_inspector.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/core/driver_manager.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/core/driver_resolver.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/core/environment_scanner.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/core/events/__init__.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "Runtime/core/events/dispatcher.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/core/events/models.py": {
+  "doc": "",
+  "classes": 2,
+  "funcs": 0
+ },
+ "Runtime/core/events/publisher.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/core/events/subscriber.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/core/exceptions.py": {
+  "doc": "",
+  "classes": 7,
+  "funcs": 0
+ },
+ "Runtime/core/hardware_discovery/__init__.py": {
+  "doc": "",
+  "classes": 3,
+  "funcs": 0
+ },
+ "Runtime/core/hardware_discovery/android.py": {
+  "doc": "AndroidScanner \u2014 Real Android hardware discovery via Android ADB / Termux / QPython APIs.\n\nDiscovery Priority:\n1. Termux / QPython native `os` + `psutil` (if running inside Android Python env).\n2. ADB shell subprocess commands (if adb is available on the host PATH).\n3. Graceful conservative defaults with honest warning if neither is available.",
+  "classes": 1,
+  "funcs": 6
+ },
+ "Runtime/core/hardware_discovery/docker.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/core/hardware_discovery/linux.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/core/hardware_discovery/macos.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/core/hardware_discovery/ros.py": {
+  "doc": "ROSScanner \u2014 Real ROS (Robot Operating System) hardware discovery.\n\nDiscovery Priority:\n1. rospy + ROS topic queries (if ROS Master is running).\n2. /proc/cpuinfo + psutil (generic Linux fallback inside ROS environment).\n3. Conservative defaults with honest warning if neither is available.",
+  "classes": 1,
+  "funcs": 8
+ },
+ "Runtime/core/hardware_discovery/windows.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/core/identity.py": {
+  "doc": "",
+  "classes": 5,
+  "funcs": 1
+ },
+ "Runtime/core/models.py": {
+  "doc": "",
+  "classes": 9,
+  "funcs": 0
+ },
+ "Runtime/core/profile_resolver.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/core/registry/__init__.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "Runtime/core/registry/base_registry.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/core/registry/capability_registry.py": {
+  "doc": "",
+  "classes": 5,
+  "funcs": 1
+ },
+ "Runtime/core/registry/device_registry.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/core/registry/driver_registry.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/core/registry/profile_registry.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/core/resource_monitor.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/core/service.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 11
+ },
+ "Runtime/core/state_machine.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 1
+ },
+ "Runtime/drivers/__init__.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "Runtime/drivers/android_driver.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/drivers/audio_driver.py": {
+  "doc": "",
+  "classes": 2,
+  "funcs": 0
+ },
+ "Runtime/drivers/base.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/drivers/camera_driver.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/drivers/input_driver.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/drivers/screen/__init__.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "Runtime/drivers/screen/pil_driver.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 2
+ },
+ "Runtime/lifecycle/recovery_sequence.py": {
+  "doc": "RecoverySequence \u2014 5-Level Progressive Watchdog Recovery Engine.\n\nLevel 1: Retry \u2014 re-executes the failing subsystem cycle.\nLevel 2: Reset \u2014 re-initializes the subsystem from scratch.\nLevel 3: Adapter Restart \u2014 iterates failed adapters and calls initialize() on each,\n         with per-adapter error isolation.\nLevel 4: Thread Pool Cleanup \u2014 prunes dead thread references from context.threads,\n         then transitions the circuit breaker from OPEN \u2192 HALF_OPEN.\nLevel 5: Degraded Mode \u2014 switches the Runtime to DEGRADED state and disables\n         non-essential subsystems until the next recovery window.\n\nAlso provides:\n- reset_escalation() for clean recovery after Level 5 degraded mode\n- HALF_OPEN state re-evaluation in report_failure()",
+  "classes": 2,
+  "funcs": 0
+ },
+ "Runtime/lifecycle/shutdown_sequence.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/lifecycle/sleep_models.py": {
+  "doc": "Runtime hardware and organ sleep state dataclasses.\nRe-exported from canonical models.cycle_models.",
+  "classes": 0,
+  "funcs": 0
+ },
+ "Runtime/lifecycle/state.py": {
+  "doc": "Runtime.lifecycle.state \u2014 Public re-export module.\n\nRuntimeState is defined in Runtime.core.state_machine.\nThis module provides a canonical backward-compatible import alias:\n    from Runtime.lifecycle.state import LifecycleState",
+  "classes": 0,
+  "funcs": 0
+ },
+ "Runtime/lifecycle/state_enums.py": {
+  "doc": "Runtime System and Cognitive state enums.\nRe-exported from canonical models.cognitive_state.",
+  "classes": 0,
+  "funcs": 0
+ },
+ "Runtime/maintenance/__init__.py": {
+  "doc": "Cognitive Brain Engine Hardware Runtime Maintenance Package.\nProvides SleepSupervisor, SleepScheduler, SleepStateMachine, OrganSleepController,\nDeviceSleepManager, BackgroundEventQueue, SleepReportGenerator, and WakeProtocol.\nSelf-contained inside Runtime. Zero external cognitive imports.",
+  "classes": 0,
+  "funcs": 0
+ },
+ "Runtime/maintenance/background_queue.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/maintenance/device_sleep.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/maintenance/organ_sleep.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/maintenance/report.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/maintenance/scheduler.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/maintenance/state_machine.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/maintenance/supervisor.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/maintenance/wake_protocol.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/managers/adapter_manager.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/managers/body_manager.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/managers/organ_manager.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/network/ws_server.py": {
+  "doc": "==========================================================================\n COGNITIVE BRAIN ENGINE \u2014 PRODUCTION ENCRYPTED WEBSOCKET NETWORK GATEWAY\n==========================================================================\nPure-Python WebSocket Server with AGI Self-Registration Pipeline.\n\nAny device that connects and sends a 'hello' packet with its capabilities\nis AUTOMATICALLY registered in Brain's existing Runtime machinery:\n  - RuntimeContext.device_registry  (existing DeviceRegistry)\n  - AndroidBody / BaseBody          (existing bodies/)\n  - AdapterFactory                  (existing adapters/)\n  - OrganManager                    (existing managers/)\n\nNO new modules created. Uses only what was already there.\n\nMessage Protocol:\n  hello          -> Device announces itself + capabilities -",
+  "classes": 0,
+  "funcs": 27
+ },
+ "Runtime/organs/__init__.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "Runtime/organs/ear/__init__.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "Runtime/organs/ear/acoustic_entity_tracker.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/organs/ear/auditory_recorder.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/organs/ear/calibration.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/organs/ear/cochlea.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/organs/ear/ear_interfaces.py": {
+  "doc": "",
+  "classes": 9,
+  "funcs": 0
+ },
+ "Runtime/organs/ear/ear_models.py": {
+  "doc": "Runtime Ear Organ dataclasses and enums.\nRe-exported from canonical models.ear_models.",
+  "classes": 0,
+  "funcs": 0
+ },
+ "Runtime/organs/ear/localization.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/organs/ear/physics.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/organs/ear/stt_adapter.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/organs/ear/system.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/organs/eye/__init__.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "Runtime/organs/eye/cortex.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/organs/eye/depth_adapter.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/organs/eye/detection_adapter.py": {
+  "doc": "",
+  "classes": 7,
+  "funcs": 0
+ },
+ "Runtime/organs/eye/estimation.py": {
+  "doc": "",
+  "classes": 2,
+  "funcs": 0
+ },
+ "Runtime/organs/eye/evidence.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/organs/eye/eye_interfaces.py": {
+  "doc": "",
+  "classes": 7,
+  "funcs": 0
+ },
+ "Runtime/organs/eye/interface_organ.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/organs/eye/models/confidence_vector.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/organs/eye/models/eye_models.py": {
+  "doc": "",
+  "classes": 26,
+  "funcs": 0
+ },
+ "Runtime/organs/eye/optics.py": {
+  "doc": "",
+  "classes": 2,
+  "funcs": 0
+ },
+ "Runtime/organs/eye/representation.py": {
+  "doc": "",
+  "classes": 2,
+  "funcs": 0
+ },
+ "Runtime/organs/eye/retina.py": {
+  "doc": "",
+  "classes": 4,
+  "funcs": 1
+ },
+ "Runtime/organs/eye/sensory_recorder.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/organs/eye/system.py": {
+  "doc": "",
+  "classes": 2,
+  "funcs": 0
+ },
+ "Runtime/organs/eye/tracking_adapter.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/organs/manipulator/action_mapper.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/organs/manipulator/actuators/__init__.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "Runtime/organs/manipulator/actuators/actuator_manager.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/organs/manipulator/actuators/base.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/organs/manipulator/actuators/capability_registry.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/organs/manipulator/actuators/interfaces.py": {
+  "doc": "",
+  "classes": 2,
+  "funcs": 0
+ },
+ "Runtime/organs/manipulator/actuators/keyboard.py": {
+  "doc": "KeyboardActuator \u2014 OS Keyboard Event Dispatcher.\nCanonical location: Runtime/organs/manipulator/actuators/\n\nUses pynput.keyboard.Controller to inject real OS-level input events.\nGraceful degradation: If pynput is not installed, returns sensor_confirmed=False\n     with error_code='PYNPUT_UNAVAILABLE'.",
+  "classes": 1,
+  "funcs": 1
+ },
+ "Runtime/organs/manipulator/actuators/motor_queue.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/organs/manipulator/actuators/mouse.py": {
+  "doc": "MouseActuator \u2014 OS Mouse Event Dispatcher.\nCanonical location: Runtime/organs/manipulator/actuators/\n\nUses pynput.mouse.Controller to inject real OS-level mouse input events.\nGraceful degradation: If pynput is not installed, returns sensor_confirmed=False\n     with error_code='PYNPUT_UNAVAILABLE'.",
+  "classes": 1,
+  "funcs": 1
+ },
+ "Runtime/organs/manipulator/actuators/screen.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/organs/manipulator/actuators/session.py": {
+  "doc": "",
+  "classes": 2,
+  "funcs": 0
+ },
+ "Runtime/organs/manipulator/actuators/speaker.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/organs/manipulator/actuators/touch.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/organs/manipulator/execution_journal.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/organs/manipulator/interfaces.py": {
+  "doc": "",
+  "classes": 2,
+  "funcs": 0
+ },
+ "Runtime/organs/manipulator/manipulator_models.py": {
+  "doc": "Runtime Manipulator Organ dataclasses and enums.\nRe-exported from canonical models.manipulator_models.",
+  "classes": 0,
+  "funcs": 0
+ },
+ "Runtime/organs/manipulator/organ.py": {
+  "doc": "Manipulator Organ export bridge.\nRe-exports ManipulatorOrganSystem from Runtime.organs.manipulator.system.",
+  "classes": 0,
+  "funcs": 0
+ },
+ "Runtime/organs/manipulator/system.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/organs/manipulator/trajectory_engine.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/organs/manipulator/verification_engine.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/organs/mouth/__init__.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 1
+ },
+ "Runtime/organs/mouth/communication_memory.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/organs/mouth/mouth_interfaces.py": {
+  "doc": "",
+  "classes": 3,
+  "funcs": 0
+ },
+ "Runtime/organs/mouth/mouth_models.py": {
+  "doc": "",
+  "classes": 6,
+  "funcs": 0
+ },
+ "Runtime/organs/mouth/speaker_dispatcher.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/organs/mouth/system.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/organs/mouth/vocalizer.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/platform/android_api.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/platform/docker_api.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/platform/ios_api.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/platform/linux_api.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/platform/macos_api.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/platform/ros_api.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/platform/windows_api.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/protocol/protocol_handler.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/runtime_verification/__init__.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "Runtime/runtime_verification/base_test.py": {
+  "doc": "",
+  "classes": 2,
+  "funcs": 0
+ },
+ "Runtime/runtime_verification/docs_verification.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "Runtime/runtime_verification/registry.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/runtime_verification/runner.py": {
+  "doc": "",
+  "classes": 2,
+  "funcs": 0
+ },
+ "Runtime/runtime_verification/runtime_freeze_validation.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 1
+ },
+ "Runtime/runtime_verification/test_adapter_manager.py": {
+  "doc": "",
+  "classes": 4,
+  "funcs": 0
+ },
+ "Runtime/runtime_verification/test_device_discovery.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/runtime_verification/test_device_manager.py": {
+  "doc": "",
+  "classes": 7,
+  "funcs": 0
+ },
+ "Runtime/runtime_verification/test_eye_organ_forensics.py": {
+  "doc": "ULTRON Runtime Eye Organ \u2014 Forensic Architectural Test Suite\n=============================================================\nArchitectural Verification Matrix covering all 24 required categories:\n1. Construction and initialization\n2. Interface contracts\n3. Data-shape and type contracts\n4. Input validation\n5. Normal runtime path\n6. Failure path\n7. Missing input handling\n8. Invalid input handling\n9. Stale input handling\n10. Delayed input handling\n11. Conflicting observations\n12. Uncertainty propagation\n13. Confidence propagation\n14. Evidence and provenance preservation\n15. Temporal consistency\n16. State transition correctness\n17. Component interaction\n18. Full Eye pipeline end-to-end\n19. Native C++ / Python boundary\n20. Lifecycle and recovery\n21. Resource cleanup\n22. Concurrency and thread saf",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/runtime_verification/test_foundation.py": {
+  "doc": "",
+  "classes": 5,
+  "funcs": 0
+ },
+ "Runtime/runtime_verification/test_identity.py": {
+  "doc": "",
+  "classes": 4,
+  "funcs": 0
+ },
+ "Runtime/runtime_verification/test_reality_preservation.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/services/diagnostics.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/services/telemetry.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/services/update_manager.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "Runtime/tools/boundary_concurrency_forensic_engine.py": {
+  "doc": "================================================================================\n   ULTRON RUNTIME -> CONNECTOR SIMULTANEOUS MULTI-ORGAN FORENSIC ENGINE\n================================================================================\nExecutes a live, concurrent, multi-organ streaming stress experiment.\nVerifies simultaneous real-time data crossing the Runtime <-> Connector boundary:\n- Eye / Physical Webcam (30 FPS)\n- Ear / Physical Microphone (50 FPS)\n- Screen / Desktop Framebuffer Grabber (5 FPS)\n- Mouth / Vocal Synthesis & Speaker Playback\n- Manipulator / Priority Motor Actuation & Euclidean Verification\n- Telemetry / Passive Resource Monitor Heartbeat (2.0s)\n\nZero mocks. Real threads. Real physical data packets crossing the boundary.",
+  "classes": 2,
+  "funcs": 0
+ },
+ "Runtime/tools/build_checksum_manifest.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 2
+ },
+ "Runtime/tools/ear_forensic_engine.py": {
+  "doc": "ULTRON RUNTIME EAR ORGAN ARCHITECTURAL FORENSIC ENGINE\n======================================================\nDynamic Forensic Execution Engine for the Runtime Ear Subsystem.\nExecutes real production classes with zero fake mocks across all architectural pillars:\n\n  Pillar 1: Subsystem & Boundary Isolation (AST import & boundary verification)\n  Pillar 2: Biological Cochlear Processing & Mel Filterbank (CochlearProcessorWrapper)\n  Pillar 3: Binaural Spatial Localization & Reality Preservation (AcousticLocalizationEngine)\n  Pillar 4: Acoustic Entity Tracking & 100ms Persistence Gating (AcousticEntityTracker)\n  Pillar 5: Physical Kinematics & Velocity Clamping (AudioPhysicsEngine)\n  Pillar 6: Sensor Calibration, Dynamic Noise Floor & Saturation (AuditoryCalibrationEngine)\n  Pillar 7: Speech-to",
+  "classes": 2,
+  "funcs": 0
+ },
+ "Runtime/tools/eye_forensic_engine.py": {
+  "doc": "ULTRON Runtime Eye Organ \u2014 Architectural Forensic Verification Engine\n======================================================================\nThis standalone forensic engine performs deep, reality-preserving verification\nof the Runtime Eye organ (Runtime/organs/eye/) across 10 Architectural Pillars:\n\n  Pillar 1: Dynamic Subsystem & Boundary Isolation\n  Pillar 2: Native C++ Acceleration & Biological Retina Preprocessing\n  Pillar 3: Semantic Firewall & 9-Group Mathematical Descriptors\n  Pillar 4: Decoupled Multi-Teacher Asynchronous Scaffolding\n  Pillar 5: Dense 3D Monocular Depth Estimation & Spatial Projections\n  Pillar 6: Visual Re-ID Tracking & 30-Frame Occlusion Persistence\n  Pillar 7: Physical Kinematics & Rigid Volume Overlap Resolution\n  Pillar 8: Continuous Calibration, Trust Vectors",
+  "classes": 2,
+  "funcs": 0
+ },
+ "Runtime/tools/manipulator_all_actions_proof.py": {
+  "doc": "Comprehensive Manipulator All-Action Proof Engine\nTests EVERY actuator and EVERY PrimitiveType supported by the Manipulator organ.\nShows before/after evidence for physical (OS-dispatched) actions.",
+  "classes": 0,
+  "funcs": 6
+ },
+ "Runtime/tools/manipulator_forensic_engine.py": {
+  "doc": "Universal Manipulator Organ Architectural Forensic Engine.\nPerforms live, 100% dynamic, zero-mock forensic investigation of Runtime/organs/manipulator/.\nAuthoritative forensic test suite for Ultron Runtime Manipulator Organ.",
+  "classes": 2,
+  "funcs": 0
+ },
+ "Runtime/tools/motor_action_proof.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 4
+ },
+ "Runtime/tools/mouth_forensic_engine.py": {
+  "doc": "ULTRON RUNTIME MOUTH ORGAN ARCHITECTURAL FORENSIC ENGINE\n=========================================================\nDynamic Forensic Execution Engine for the Runtime Mouth Subsystem.\nExecutes real production classes with zero fake mocks across all architectural pillars:\n\n  Pillar 1: Subsystem & Boundary Discovery (AST import & boundary verification)\n  Pillar 2: Real Sentence-by-Sentence Speech Synthesis (VocalizerEngine & frames)\n  Pillar 3: Speaker Dispatcher Lifecycle & Frame Egress (SpeakerDispatcher)\n  Pillar 4: Operational Memory State & Snapshot Invariants (MouthCommunicationMemoryStore)\n  Pillar 5: Emergency Interrupt Reflex & Cancellation (MouthSystem.cancel())\n  Pillar 6: Hardware Speaker Permission & Readiness Audit (audit_vocal_hardware_auth)\n  Pillar 7: Real-Time Diagnostics & T",
+  "classes": 2,
+  "funcs": 0
+ },
+ "Runtime/tools/runtime_forensic_engine.py": {
+  "doc": "ULTRON Runtime Architectural Forensic Execution Engine\n======================================================\nAutonomous forensic engine designed to discover, initialize, execute,\nobserve, stress, and verify the REAL Runtime architecture end-to-end\nusing real production objects with zero fake mocks.\n\nArchitectural Pillars Verified:\n1. Dynamic Subsystem & Boundary Discovery (Static/AST + Dynamic Inspection)\n2. Real 18-Stage Boot Pipeline & Host Hardware Discovery\n3. Single Source of Truth Registries & Atomic Rollback Transactions\n4. Driver Compatibility Scoring (0-100) & Dynamic Adapter Binding\n5. Multi-Tenant Body Architecture & Deterministic Organ Registration\n6. Cryptographic Protocol (X25519 ECDH + AES-256-GCM) & JSON Schema Validation\n7. Active Daemon Services (HealthMonitor, Heartbeat",
+  "classes": 2,
+  "funcs": 0
+ },
+ "boot_manager.py": {
+  "doc": "VirajVerse Brain Boot Manager (v4 - Frozen AGI Specification)\n==============================================================\nOS-style boot orchestrator that executes the canonical 8-phase startup lifecycle:\n\nPHASE 1: Runtime Boot & Hardware Mount\nPHASE 2: Brain Build & Deep Knowledge Integrity Audit (SQLite PRAGMA quick_check + Epistemic Rules)\nPHASE 3: 10 Critical Cognitive Systems Readiness & Connectivity Audit\nPHASE 4: Previous Self State, Active Goals, & Pending Predictions Restoration\nPHASE 5: Physical Organs Mount Verification\nPHASE 6: 16-Probe Cognitive POST (Pure Production Subsystem APIs \u2014 Zero Fake Solvers)\nPHASE 7: Multi-Factor ALIVE State Evaluation & Handover to LifecycleSupervisor\nPHASE 8: Genuine First World Observation & Prediction Error Learning Loop\n\nPUBLIC APIs USED:\n- R",
+  "classes": 1,
+  "funcs": 0
+ },
+ "brain.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "cli_chat.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 1
+ },
+ "debug_goal.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 1
+ },
+ "interfaces/__init__.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "interfaces/brain_interfaces.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "interfaces/manipulator_interfaces.py": {
+  "doc": "Canonical interfaces for Manipulator Organ and Actuator systems.\nZero Runtime dependencies \u2014 pure abstract contracts.",
+  "classes": 4,
+  "funcs": 0
+ },
+ "interfaces/system_interfaces.py": {
+  "doc": "",
+  "classes": 39,
+  "funcs": 0
+ },
+ "mind.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "models/__init__.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "models/cognitive_state.py": {
+  "doc": "Canonical Cognitive and System State Enums.\nPure foundational models \u2014 Zero Runtime dependencies.",
+  "classes": 2,
+  "funcs": 0
+ },
+ "models/continuity_models.py": {
+  "doc": "Executive Continuity & State Orchestration Data Models.\nProvides lightweight reference-based snapshotting, dynamic activity indicators,\nand context structures for cognitive interrupts and adaptive resumption.",
+  "classes": 2,
+  "funcs": 0
+ },
+ "models/cycle_models.py": {
+  "doc": "",
+  "classes": 90,
+  "funcs": 1
+ },
+ "models/ear_models.py": {
+  "doc": "Canonical Ear Organ dataclasses, state enums, and telemetry structures.\nPure models layer \u2014 Zero Runtime dependencies.",
+  "classes": 16,
+  "funcs": 1
+ },
+ "models/knowledge_rep.py": {
+  "doc": "",
+  "classes": 27,
+  "funcs": 0
+ },
+ "models/manipulator_models.py": {
+  "doc": "Canonical Manipulator Organ dataclasses, primitive enums, and motor feedback structures.\nPure models layer \u2014 Zero Runtime dependencies.",
+  "classes": 10,
+  "funcs": 0
+ },
+ "models/model_registry.py": {
+  "doc": "model_registry.py \u2014 Canonical Process-Wide ML/Embedding Model Instance Registry & Telemetry\n=============================================================================================\n\nResponsibilities:\n  1. Thread-safe singleton registry ensuring exactly ONE runtime instance per canonical model key.\n  2. Eliminates duplicate weight loading across subsystems (SentenceTransformers, FastEmbed, PyTorch, ONNX).\n  3. Comprehensive forensic telemetry:\n     - canonical_model_key\n     - provider_instance_id\n     - object_identity (hex memory address)\n     - device (e.g. cuda:0, cpu)\n     - load_count (1 on first load, never reloads)\n     - first_load_timestamp\n     - reuse_count (increments on every subsequent acquisition)\n     - active_reference_count",
+  "classes": 2,
+  "funcs": 0
+ },
+ "models/telemetry_models.py": {
+  "doc": "Master Production Telemetry Data Models for Universe #1 Brain Engine\nDefines BaseSubsystemTelemetry and 17 Production Telemetry Exporters for all Brain subsystems.\nZero synthetic formulas or mock values. Pure production runtime state containers.",
+  "classes": 20,
+  "funcs": 0
+ },
+ "observatory/backend/server.py": {
+  "doc": "================================================================================\nULTRON \u2014 VISUAL CORTEX OBSERVATORY HTTP & WEBSOCKET SERVER\n================================================================================\n\nLightweight, high-performance async server hosting the Visual Cortex Observatory UI\nand streaming live, code-derived sensory telemetry over WebSockets.\n\nZero-Assumption Rules:\n  - Read-Only Gateway: Never mutates databases.\n  - Live Camera Ingress: When launched directly, connects canonical DirectShow Camera\n    and Eye organ to drive authentic real-time visual telemetry at 30 FPS.\n  - Rate-Controlled: Broadcasts at controlled OBSERVATORY_SAMPLE_HZ (10 Hz).\n  - Silent Socket Handshake: Suppresses Windows WinError 10054 disconnect noise.",
+  "classes": 1,
+  "funcs": 1
+ },
+ "observatory/backend/telemetry_tap.py": {
+  "doc": "================================================================================\nULTRON \u2014 VISUAL CORTEX OBSERVATORY TELEMETRY TAP & FORENSIC ENGINE\n================================================================================\n\nNon-invasive, thread-safe telemetry tap providing zero-assumption, code-derived\nmathematical and sensory metrics directly from the canonical Eye organ.\n\nForensic Principles:\n  - Zero Mutation: Never modifies Eye state or databases.\n  - Granular Provenance: Explicitly distinguishes CODE_PATH_EXISTS, RUNTIME_EXECUTED,\n    DATA_OBSERVED, UI_DERIVED, NOT_OBSERVED, NOT_AVAILABLE, DISABLED, FAILED.\n  - Multi-Signal Cropping: Extracts real-time aligned crops across Raw, Luminance,\n    Contrast, Edge, Motion, and Saliency buffers for selected entities.\n  - Pixel & Color E",
+  "classes": 1,
+  "funcs": 0
+ },
+ "observatory/backend/test_observatory_backend.py": {
+  "doc": "================================================================================\nULTRON \u2014 VISUAL CORTEX OBSERVATORY BACKEND & TAP TEST SUITE\nZERO-ASSUMPTION / READ-ONLY TELEMETRY / DATABASE INTEGRITY\n================================================================================",
+  "classes": 1,
+  "funcs": 1
+ },
+ "observatory/backend/test_observatory_performance.py": {
+  "doc": "================================================================================\nULTRON OBSERVATORY \u2014 PERFORMANCE & RENDERING STABILITY VERIFICATION TEST SUITE\n================================================================================\n\nAsserts:\n1. Frontend source cleanliness (0 navigation APIs, 0 meta refresh, 0 unhandled reloads).\n2. Snapshot multi-signal frame coherency (raw_frame_id, retina_frame_id, entity_frame_id).\n3. Image hash (SHA-256) presence across raw feed and retina maps for deduplication.\n4. Thread-safe read-only snapshot generation.\n5. Server rate control (10.0 Hz WebSocket cadence).\n6. World model database immutability.",
+  "classes": 1,
+  "funcs": 0
+ },
+ "observatory/backend/test_what_ultron_sees.py": {
+  "doc": "================================================================================\nULTRON \u2014 \"WHAT DOES ULTRON SEE?\" FORENSIC TEST SUITE\n================================================================================\n\nComprehensive unit & forensic verification test suite validating:\n  1. Real frame pixel inspector data binding\n  2. Dynamic RGB & dominant color swatches computation\n  3. 5-Map C++ retina frame synchronization\n  4. Luminance, contrast, edge, motion, saliency dynamics\n  5. Zero-fabrication asserts (no fake gaze, no fake heatmaps, no fake labels)\n  6. Multi-signal entity crops from actual bounding box coordinates\n  7. Proof chain provenance validation\n  8. Missing data handling & camera disconnect truthfulness\n  9. Eye state non-mutation & zero database side-effects",
+  "classes": 1,
+  "funcs": 0
+ },
+ "restore_db.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 1
+ },
+ "run_recon.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 1
+ },
+ "run_ultron.py": {
+  "doc": "==============================================================================\n ULTRON \u2014 AUTHORITATIVE PRODUCTION RUNTIME LAUNCHER\n==============================================================================\nProduction launcher for Universe #1 Brain runtime organism.\n\nLifecycle:\n  BOOT\n  \u2192 restore persistent runtime/session state\n  \u2192 detect previous session state\n  \u2192 calculate offline interval from persisted timestamps/heartbeat\n  \u2192 build the existing production Brain through BrainBuilder\n  \u2192 initialize all existing systems\n  \u2192 verify Executive reaches READY\n  \u2192 verify required organs/connectors are READY\n  \u2192 mark runtime ACTIVE\n  \u2192 remain alive in a controlled runtime loop\n  \u2192 handle SIGINT/SIGTERM safely\n  \u2192 persist final runtime/session state\n  \u2192 shut Brain down through the existing p",
+  "classes": 3,
+  "funcs": 1
+ },
+ "self.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/__init__.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "systems/attention/__init__.py": {
+  "doc": "Attention System package initializer.\nExports the primary AttentionSystem for external imports.",
+  "classes": 0,
+  "funcs": 0
+ },
+ "systems/attention/engines/biasing.py": {
+  "doc": "",
+  "classes": 3,
+  "funcs": 0
+ },
+ "systems/attention/engines/novelty.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/attention/engines/priority.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/attention/engines/saliency.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/attention/exceptions.py": {
+  "doc": "",
+  "classes": 5,
+  "funcs": 0
+ },
+ "systems/attention/pipeline/budget.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/attention/pipeline/decay.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/attention/pipeline/interrupt.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/attention/pipeline/metrics.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/attention/pipeline/scheduler.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/attention/pipeline/strategy.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/attention/system.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/brain_builder.py": {
+  "doc": "==========================================================================\n UNIVERSE #1 BRAIN \u2014 AUTHORITATIVE PRODUCTION BRAIN BUILDER & FACTORY\n==========================================================================\nMain production factory for instantiating, dependency-wiring, and freezing\nthe Cognitive Brain Engine container and all 16 Cognitive Subsystems + Body Organs.\n==========================================================================",
+  "classes": 2,
+  "funcs": 0
+ },
+ "systems/causal_reasoning/__init__.py": {
+  "doc": "Causal Reasoning System \u2014 Package Init\n\nExports:\n  CausalReasoningEngine  \u2014 Main engine (observe, predict, explain, learn)\n  CausalGraph            \u2014 Internal graph (direct access if needed)\n  CausalLink             \u2014 Single cause\u2192effect edge\n  CausalChain            \u2014 Multi-step causal path\n  CausalPrediction       \u2014 Output of predict_effects()\n  CausalQuery            \u2014 Input to predict_effects()\n  CausalRelationType     \u2014 CAUSES, ENABLES, PREVENTS, etc.\n  CausalStrengthEnum     \u2014 DEFINITE, STRONG, MODERATE, WEAK, SPECULATIVE",
+  "classes": 0,
+  "funcs": 0
+ },
+ "systems/causal_reasoning/engine.py": {
+  "doc": "engine.py \u2014 CausalReasoningEngine (The Brain's \"Agar-Toh\" Machine)\n\nHuman Analogy: Jaise ek experienced doctor sochta hai:\n\"Agar patient ko fever hai (cause) toh infection ho sakti hai (effect 1, 0.80),\nya dehydration (effect 2, 0.60), ya viral infection (effect 3, 0.55).\"\nDoctor React nahi karta \u2014 ANTICIPATE karta hai. Yahi causal reasoning hai.\n\nResponsibilities:\n  1. observe_outcome() \u2014 Har cycle ke baad cause-effect pair record karo\n  2. predict_effects()  \u2014 \"Agar A hoga, toh kya hoga?\" anticipate karo\n  3. explain_cause()    \u2014 \"Ye kyon hua?\" backward reasoning karo\n  4. learn_from_prediction_error() \u2014 Galat predictions se seekho, links update karo\n\nThis engine integrates with:\n  - Learning System \u2192 observes outcomes after every action\n  - Prediction System \u2192 enriches predictions with ",
+  "classes": 2,
+  "funcs": 1
+ },
+ "systems/causal_reasoning/graph.py": {
+  "doc": "graph.py \u2014 Causal Graph (The Brain's Cause-Effect Knowledge Store)\n\nHuman Analogy: Insaan ke dimag mein ek invisible network hota hai jo sab cheezon\nke cause-effect relationships track karta hai. \"Baarish \u2192 geeli sadak \u2192 traffic slow\",\n\"Exercise \u2192 endorphins \u2192 better mood \u2192 better decisions\" \u2014 ye sab causal graph mein hai.\n\nThis is a directed weighted graph where:\n  - Nodes = labels (events, states, actions, concepts)\n  - Edges = CausalLinks with strength, type, observation count",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/causal_reasoning/models.py": {
+  "doc": "models.py \u2014 Causal Reasoning Data Models\n\nAll data structures for the Causal Reasoning Engine.\nHuman Analogy: Jaise log \"agar baarish hogi toh sadak geeli hogi\" kehte hain \u2014\nyahi causal structure: CAUSE (baarish) \u2192 EFFECT (geeli sadak), strength (0.95).",
+  "classes": 10,
+  "funcs": 0
+ },
+ "systems/common/__init__.py": {
+  "doc": "Cognitive Brain Engine \u2014 Systems Common Subsystem Package (v1.0)",
+  "classes": 0,
+  "funcs": 0
+ },
+ "systems/common/resource_estimators.py": {
+  "doc": "Cognitive Brain Engine \u2014 Shared System Resource Estimators (v1.0)\n\nCanonical shared resource estimation utilities satisfying ADR-005 Anti-God-Folder criteria:\n1. Stable domain concept (Process RSS memory estimation & recursive object sizing).\n2. Consumed by decision, learning, and value subsystems.",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/decision/__init__.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "systems/decision/abstractions/__init__.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "systems/decision/abstractions/budget_manager.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/decision/abstractions/history_backend.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/decision/abstractions/hook_registry.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/decision/abstractions/statistics.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/decision/analysis/candidate_generator.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/decision/analysis/confidence_calculator.py": {
+  "doc": "",
+  "classes": 3,
+  "funcs": 0
+ },
+ "systems/decision/analysis/explanation_generator.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/decision/analysis/opportunity_analyzer.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/decision/analysis/risk_analyzer.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/decision/analysis/tradeoff_analyzer.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/decision/budget/manager.py": {
+  "doc": "",
+  "classes": 2,
+  "funcs": 0
+ },
+ "systems/decision/config.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/decision/config_loader.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/decision/evidence/__init__.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "systems/decision/evidence/learned_evidence_resolver.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/decision/exceptions.py": {
+  "doc": "",
+  "classes": 10,
+  "funcs": 0
+ },
+ "systems/decision/factory.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/decision/health/monitor.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/decision/history/backend.py": {
+  "doc": "",
+  "classes": 4,
+  "funcs": 0
+ },
+ "systems/decision/hooks/registry.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/decision/interfaces.py": {
+  "doc": "",
+  "classes": 12,
+  "funcs": 0
+ },
+ "systems/decision/mapper.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/decision/metrics/metrics.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/decision/metrics/telemetry.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/decision/models.py": {
+  "doc": "",
+  "classes": 13,
+  "funcs": 1
+ },
+ "systems/decision/ranking/ranker.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/decision/ranking/scorer.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/decision/ranking/tie_breaker.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/decision/registry.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/decision/replay.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/decision/serialization/deserializer.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 2
+ },
+ "systems/decision/serialization/migration.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/decision/serialization/serializer.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 1
+ },
+ "systems/decision/statistics/tracker.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/decision/system.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/decision/validation/constraint_validator.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/decision/validation/policy_validator.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/decision/validation/validators.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/emotion/__init__.py": {
+  "doc": "Phase 18 Subsystem: Emotion & Affective Intelligence System.",
+  "classes": 0,
+  "funcs": 0
+ },
+ "systems/emotion/config.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/emotion/core/empathy_mirror.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/emotion/core/plutchik_wheel.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/emotion/core/vocal_affect_mapper.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/emotion/interfaces.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/emotion/models.py": {
+  "doc": "",
+  "classes": 6,
+  "funcs": 0
+ },
+ "systems/emotion/system.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/executive/__init__.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "systems/executive/arbitrator.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/executive/capability.py": {
+  "doc": "",
+  "classes": 2,
+  "funcs": 0
+ },
+ "systems/executive/clock.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/executive/cognitive_orchestrator.py": {
+  "doc": "",
+  "classes": 2,
+  "funcs": 0
+ },
+ "systems/executive/compatibility.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/executive/config.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/executive/connector_device_adapter.py": {
+  "doc": "ConnectorDeviceAdapter \u2014 Real Brain -> Connector Action Bridge.\n\nWHY THIS FILE EXISTS:\n  BaseDeviceAdapter.execute_action() previously returned a fake\n  {\"status\": \"executed\"} regardless of action_command.\n  No OS event was ever triggered \u2014 the Brain's decisions were silently discarded.\n\nTHIS FIX:\n  ConnectorDeviceAdapter inherits BaseDeviceAdapter and overrides\n  execute_action() to:\n    1. Parse action_command from ActionRequest\n    2. Build a real ManipulatorCommand with the correct PrimitiveType\n    3. Dispatch via ActuatorManager -> MouseActuator or KeyboardActuator\n    4. Return a real ObservedOutcome from the MotorFeedback\n\nACTION COMMAND -> ACTUATOR MAPPING:\n  Mouse:    click, double_click, move, scroll, drag, long_press, tap\n  Keyboard: type, press_key, hold_key, release_key\n  Idl",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/executive/decision_engine.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/executive/device_adapters.py": {
+  "doc": "",
+  "classes": 5,
+  "funcs": 0
+ },
+ "systems/executive/diagnostics.py": {
+  "doc": "",
+  "classes": 2,
+  "funcs": 0
+ },
+ "systems/executive/discovery.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/executive/environment_simulator.py": {
+  "doc": "",
+  "classes": 2,
+  "funcs": 0
+ },
+ "systems/executive/event_bus.py": {
+  "doc": "",
+  "classes": 2,
+  "funcs": 0
+ },
+ "systems/executive/executive.py": {
+  "doc": "",
+  "classes": 5,
+  "funcs": 1
+ },
+ "systems/executive/feature_flags.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/executive/hooks.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/executive/lifecycle_manager.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/executive/lock_manager.py": {
+  "doc": "==========================================================================\n UNIVERSE #1 BRAIN \u2014 THREAD LOCK STACK MANAGER & DEADLOCK GUARD\n==========================================================================\nEnforces strict hierarchical lock ordering across subsystems to guarantee\n0 deadlocks by design (ABBA circular wait prevention).\n\nHierarchy:\n  Level 1: WorkingMemory (WM_LOCK)\n  Level 2: LongTermMemory (LTM_LOCK)\n  Level 3: Action / Manipulator (ACTION_LOCK)\n  Level 4: EventBus (EVENT_LOCK)\n\nRule: A thread holding level N lock may ONLY acquire level > N lock.\nAttempting to acquire a level <= N lock raises ArchitectureViolationError.\n==========================================================================",
+  "classes": 3,
+  "funcs": 0
+ },
+ "systems/executive/manifest.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/executive/profiler.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/executive/resolver.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/executive/resource/__init__.py": {
+  "doc": "Executive Resource Management & Self-Healing Guardian Package\nModular internal sub-components for GlobalResourceManager",
+  "classes": 0,
+  "funcs": 0
+ },
+ "systems/executive/resource/evidence.py": {
+  "doc": "Cryptographic Evidence Logger for Self-Healing Resource Manager\nGenerates Trace ID, timestamp, reason, observed telemetry, trend analysis, recovery actions, memory delta, and SHA-256 evidence hash.",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/executive/resource/health.py": {
+  "doc": "Health Scorer & Predictive Resource Monitor\nCalculates Memory Health %, Leak Risk %, Fragmentation %, Pressure %, and predicts Time-to-OOM.",
+  "classes": 2,
+  "funcs": 0
+ },
+ "systems/executive/resource/leak_detection.py": {
+  "doc": "5-Condition Leak Detection Policy Engine & Rolling Trend Analyzer\nEnforces strict 5-condition leak detection policy:\n1. Pressure > Adaptive Threshold\n2. Continuous RSS growth over rolling windows (1m, 5m, 15m, 60m)\n3. GC fails to reclaim meaningful memory\n4. Growth slope > baseline workload threshold\n5. Executive recovery approval",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/executive/resource/leak_source.py": {
+  "doc": "Leak Source Attribution Analyzer\nIdentifies exact memory footprint and leak contribution score per subsystem:\nEmbedding Cache, Working Memory, YOLO Tensors, Planner Cache, SQLite connections, ThreadPool handles.",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/executive/resource/recovery.py": {
+  "doc": "Recovery Planner, Executor, and Hourly Budget Controller\nExecutes 8-level ordered priority recovery sequence:\nPriority 1: Temporary embedding query cache\nPriority 2: Planner search tree cache\nPriority 3: Vision frame persistence buffer\nPriority 4: Audio stream buffer\nPriority 5: PyTorch CUDA cache (torch.cuda.empty_cache())\nPriority 6: Python Garbage Collection (gc.collect())\nPriority 7: Stale worker thread restart\nPriority 8: Emergency state recovery\n\nIntegrates Working Memory state snapshotting, Recovery Success Learning, and Hourly Budget Limits.",
+  "classes": 3,
+  "funcs": 0
+ },
+ "systems/executive/resource/self_monitor.py": {
+  "doc": "Self-Monitoring Engine for GlobalResourceManager\nEnsures GlobalResourceManager itself creates zero memory leaks, thread bloat, or excessive CPU overhead.",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/executive/resource/telemetry.py": {
+  "doc": "Real Runtime Telemetry Collector for Executive Resource Manager\nCollects Process RSS, USS, VMS, Python objects, thread counts, bounded queues, CUDA VRAM, WM size, LTM cache, active tensors, and GC statistics.\nZero fake telemetry. 100% empirical measurement.",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/executive/resource_clamp_mixin.py": {
+  "doc": "ResourceClampMixin \u2014 Constitutional Clamp Integration\n======================================================\nMixin for subsystems to enforce hard bounds on config changes.\nUses systems.self_modification.constitutional_clamps.clamp_config()",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/executive/resource_manager.py": {
+  "doc": "GCCB v3.1 Authoritative Production Global Resource Manager & Self-Healing Guardian Engine\nArchitecture:\n  Centralized resource allocation, continuous telemetry observation, 5-condition leak detection,\n  leak source attribution, predictive OOM analysis, 8-level ordered priority recovery,\n  hourly budget controller, Working Memory state protection, and SHA-256 evidence logging.",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/executive/scheduler.py": {
+  "doc": "",
+  "classes": 2,
+  "funcs": 0
+ },
+ "systems/executive/snapshot.py": {
+  "doc": "",
+  "classes": 2,
+  "funcs": 0
+ },
+ "systems/executive/supervisor.py": {
+  "doc": "==========================================================================\n UNIVERSE #1 BRAIN \u2014 PERSISTENT LIFECYCLE SUPERVISOR\n==========================================================================\nPost-boot supervisor responsible for continuous cognitive life supervision:\n1. File & Schema Integrity Watcher (SHA256 source hash monitoring)\n2. Change Impact Analysis (SAFE, REQUIRES_APPROVAL, CRITICAL)\n3. Diagnostic & Proposal Engine (Zero silent modifications)\n4. Stateful Subsystem Restart & Rollback Protocol\n5. User Approval Interlock\n\nAUTHORITY SEPARATION RULE:\n- BootManager is strictly linear startup & POST.\n- LifecycleSupervisor takes over authority ONLY AFTER entering ALIVE.\n- Neither module calls or restarts the other recursively.\n==================================================",
+  "classes": 3,
+  "funcs": 0
+ },
+ "systems/executive/validator.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/goal/__init__.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "systems/goal/arbiter.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/goal/budget.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/goal/config.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/goal/exceptions.py": {
+  "doc": "",
+  "classes": 5,
+  "funcs": 0
+ },
+ "systems/goal/factory.py": {
+  "doc": "GoalNodeFactory \u2014 Dynamic Goal Construction Engine.\nCreates typed canonical GoalNodes dynamically from (Observation, Intent, Priority)\nwithout hardcoded prompt templates or static strings.",
+  "classes": 1,
+  "funcs": 1
+ },
+ "systems/goal/hierarchy.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/goal/history.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/goal/hooks.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/goal/interfaces.py": {
+  "doc": "",
+  "classes": 6,
+  "funcs": 0
+ },
+ "systems/goal/manager/__init__.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "systems/goal/manager/activation_manager.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/goal/manager/completion_manager.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/goal/manager/lifecycle_manager.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/goal/manager/transition_manager.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/goal/models.py": {
+  "doc": "",
+  "classes": 17,
+  "funcs": 0
+ },
+ "systems/goal/persistence/__init__.py": {
+  "doc": "Goal Persistence \u2014 Package Init",
+  "classes": 0,
+  "funcs": 0
+ },
+ "systems/goal/persistence/goal_store.py": {
+  "doc": "Goal Persistence Store \u2014 SQLite-backed durable goal storage.\n\nWHY SQLITE (not JSON):\n  1. ACID Transactions  \u2014 crash mid-write = no corruption, auto rollback\n  2. Concurrent Access  \u2014 thread-safe reader/writer separation\n  3. Query by status    \u2014 WHERE status='ACTIVE' vs. full-file scan\n  4. Partial updates    \u2014 UPDATE goals SET status=? WHERE goal_id=?\n  5. Parent-child FK    \u2014 relational hierarchy natively\n  6. Zero dependency    \u2014 sqlite3 is Python stdlib (no pip install)\n\nHuman Analogy: Ek proper diary vs. ek notepad.\n  Notepad (JSON): sab ek page pe, kuch likhna hai toh poora page uthao.\n  Diary with index (SQLite): seedha page open karo jahan chahiye.\n\nDatabase Schema:\n  goals:\n    goal_id       TEXT PRIMARY KEY\n    name          TEXT\n    description   TEXT\n    status        TEXT\n   ",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/goal/planner/__init__.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "systems/goal/planner/cbr_engine.py": {
+  "doc": "cbr_engine.py \u2014 Case-Based Reasoning (CBR) Experience Subsystem for Ultron\n\nResponsibilities:\n  1. Durable Case Storage (SQLite DB: systems/goal/data/cbr_cases.db)\n  2. Hybrid Vector & Structural Case Retrieval (FastSemanticModel 384d vector similarity + Goal graph structure)\n  3. Case Adaptation Pipeline (Entity & Constraint swapping)\n  4. Case Promotion Policy (Verified execution threshold)",
+  "classes": 2,
+  "funcs": 0
+ },
+ "systems/goal/planner/constraint_builder.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/goal/planner/decomposition.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/goal/planner/htn_planner.py": {
+  "doc": "htn_planner.py \u2014 Hierarchical Task Network (HTN) & Meta-Planner for Ultron\n\nResponsibilities:\n  1. HTN Method Tree Expansion & Precondition Verification\n  2. Integration with CBREngine for Structural Blueprint Retrieval\n  3. Meta-Planning Candidate Evaluation (Success probability, cost, risk, latency)\n  4. Primitive Chain Generation",
+  "classes": 3,
+  "funcs": 0
+ },
+ "systems/goal/planner/planner.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/goal/planner/primitive_registry.py": {
+  "doc": "primitive_registry.py \u2014 Atomic Executable Primitives Registry for Ultron\n\nDefines 14 atomic primitives with typed precondition, postcondition, effect, and risk schemas:\n  ACQUIRE, LOCATE, READ, WRITE, TRANSFORM, COMPARE, VERIFY,\n  COMMUNICATE, OBSERVE, CREATE, MODIFY, REMOVE, WAIT, CONDITION_CHECK",
+  "classes": 2,
+  "funcs": 0
+ },
+ "systems/goal/planner/template_expander.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/goal/prioritizer/__init__.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "systems/goal/prioritizer/fusion.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/goal/prioritizer/prioritizer.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/goal/prioritizer/scorer.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/goal/registry/__init__.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "systems/goal/registry/indexes.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/goal/registry/persistence.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/goal/registry/registry.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/goal/registry/snapshots.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/goal/stack.py": {
+  "doc": "GoalStack \u2014 Hierarchical Nested Goal Stack for Executive Continuity & State Orchestration.\nSupports multi-level interrupt preemption (Phone \u2192 Notification \u2192 Alarm \u2192 Emergency)\nwith configurable max stack depth and sleep/wake persistence.",
+  "classes": 2,
+  "funcs": 0
+ },
+ "systems/goal/statistics.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/goal/system.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/goal/tracker/__init__.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "systems/goal/tracker/distance.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/goal/tracker/milestones.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/goal/tracker/progress.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/goal/tracker/tracker.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/identity/__init__.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "systems/identity/beliefs/resolver.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/identity/budget/manager.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/identity/config.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/identity/config_loader.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/identity/consistency/engine.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/identity/constants/metadata.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "systems/identity/core/creator_authenticator.py": {
+  "doc": "CreatorAuthenticator \u2014 Production-grade HMAC-SHA256 credential verification.\n\nAuthenticates incoming creator commands using a shared HMAC secret\nstored in the environment variable ULTRON_CREATOR_HMAC_SECRET or\nin the config file at config/creator_auth.json.\n\nProtocol:\n  credentials_token  \u2014 hex-encoded HMAC-SHA256(signature_key, secret)\n  signature_key      \u2014 the plaintext challenge / command nonce\n\nVerification:\n  Server recomputes HMAC-SHA256(signature_key, secret) and compares\n  using hmac.compare_digest() to prevent timing attacks.",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/identity/core/identity_core.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/identity/evolution/manager.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/identity/exceptions.py": {
+  "doc": "",
+  "classes": 5,
+  "funcs": 0
+ },
+ "systems/identity/health/monitor.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/identity/history/backend.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/identity/hooks/registry.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/identity/interfaces.py": {
+  "doc": "",
+  "classes": 7,
+  "funcs": 0
+ },
+ "systems/identity/models.py": {
+  "doc": "",
+  "classes": 14,
+  "funcs": 0
+ },
+ "systems/identity/preferences/manager.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/identity/registry.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/identity/relationships/manager.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/identity/replay/manager.py": {
+  "doc": "ReplayManager \u2014 Production Identity Replay Engine.\n\nReplays recorded IdentityInput sequences through the IdentitySystem pipeline\nto validate consistency, detect regressions, and verify state invariants.\n\nUsage:\n    manager = ReplayManager()\n    result = manager.run_replay(recorded_input)",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/identity/roles/manager.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/identity/self_store.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 3
+ },
+ "systems/identity/serialization/__init__.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "systems/identity/serialization/deserializer.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/identity/serialization/serializer.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/identity/statistics/tracker.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/identity/system.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/identity/traits/manager.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/identity/trust/manager.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/identity/validation/belief_validator.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/identity/validation/continuity_validator.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/identity/validation/drift_validator.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/language/__init__.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "systems/language/backup/brain_builder_pre_root_cause_fix.py": {
+  "doc": "==========================================================================\n UNIVERSE #1 BRAIN \u2014 AUTHORITATIVE PRODUCTION BRAIN BUILDER & FACTORY\n==========================================================================\nMain production factory for instantiating, dependency-wiring, and freezing\nthe Cognitive Brain Engine container and all 16 Cognitive Subsystems + Body Organs.\n==========================================================================",
+  "classes": 2,
+  "funcs": 0
+ },
+ "systems/language/backup/factory_pre_task001_1792522000.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/language/backup/system_pre_root_cause_fix.py": {
+  "doc": "",
+  "classes": 2,
+  "funcs": 0
+ },
+ "systems/language/backup/system_pre_task001_1792522000.py": {
+  "doc": "",
+  "classes": 2,
+  "funcs": 0
+ },
+ "systems/language/budget/manager.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/language/config.py": {
+  "doc": "",
+  "classes": 2,
+  "funcs": 0
+ },
+ "systems/language/config_loader.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/language/constants/metadata.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "systems/language/conversation/manager.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/language/conversation/session.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/language/exceptions.py": {
+  "doc": "",
+  "classes": 6,
+  "funcs": 0
+ },
+ "systems/language/factory.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/language/foundation/__init__.py": {
+  "doc": "ULTRON Language Foundation Subsystem (Phases L1, L2, L3, L4, L5, L6, and L7)\nMeaning, Lexicon, Grammar/Morphology, Realization, Communication Policy, Dialogue Continuity, and Acquisition",
+  "classes": 0,
+  "funcs": 0
+ },
+ "systems/language/foundation/acquisition_models.py": {
+  "doc": "================================================================================\nULTRON \u2014 LANGUAGE FOUNDATION PHASE L7\nLANGUAGE KNOWLEDGE ACQUISITION, VERIFICATION & SELF-LEARNING MODELS\n================================================================================\n\nDefines the immutable, zero-trust data representations for detecting language\nknowledge gaps, making deterministic acquisition decisions, isolating untrusted\nexternal candidate ingress, verifying candidates, formulating canonical learning\nproposals, and tracking monotonic knowledge revisions.",
+  "classes": 9,
+  "funcs": 0
+ },
+ "systems/language/foundation/communication_policy_engine.py": {
+  "doc": "================================================================================\nULTRON \u2014 COMMUNICATION POLICY ENGINE (PHASE L5)\nDETERMINISTIC COMMUNICATION DECISION & RESPONSE SELECTION ENGINE\n================================================================================\n\nDeterministically determines Ultron's communication behavior, response requirement,\nverbosity, and verified fact selection from L1 MeaningRepresentations.\nIntegrates seamlessly with L4 DeterministicLanguageRealizer without hallucinating facts.",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/language/foundation/dialogue_continuity_engine.py": {
+  "doc": "================================================================================\nULTRON \u2014 DIALOGUE CONTINUITY ENGINE (PHASE L6)\nDETERMINISTIC CONVERSATION TRACKING & ANAPHORA REFERENCE RESOLUTION\n================================================================================\n\nMaintains conversational continuity across interaction turns.\nResolves pronouns, tasks, and temporal references deterministically without probabilistic guessing.\nAdheres strictly to zero-trust standards: ambiguous references trigger clarification,\nand missing referents are never invented.",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/language/foundation/dialogue_models.py": {
+  "doc": "================================================================================\nULTRON \u2014 LANGUAGE FOUNDATION L6 DIALOGUE MODELS\nCANONICAL CONVERSATION & DIALOGUE CONTINUITY DATA STRUCTURES\n================================================================================\n\nStrict Architectural Properties:\n  1. Represents conversation turns, reference resolution, and dialogue context continuity.\n  2. Preserves complete provenance, evidence lineage, and UUID traceability.\n  3. ZERO LLM dependency (no imports, no prompt generation, no probabilistic guessing).\n  4. Immutable, deterministic, UUID-safe, and fully type-annotated dataclasses.",
+  "classes": 5,
+  "funcs": 0
+ },
+ "systems/language/foundation/grammar_engine.py": {
+  "doc": "================================================================================\nULTRON \u2014 GRAMMAR ENGINE (PHASE L3)\nDETERMINISTIC SYNTACTIC STRUCTURING & AGREEMENT ENFORCEMENT ENGINE\n================================================================================\n\nConstructs and validates typed SyntacticStructure trees from L1 MeaningRepresentations,\nL1 SentencePlans, and L2 LexicalEntries.\nEnforces person, number, and case agreement constraints without natural language synthesis.",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/language/foundation/grammar_models.py": {
+  "doc": "================================================================================\nULTRON \u2014 LANGUAGE FOUNDATION L3 GRAMMAR & MORPHOLOGY MODELS\nCANONICAL GRAMMATICAL FEATURES, MORPHOLOGY RULES & SYNTACTIC STRUCTURES\n================================================================================\n\nStrict Architectural Properties:\n  1. Represents structured grammatical features, morphology rules, and syntactic trees.\n  2. Decoupled from natural-language English realization strings.\n  3. ZERO LLM dependency (no imports, no prompts, no natural language generation).\n  4. Immutable, deterministic, UUID-safe, and fully type-annotated dataclasses.",
+  "classes": 17,
+  "funcs": 0
+ },
+ "systems/language/foundation/knowledge_acquisition_engine.py": {
+  "doc": "================================================================================\nULTRON \u2014 LANGUAGE FOUNDATION PHASE L7\nLANGUAGE KNOWLEDGE ACQUISITION ENGINE\n================================================================================\n\nOrchestrates deterministic language knowledge gap detection, acquisition decision\nevaluation, external source isolation, zero-trust candidate verification, canonical\nL2/L3 integration, and Audit 6-compatible learning proposal formulation.",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/language/foundation/language_realizer.py": {
+  "doc": "================================================================================\nULTRON \u2014 DETERMINISTIC LANGUAGE REALIZER (PHASE L4)\nDETERMINISTIC SURFACE RENDERING & TRACEABILITY ENGINE\n================================================================================\n\nRenders validated MeaningRepresentations, SentencePlans, LexicalEntries, and\nSyntacticStructures into deterministic surface language text.\nStrictly prohibits fact hallucination, probabilistic sampling, and unauthorized text.",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/language/foundation/lexical_models.py": {
+  "doc": "================================================================================\nULTRON \u2014 LANGUAGE FOUNDATION L2 LEXICAL MODELS\nCANONICAL LEXICAL & LANGUAGE KNOWLEDGE SUBSTRATE\n================================================================================\n\nStrict Architectural Properties:\n  1. Represents structured lexical knowledge (lemmas, senses, forms, relations).\n  2. Pure internal lexical substrate \u2014 NOT English response strings or sentence realizations.\n  3. ZERO LLM dependency (no imports, no prompts, no natural language generation).\n  4. Immutable, deterministic, UUID-safe, and fully type-annotated dataclasses.",
+  "classes": 6,
+  "funcs": 0
+ },
+ "systems/language/foundation/lexical_store.py": {
+  "doc": "================================================================================\nULTRON \u2014 LEXICAL KNOWLEDGE STORE (PHASE L2)\nZERO-TRUST DETERMINISTIC LEXICAL RETRIEVAL & CONFLICT RESOLUTION\n================================================================================\n\nStores, indexes, and retrieves LexicalEntry, LexicalSense, WordForm, and\nLexicalRelation records.\nEnforces confidence-aware conflict resolution, monotonic versioning, and\nduplicate detection without degradation of stored knowledge.",
+  "classes": 2,
+  "funcs": 0
+ },
+ "systems/language/foundation/meaning_models.py": {
+  "doc": "================================================================================\nULTRON \u2014 LANGUAGE FOUNDATION L1 MODELS\nCANONICAL PRE-LINGUISTIC MEANING & COMMUNICATIVE INTENTION ARCHITECTURE\n================================================================================\n\nStrict Architectural Properties:\n  1. Represents WHAT Ultron means, completely independent of HOW it is said (Surface text).\n  2. Pure internal semantic state (facts, entities, intents, states, provenance).\n  3. ZERO LLM dependency (no imports, no prompts, no natural language generation).\n  4. Immutable, deterministic, UUID-safe, and fully type-annotated dataclasses.",
+  "classes": 4,
+  "funcs": 0
+ },
+ "systems/language/foundation/morphology_engine.py": {
+  "doc": "================================================================================\nULTRON \u2014 MORPHOLOGY ENGINE (PHASE L3)\nDETERMINISTIC RULE-BASED & LEXICAL INFLECTION RESOLUTION ENGINE\n================================================================================\n\nStrictly resolves word form inflections from lemmas and grammatical feature sets.\nPrioritizes lexicon-stored irregular forms over general morphological rules.\nProduces fully traceable, immutable WordForm instances with zero LLM dependencies.",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/language/foundation/policy_models.py": {
+  "doc": "================================================================================\nULTRON \u2014 LANGUAGE FOUNDATION L5 POLICY MODELS\nCANONICAL COMMUNICATION POLICY & RESPONSE SELECTION DATA STRUCTURES\n================================================================================\n\nStrict Architectural Properties:\n  1. Represents deterministic communication decisions, policy constraints, and fact selection.\n  2. Preserves complete provenance and UUID linkage to L1 MeaningRepresentation and Context.\n  3. ZERO LLM dependency (no imports, no prompts, no generative sampling).\n  4. Immutable, deterministic, UUID-safe, and fully type-annotated dataclasses.",
+  "classes": 4,
+  "funcs": 0
+ },
+ "systems/language/foundation/realization_models.py": {
+  "doc": "================================================================================\nULTRON \u2014 LANGUAGE FOUNDATION L4 REALIZATION MODELS\nCANONICAL DETERMINISTIC SURFACE REALIZATION DATA STRUCTURES & TRACE MODELS\n================================================================================\n\nStrict Architectural Properties:\n  1. Represents deterministic surface realization output, status, and full lineage trace.\n  2. Strict provenance & identity preservation from MeaningRepresentation and SentencePlan.\n  3. ZERO LLM dependency (no imports, no prompt generation, no generative sampling).\n  4. Immutable, deterministic, UUID-safe, and fully type-annotated dataclasses.",
+  "classes": 4,
+  "funcs": 0
+ },
+ "systems/language/grounding/__init__.py": {
+  "doc": "Language-Sensorimotor Grounding Module.\nBinds linguistic tokens and imperative commands bi-directionally to\nperceived spatial entities and physical actuators without external LLMs.",
+  "classes": 0,
+  "funcs": 0
+ },
+ "systems/language/grounding/grounding_bridge.py": {
+  "doc": "GroundingBridge \u2014 Bidirectional Language-Sensorimotor Grounding Engine\n======================================================================\nGrounds verbal imperatives and referent phrases to perceived 3D/2D spatial\nentities in PerceivedReality / WorldModel and physical actuators\n(MouseActuator, KeyboardActuator, AttentionOrient) without external LLMs.\n\nCONSTITUTIONAL GUARANTEES:\n1. 100% Offline: Operates strictly via deterministic linguistic decomposition\n   and feature-space entity matching.\n2. Semantic Firewall Invariant (P0-1): ObjectNode.name is a neutral physical\n   identity (e.g., 'entity_3c4d5e6f'), NEVER teacher classification labels.\n   Matching occurs exclusively against attributes['candidate_hypotheses'],\n   attributes['label'], attributes['text'], attributes['color'], or OCR ",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/language/health/monitor.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/language/history/backend.py": {
+  "doc": "SQLiteLanguageHistoryBackend \u2014 Persistent Language Conversation History Store.\n\nWHY NEEDED:\n  Before: history was stored in a plain in-memory dict (database_path=\":memory:\").\n  Problem: Brain restart = all conversation history erased.\n  Fix: Real SQLite WAL-mode store \u2014 same durability pattern as learning_evidence.db\n       and goals.db. Dialogue history now survives restarts.\n\nSchema:\n  language_history:\n    id            INTEGER PRIMARY KEY AUTOINCREMENT\n    session_id    TEXT NOT NULL       -- UUID of the WebSocket session\n    role          TEXT                -- 'user' | 'assistant' | 'system'\n    content       TEXT                -- raw message content\n    timestamp     REAL                -- UNIX epoch of turn\n    turn_data     TEXT                -- full JSON blob of turn_data dict\n",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/language/hooks/registry.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/language/interfaces.py": {
+  "doc": "",
+  "classes": 19,
+  "funcs": 0
+ },
+ "systems/language/models.py": {
+  "doc": "",
+  "classes": 31,
+  "funcs": 0
+ },
+ "systems/language/pipeline/clarification.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/language/pipeline/fast_semantic_model.py": {
+  "doc": "fast_semantic_model.py \u2014 Clean Abstraction Layer for Ultron's Fast Multilingual Semantic Model\n\nTarget Model: paraphrase-multilingual-MiniLM-L12-v2\nLocal Path: models/weights/intent/paraphrase-multilingual-MiniLM-L12-v2/\n\nResponsibilities:\n  1. Clean abstraction (isolates SentenceTransformers dependency)\n  2. 100% Offline operation (loads local weights, zero network calls during inference)\n  3. Bounded LRU Cache for embedding speedup\n  4. Cosine similarity calculation between semantic vectors",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/language/pipeline/formatter.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/language/pipeline/grounding.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/language/pipeline/ingestion.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/language/pipeline/intent_engine.py": {
+  "doc": "intent_engine.py \u2014 Structured Intent Engine & Ambiguity Manager for Ultron\n\nResponsibilities:\n  1. Intent Hypothesis Generation & Evidence Ranking\n  2. Ambiguity & Contradiction Detection\n  3. Risk-Adjusted Commitment Threshold Evaluation\n  4. Minimal High-Information Clarification Generation via L4 Realizer",
+  "classes": 1,
+  "funcs": 1
+ },
+ "systems/language/pipeline/parser.py": {
+  "doc": "",
+  "classes": 2,
+  "funcs": 0
+ },
+ "systems/language/pipeline/planner.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/language/pipeline/reference_resolver.py": {
+  "doc": "reference_resolver.py \u2014 Multi-Signal Reference & Entity Resolver for Ultron\n\nResolves ambiguous pronouns and relative phrases using:\n  1. Intra-sentence prior-clause antecedent (only across clause boundaries)\n  2. Working Memory node handles\n  3. World Model entity registry\n  4. Recency & Dialogue turns (with multi-entity ambiguity detection)\n  Contains ZERO hardcoded word sets in Python code; all pronouns, complementizer\n  heads, function words, and clause boundaries are resolved from LexicalKnowledgeStore\n  hydrated by Executive from LongTermMemory.",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/language/pipeline/response_validator.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/language/pipeline/safety.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/language/pipeline/semantic_interpreter.py": {
+  "doc": "semantic_interpreter.py \u2014 Dynamic Compositional Semantic Interpreter for Ultron Language Subsystem\n\nResponsibilities:\n  1. Speech Act Classification (REQUEST_ACTION, REQUEST_INFO, COMPLAINT, CORRECTION, CONDITIONAL)\n  2. Multi-Intent Splitting via syntactic coordinators\n  3. Negation & Exception Scope Parsing\n  4. Conditional Intent & Dependency Extraction\n  Contains ZERO hardcoded word sets in Python code; all linguistic categories are resolved\n  from LexicalKnowledgeStore hydrated by Executive from LongTermMemory.",
+  "classes": 1,
+  "funcs": 3
+ },
+ "systems/language/prompts/compositor.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/language/prompts/manager.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/language/providers/reasoning.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/language/providers/translation.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/language/registry.py": {
+  "doc": "",
+  "classes": 2,
+  "funcs": 0
+ },
+ "systems/language/replay/manager.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/language/serialization/__init__.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "systems/language/serialization/deserializer.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/language/serialization/migration.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/language/serialization/serializer.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/language/statistics/tracker.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/language/system.py": {
+  "doc": "",
+  "classes": 2,
+  "funcs": 0
+ },
+ "systems/language/validation/acquisition_validator.py": {
+  "doc": "================================================================================\nULTRON \u2014 LANGUAGE ACQUISITION VALIDATOR (PHASE L7)\nZERO-TRUST BOUNDARY & INTEGRITY VALIDATION ENGINE\n================================================================================\n\nStrictly validates LanguageKnowledgeGap, LanguageAcquisitionDecision,\nLanguageCandidate, LanguageVerificationResult, LanguageLearningProposal, and\nLanguageKnowledgeRevision against type invariants, confidence bounds, UUID\nintegrity, and monotonic versioning constraints.",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/language/validation/dialogue_validator.py": {
+  "doc": "================================================================================\nULTRON \u2014 DIALOGUE VALIDATOR (PHASE L6)\nZERO-TRUST CONVERSATION & REFERENCE RESOLUTION VALIDATION ENGINE\n================================================================================\n\nStrictly validates DialogueTurn, ResolutionEvidence, DialogueReference, and\nDialogueContinuityContext against schema constraints, confidence bounds, non-negative\nindices, and non-empty parameters without silent coercions.",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/language/validation/grammar_validator.py": {
+  "doc": "================================================================================\nULTRON \u2014 GRAMMAR & MORPHOLOGY VALIDATOR (PHASE L3)\nZERO-TRUST STRUCTURAL & AGREEMENT VALIDATION ENGINE\n================================================================================\n\nStrictly validates GrammaticalFeatureSet, MorphologyRule, SyntacticNode,\nSyntacticStructure, and GrammarRule against boundaries, type fidelity, and\nsubject-predicate agreement constraints without silent coercions.",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/language/validation/lexical_validator.py": {
+  "doc": "================================================================================\nULTRON \u2014 LEXICAL VALIDATOR (PHASE L2)\nZERO-TRUST STRUCTURAL & BOUNDARY VALIDATION ENGINE\n================================================================================\n\nStrictly validates LexicalEntry, LexicalSense, WordForm, and LexicalRelation\ninstances against mathematical boundaries, type fidelity, and structural integrity.\nRejects malformed values without silent coercions.",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/language/validation/meaning_validator.py": {
+  "doc": "================================================================================\nULTRON \u2014 MEANING & SENTENCE PLAN VALIDATOR (PHASE L1)\nZERO-TRUST STRUCTURAL & BOUNDARY VALIDATION ENGINE\n================================================================================\n\nStrictly validates MeaningRepresentation, CommunicationContext, and SentencePlan\ninstances against schema boundaries, epistemic bounds, and linkage integrity.\nRejects malformed values without silent coercions.",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/language/validation/policy_validator.py": {
+  "doc": "================================================================================\nULTRON \u2014 POLICY VALIDATOR (PHASE L5)\nZERO-TRUST COMMUNICATION POLICY & DECISION VALIDATION ENGINE\n================================================================================\n\nStrictly validates CommunicationPolicy, CommunicationDecision, and\nCommunicationPolicyResult against schema constraints, meaning ID conservation,\nconfidence boundaries, and non-empty parameters without silent coercions.",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/language/validation/prompt_validator.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/language/validation/provider_validator.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/language/validation/realization_validator.py": {
+  "doc": "================================================================================\nULTRON \u2014 REALIZATION VALIDATOR (PHASE L4)\nZERO-TRUST SURFACE REALIZATION & TRACE VALIDATION ENGINE\n================================================================================\n\nStrictly asserts schema validity, UUID integrity, status enums, confidence bounds,\nand full lineage traceability for RealizedText and RealizationTrace instances.",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/language/validation/schema_validator.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/language/validation/session_validator.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/learning/__init__.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "systems/learning/adapter.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/learning/analysis/experience.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/learning/analysis/outcome_comparator.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/learning/analysis/prediction_error.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/learning/analysis/reward_analyzer.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/learning/budget/budget_manager.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/learning/budget/estimator.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/learning/config.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/learning/config_builder.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/learning/config_loader.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/learning/context.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/learning/dream_consolidation.py": {
+  "doc": "DreamConsolidationEngine \u2014 Brain's REM Sleep Knowledge Consolidation.\n\nWHY NEEDED (Dream Consolidation vs Executive):\n  Executive = Per-cycle decision maker (runs every 100ms\u20131s while awake)\n  DreamConsolidation = Batch maintenance during sleep (runs once per session end)\n\n  These are COMPLETELY DIFFERENT responsibilities:\n    Executive: \"Kya action lena hai?\" (active, per-cycle)\n    Dream Consolidation: \"Sote waqt kal ka kya seekha tha consolidate karo\" (passive, batch)\n\n  This does NOT replace or overlap Executive. Same as how:\n    Working brain \u2260 REM sleep processing\n    Human dreams consolidate memories \u2014 Executive makes daytime decisions.\n\nHuman Analogy: Jaise REM neend mein insaan ka brain:\n  1. Puri din ki experiences replay karta hai\n  2. Important memories long-term mein transfer ",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/learning/exceptions.py": {
+  "doc": "",
+  "classes": 4,
+  "funcs": 0
+ },
+ "systems/learning/executors.py": {
+  "doc": "Learning Executors \u2014 Production-grade task execution backends.\nParallelExecutor: Python ThreadPoolExecutor (I/O-bound tasks).\nDistributedExecutor: MultiProcess-based (CPU-bound / cross-core distribution on local host).\nGPUExecutor: CUDA / NumPy vectorised acceleration with automatic CPU fallback.",
+  "classes": 5,
+  "funcs": 0
+ },
+ "systems/learning/factory.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/learning/health/health_monitor.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/learning/history/backends.py": {
+  "doc": "",
+  "classes": 4,
+  "funcs": 0
+ },
+ "systems/learning/history/history.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/learning/hooks/hooks_registry.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/learning/interfaces.py": {
+  "doc": "",
+  "classes": 8,
+  "funcs": 0
+ },
+ "systems/learning/learning_engines/concept_synthesis.py": {
+  "doc": "ConceptSynthesisEngine \u2014 Autonomous Novel Concept Synthesis (No LLM Required).\n\nHuman Analogy: Jaise insaan do purani cheezon ko mila kar ek NAYI cheez ki\n \u0915\u0932\u094d\u092a\u0928\u093e (imagination) karta hai: \"samundar\" + \"gadi\" \u2192 \"hovercraft\".\nPehli baar ye ek tentative speculative concept hota hai (\"kya aisa ho sakta hai?\").\nJab real-world observation mein ye confirm hota hai \u2192 solid knowledge banta hai.\n\nArchitecture & Principles:\n  1. Analogical Combination: 2 known concepts + shared attributes \u2192 proposed synthesized concept\n  2. Attribute Abstraction: 3+ concepts with overlapping attributes \u2192 abstract super-category\n  3. Mathematical Filter: Cosine similarity between combined concepts must be in [0.20, 0.85]\n     - > 0.85 = too similar (redundant duplicate)\n     - < 0.20 = too unrelated (nonsensical combi",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/learning/learning_engines/knowledge_learning.py": {
+  "doc": "KnowledgeLearningEngine \u2014 Real concept/belief learning from perception and world context.\n\nHuman Analogy: Jaise ek bachcha \"kutte\" ka concept seekhta hai \u2014 pehli baar sunta hai\n'ye kutte hai', second time 'woh bhi kutte hai', third time 'ye sab kutte hain'. Teen\nbaar same entity \u2192 brain concept node banata hai. Aur har nayi cheez ke attributes\nnote karta hai: 4 pair, awaaz karta hai, ghar mein rehta hai.\n\nArchitecture:\n  - Concept frequency counter: N observations \u2192 stable belief\n  - Attribute accumulation: har naye encounter se attributes collect karo\n  - Contextual belief extraction: world_snapshot + perception_summary se\n  - Structured proposals: typed ConceptNode / BeliefNode, not raw strings",
+  "classes": 2,
+  "funcs": 0
+ },
+ "systems/learning/learning_engines/pattern_extractor.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/learning/learning_engines/policy_learning.py": {
+  "doc": "PolicyLearningEngine \u2014 Real behavioral weight tuning via prediction error tracking.\n\nHuman Analogy: Jaise ek cricketer apni batting style tab adjust karta hai jab\nwoh baar baar ek hi tarah ki ball se out hota hai. Pehli baar galti = minor note.\nTeen baar wahi galti = actual technique change.\n\nArchitecture:\n  - Weighted Moving Average (WMA) error tracking per subsystem\n  - Adaptive learning rate: zyaada error = zyaada sikhna\n  - Confidence-weighted updates: low confidence predictions = smaller deltas\n  - Error momentum: consistent errors get amplified, one-off errors dampened",
+  "classes": 2,
+  "funcs": 0
+ },
+ "systems/learning/learning_engines/skill_learning.py": {
+  "doc": "SkillLearningEngine \u2014 Real skill pattern learning from execution outcomes.\n\nHuman Analogy: Jaise ek baccha cycle chalana seekhta hai \u2014 girta hai, samajhta hai\nkahan galti hui, phir specifically woh improve karta hai. \"Seedha baitho\" nahi bolte\nbaar baar \u2014 pehle pattern identify karo: kyun gira? balance? speed? phir fix karo.\n\nArchitecture:\n  - Outcome pattern tracking: success/failure streak per action type\n  - Failure-specific diagnosis: kahan galti hui, woh samajhna\n  - Skill consolidation: 3+ same failures \u2192 structured skill proposal\n  - Success reinforcement: successful skills get higher confidence tags",
+  "classes": 2,
+  "funcs": 0
+ },
+ "systems/learning/metrics/metrics.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/learning/metrics/telemetry.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/learning/models.py": {
+  "doc": "",
+  "classes": 8,
+  "funcs": 1
+ },
+ "systems/learning/persistence/__init__.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "systems/learning/persistence/learning_store.py": {
+  "doc": "Learning Evidence Store \u2014 SQLite-backed persistent proposal evidence counter.\n\nWHY NEEDED:\n  Before: _proposal_evidence_counter was a plain dict in RAM.\n  Problem: Brain restart = counter reset = CANDIDATE proposals never promoted.\n  Fix: SQLite store \u2014 evidence counts survive restarts.\n\nHuman Analogy:\n  Jaise ek doctor ka patient observation journal:\n  \"Patient ko baar baar fever aa raha hai\" \u2014 1st visit: noted.\n  Doctor restart nahi karta apni memory. Woh journal mein likhta hai.\n  3rd visit: \"ab confirm \u2014 chronic condition, treat karo.\"\n\n  Yahi hai persistent learning evidence. Baar baar dekhna = confirmed knowledge.\n  Restart se sikhna nahi toot-ta.\n\nSchema:\n  proposal_evidence:\n    proposal_id   TEXT PRIMARY KEY\n    category      TEXT            -- policy/skill/knowledge\n    evidence_",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/learning/proposals/proposal_generator.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/learning/registry.py": {
+  "doc": "",
+  "classes": 2,
+  "funcs": 0
+ },
+ "systems/learning/serialization/deserializer.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/learning/serialization/migration.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/learning/serialization/serializer.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 1
+ },
+ "systems/learning/statistics/statistics.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/learning/system.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/learning/validation/validators.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/long_term_memory/__init__.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "systems/long_term_memory/abstraction.py": {
+  "doc": "systems/long_term_memory/abstraction.py\n\nAbstractionEngine \u2014 Sleep-Phase Pattern Discovery & Candidate Abstraction Generator.\n\nArchitecture Authority:\n    - AbstractionEngine DISCOVERS patterns. It does NOT create rules.\n    - It generates CandidateAbstractionNode proposals.\n    - Final promotion to VERIFIED LTM requires Executive validation.\n    - Runs ONLY during execute_maintenance_sleep_cycle() (offline, deferred).\n\nHuman Analogy:\n    \"During REM sleep, the brain notices Chrome, Firefox, Edge were all opened\n    the same way. It generates a candidate: 'Browser Opening Procedure'.\n    When the person wakes up, they can now generalize to Opera too.\"\n\nPipeline Position:\n    Sleep Queue (Stage 13) \u2192 AbstractionEngine (Stage 14) \u2192 Executive Validation (Stage 15)",
+  "classes": 2,
+  "funcs": 0
+ },
+ "systems/long_term_memory/bootstrap.py": {
+  "doc": "systems/long_term_memory/bootstrap.py \u2014 Constitution YAML Seed Loader & Atomic Migrator\n\nLoads version-controlled declarative seed files from `config/ultron_constitution/`:\n  - manifest.yaml\n  - ontology.yaml\n  - self_model.yaml\n  - epistemology.yaml\n  - cognition.yaml\n  - learning_constitution.yaml\n  - physical_priors.yaml\n\nFeatures:\n  1. Deterministic Node Identity: uuid5(NAMESPACE_DNS, f\"ultron:seed:{seed_id}\")\n  2. Strict Schema Validation & Epistemic Classification\n  3. Single-Connection SQLite Atomic Transaction & Rollback\n  4. SHA256 Constitution Drift Detection\n  5. Zero mutation of pre-existing learned runtime nodes",
+  "classes": 2,
+  "funcs": 9
+ },
+ "systems/long_term_memory/exceptions.py": {
+  "doc": "",
+  "classes": 7,
+  "funcs": 0
+ },
+ "systems/long_term_memory/index/goal_index.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/long_term_memory/index/graph_index.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/long_term_memory/index/identity_index.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/long_term_memory/index/keyword_index.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/long_term_memory/index/temporal_index.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/long_term_memory/index/vector_index.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/long_term_memory/pipeline/acquisition.py": {
+  "doc": "systems/long_term_memory/pipeline/acquisition.py\n\n15-Stage Master Knowledge Acquisition Pipeline for Universe #1 Brain.\n\nArchitectural Authority:\n    - Nothing enters Long-Term Memory without passing through Knowledge Validation.\n    - The Brain's Executive holds absolute authority over Memory.\n    - Language & Memory are strictly decoupled. Language Verification lives in LanguageSystem.\n    - AbstractionEngine runs during sleep phase, NOT during active acquisition.\n\nInput Sources (Enum for pipeline routing):\n    OBSERVATION, USER, BOOK, PDF, CAMERA, AUDIO,\n    INTERNAL_CURIOSITY  \u2014 self-generated inquiry goals (curiosity-driven learning)",
+  "classes": 17,
+  "funcs": 0
+ },
+ "systems/long_term_memory/pipeline/policy.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/long_term_memory/pipeline/retrieval.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/long_term_memory/pipeline/storage.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/long_term_memory/queue/consolidation_queue.py": {
+  "doc": "",
+  "classes": 4,
+  "funcs": 0
+ },
+ "systems/long_term_memory/store/base.py": {
+  "doc": "",
+  "classes": 4,
+  "funcs": 0
+ },
+ "systems/long_term_memory/store/embedding.py": {
+  "doc": "Embedding Providers for Cognitive Brain Engine Long-Term Memory System.\n\nProvider Hierarchy (SmartEmbeddingProvider auto-selects):\n  1. GeminiEmbeddingProvider   \u2014 Gemini gemini-embedding-001 API (768-dim, semantic)\n  2. TFIDFEmbeddingProvider    \u2014 Pure Python TF-IDF + random projection (256-dim, LLM-free semantic)\n  3. HashEmbeddingProvider     \u2014 SHA-256 deterministic fallback (128-dim, non-semantic)\n\nArchitecture Rule Compliance:\n  - IEmbeddingProvider interface: UNCHANGED\n  - Dependency Injection: SmartEmbeddingProvider injected at LTM init\n  - Reality Preservation: API failure \u2192 explicit fallback, never fake embeddings\n  - Semantic Preservation: Returns zero vector only if text is empty \u2014 never None\n  - TFIDFEmbeddingProvider: completely LLM-independent \u2014 math-only (TF-IDF + cosine)",
+  "classes": 6,
+  "funcs": 0
+ },
+ "systems/long_term_memory/store/episodic.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/long_term_memory/store/identity_history.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/long_term_memory/store/procedural.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/long_term_memory/store/semantic.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/long_term_memory/store/sqlite_engine.py": {
+  "doc": "",
+  "classes": 2,
+  "funcs": 5
+ },
+ "systems/long_term_memory/system.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/maintenance/__init__.py": {
+  "doc": "systems/maintenance \u2014 Cognitive Maintenance & Offline Consolidation Engines.",
+  "classes": 0,
+  "funcs": 0
+ },
+ "systems/maintenance/compression.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/maintenance/curiosity.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/maintenance/dream_engine.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/maintenance/forgetting.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/maintenance/morning_planner.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/maintenance/policy.py": {
+  "doc": "================================================================================\nULTRON \u2014 MAINTENANCE SUBSYSTEM POLICY & ADAPTATION ENGINE\n================================================================================\n\nDefines configurable policies, invariants, and dynamic managers for cognitive\nmaintenance operations: Forgetting, Curiosity Exploration, Knowledge Compression,\nand Counterfactual Dreaming.",
+  "classes": 2,
+  "funcs": 0
+ },
+ "systems/maintenance/reflection.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/metacognition/__init__.py": {
+  "doc": "Metacognition System \u2014 Package Init\n\nBrain's self-awareness and self-model layer.",
+  "classes": 0,
+  "funcs": 0
+ },
+ "systems/metacognition/engine.py": {
+  "doc": "MetacognitionEngine \u2014 Brain's Self-Awareness and Self-Model.\n\nHuman Analogy: Experienced pilot ka Situational Awareness + Self-Assessment:\n  1. \"Main kitna thaka hun?\" (cognitive load)\n  2. \"Mere gauges calibrated hain?\" (self-calibration)\n  3. \"Kya main is situation handle kar sakta hun?\" (competency boundary)\n  4. \"Kahan main galat ho sakta hun?\" (blind spot detection)\n  5. \"Seekhna kitna ho raha hai?\" (learning velocity)\n\nYahi Brain ke liye MetacognitionEngine karta hai.\n\nFour Pillars:\n  1. UncertaintyTracker  \u2014 Per-domain calibration and accuracy\n  2. KnowledgeBoundaryModel \u2014 Known vs. unknown topic map\n  3. SelfPerformanceMonitor \u2014 Learning velocity + prediction accuracy\n  4. IntrospectionAPI \u2014 Answer \"Am I confident about X?\"\n\nIntegration points:\n  - PredictionSystem \u2192 record_predict",
+  "classes": 3,
+  "funcs": 0
+ },
+ "systems/metacognition/knowledge_boundary.py": {
+  "doc": "KnowledgeBoundaryModel \u2014 Brain's map of what it knows vs. doesn't know.\n\nHuman Analogy: Jaise Socrates ne kaha \u2014 \"I know that I know nothing.\"\nWisdom ki pehli nishani: apni limitations jaanna.\n\nEk expert surgeon jaanta hai:\n  \"Eye surgery: meri specialty \u2014 high confidence\"\n  \"Brain surgery: I've assisted, moderate knowledge\"\n  \"Pediatric neurosurgery: I've never done it \u2014 don't know\"\n\nYahi KnowledgeBoundaryModel karta hai:\n  - Topics track karta hai jo Brain ne encounter kiye hain\n  - Topics track karta hai jahan Brain ne \"I don't know\" signal generate kiya\n  - Confidence threshold se decide karta hai: \"is topic pe bolunga ya nahi\"\n  - \"Unknown territory\" mein enter hone pe explicit signal deta hai\n\nReality Preservation (Constitution Article 4):\n  - Unknown values MUST remain explicitly un",
+  "classes": 2,
+  "funcs": 0
+ },
+ "systems/metacognition/models.py": {
+  "doc": "Metacognition Models \u2014 Data structures for self-awareness pipeline.\n\nHuman Analogy: Jaise ek expert doctor sirf patient ko nahi dekhta,\nwoh khud se bhi sawaal karta hai:\n  \"Mujhe is disease ke baare mein kitna pata hai?\"\n  \"Meri diagnosis mein kitna confidence hai?\"\n  \"Kahan main galat ho sakta hun?\"\n  \"Mere blind spots kya hain?\"\n\nYahi Metacognition hai \u2014 Brain ka apna self-model.",
+  "classes": 8,
+  "funcs": 0
+ },
+ "systems/metacognition/policy_adapter.py": {
+  "doc": "MetacognitionPolicyAdapter \u2014 Dynamic Policy Adaptation Engine\n============================================================\nTranslates metacognitive introspection (prediction accuracy trends,\ndomain uncertainty, knowledge boundaries) into active cognitive tuning\ndirectives for Attention, Decision, and Causal Reasoning systems.\n\nBIOLOGICAL HUMAN ANALOGY:\nA student reflecting on exam performance: \"My accuracy in mathematics\ndropped below 60% due to careless speed errors; for the next study session,\nI will slow down, double-check every step, and allocate more time to causal reasoning.\"\n\nCONSTITUTIONAL GUARANTEES:\n1. 100% Offline: Purely rule-based and statistics-driven adaptation.\n2. Stability Bounds: Parameters stay strictly within bounded physiological limits\n   (causal depth [1, 6], explora",
+  "classes": 2,
+  "funcs": 0
+ },
+ "systems/metacognition/uncertainty_tracker.py": {
+  "doc": "UncertaintyTracker \u2014 Per-domain confidence history and calibration.\n\nHuman Analogy: Jaise ek doctor apni diagnosis history track karta hai:\n  \"Cardiology: 94% accurate \u2014 well-calibrated\"\n  \"Rare diseases: 45% accurate \u2014 I overestimate my knowledge here\"\n  \"Pediatrics: 71% \u2014 slightly underconfident, I'm actually better\"\n\nUncertaintyTracker karta hai:\n  1. Record every prediction with its claimed confidence\n  2. Compare with actual outcome (right/wrong)\n  3. Compute calibration error = claimed - actual\n  4. Build per-domain competency profiles\n\nCalibration Principle (from psychology \u2014 Dunning-Kruger inverse):\n  - Calibrated: claimed confidence \u2248 actual accuracy\n  - Overconfident: claimed 90%, actually right 60% \u2192 error = +0.30\n  - Underconfident: claimed 40%, actually right 75% \u2192 error = -0.",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/perception/__init__.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "systems/perception/exceptions.py": {
+  "doc": "",
+  "classes": 7,
+  "funcs": 0
+ },
+ "systems/perception/pipeline/__init__.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "systems/perception/pipeline/audio.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/perception/pipeline/builder.py": {
+  "doc": "",
+  "classes": 2,
+  "funcs": 1
+ },
+ "systems/perception/pipeline/face_detector.py": {
+  "doc": "face_detector.py \u2014 SOTA Deep Neural Face Detector for Ultron Perception Pipeline\n\nResponsibilities:\n  1. Uses OpenCV YuNet ONNX model (face_detection_yunet_2023mar.onnx) for multi-angle face detection.\n  2. Complies with IVisionDetector interface (detect_elements).\n  3. Gated execution (called only when face_recognition_enabled is True).\n  4. Graceful degradation if ONNX weights or camera frames are unavailable.",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/perception/pipeline/fusion.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/perception/pipeline/vision.py": {
+  "doc": "",
+  "classes": 3,
+  "funcs": 0
+ },
+ "systems/perception/system.py": {
+  "doc": "",
+  "classes": 7,
+  "funcs": 0
+ },
+ "systems/prediction/__init__.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "systems/prediction/budget_manager.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/prediction/cache.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/prediction/confidence_engine.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/prediction/episodic_simulator.py": {
+  "doc": "EpisodicSimulator \u2014 Multi-Step Future Scenario Simulator\n========================================================\nSimulates cohesive, temporal episodic scenarios projecting future world states\n(S_{t+1} -> S_{t+2} -> ... -> S_{t+N}) before taking physical action.\n\nBIOLOGICAL HUMAN ANALOGY:\nMental Time Travel (Episodic Foresight): Envisioning a complete narrative\nbefore taking action: \"I will wake up, brew coffee, drive to work; if it rains,\nthe open parking lot will be wet, so I must choose the covered garage.\"\n\nCONSTITUTIONAL GUARANTEES:\n1. 100% Offline: Pure deterministic kinematic and state projection without external LLMs.\n2. Reality Preservation: If reality is empty or unobserved, returns a truthful\n   quiescent episode with confidence 1.0. Never fabricates imaginary physical objects.\n",
+  "classes": 3,
+  "funcs": 0
+ },
+ "systems/prediction/exceptions.py": {
+  "doc": "",
+  "classes": 3,
+  "funcs": 0
+ },
+ "systems/prediction/history.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/prediction/hooks_registry.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/prediction/interfaces.py": {
+  "doc": "",
+  "classes": 13,
+  "funcs": 0
+ },
+ "systems/prediction/models.py": {
+  "doc": "",
+  "classes": 17,
+  "funcs": 0
+ },
+ "systems/prediction/pipeline.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/prediction/predictors/__init__.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "systems/prediction/predictors/base.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/prediction/predictors/device.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/prediction/predictors/environment.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/prediction/predictors/human.py": {
+  "doc": "HumanPredictor \u2014 Behavioral Pattern Prediction for Human Agents\n\nHuman Analogy: Jaise ek experienced manager apne team member ke baare mein\npredict karta hai:\n  \"Ye banda jab 2 din se quiet hai \u2192 kuch baat hai (0.78)\"\n  \"Ye late respond kar raha hai \u2192 overloaded hai (0.72)\"\n  \"Pichle 3 meetings mein nahi bola \u2192 disengaged ho raha hai (0.65)\"\n\nThis predictor:\n  1. Tracks per-agent behavioral history (response latency, interaction frequency)\n  2. Detects engagement state: ACTIVE, PASSIVE, DISENGAGED, OVERLOADED, FOCUSED\n  3. Infers intent: \"kya karne wala hai ye agent agle 30 seconds mein?\"\n  4. Predicts focus shifts: \"attention kahaan ja rahi hai?\"\n  5. Models cognitive load: \"kitna busy hai abhi?\"\n\nArchitecture:\n  - Per-agent rolling window (last 30 interactions)\n  - Pattern matching: late",
+  "classes": 4,
+  "funcs": 2
+ },
+ "systems/prediction/predictors/motion.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/prediction/predictors/registry.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/prediction/predictors/relationship.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/prediction/predictors/state.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/prediction/queue_manager.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/prediction/statistics.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/prediction/system.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/prediction/theory_of_mind/__init__.py": {
+  "doc": "Theory of Mind Module \u2014 Social Cognition & Empathy Architecture\n==============================================================",
+  "classes": 0,
+  "funcs": 0
+ },
+ "systems/prediction/theory_of_mind/belief_tracker.py": {
+  "doc": "HumanBeliefTracker \u2014 Theory of Mind Wrapper\n============================================\nWraps existing HumanPredictor belief methods for ToM interface.\nUses ZERO new logic \u2014 only exposes existing _belief_state, update_belief(), infer_false_belief().",
+  "classes": 2,
+  "funcs": 0
+ },
+ "systems/prediction/timeline_builder.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/prediction/validation_engine.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/primitives/__init__.py": {
+  "doc": "systems.primitives \u2014 Canonical Atomic Executable Primitives package for Ultron cognitive architecture.\n\nDefines the contract-validated atomic primitive actions (ACQUIRE, LOCATE, READ, WRITE,\nTRANSFORM, COMPARE, VERIFY, COMMUNICATE, OBSERVE, CREATE, MODIFY, REMOVE, WAIT, CONDITION_CHECK).",
+  "classes": 0,
+  "funcs": 0
+ },
+ "systems/self_modification/__init__.py": {
+  "doc": "Self-Modification & Constitutional Safety Subsystem\n===================================================\nEnforces constitutional laws, stability boundaries, and resource clamps.",
+  "classes": 0,
+  "funcs": 0
+ },
+ "systems/self_modification/constitutional_clamps.py": {
+  "doc": "Constitutional Clamps \u2014 Hardware & Cognitive Boundary Ceiling\n=============================================================\nDefines the non-negotiable hard limits for memory, prediction, decision,\nlearning, and autonomous planning to protect hardware (e.g. 8GB VRAM)\nand preserve cognitive stability across self-modification cycles.\n\nCONSTITUTIONAL GUARANTEES:\n1. Hard Ceilings: Subsystem configurations can never exceed these values.\n2. Invariant Clamping: clamp_config() enforces bounding on every modification.",
+  "classes": 0,
+  "funcs": 1
+ },
+ "systems/self_modification/evolution_engine.py": {
+  "doc": "systems/self_modification/evolution_engine.py\n=============================================\nCentralized Experience Evolution Engine & Persistent Store for Ultron AGI.\n\nResponsibilities:\n  1. Persistent SQLite-backed storage of evolved cognitive parameters across all subsystems.\n  2. Boot Hydration: Rewrites and replaces static initial defaults in B1-B5, B7-B8 with\n     actual persisted experience parameters.\n  3. Experience Consolidation: Ingests empirical runtime experience (from cognitive cycles,\n     journals, reflection outcomes, and sleep consolidation) to mathematically evolve\n     and rewrite baselines, thresholds, and priorities.\n  4. Constitutional Clamping: Enforces non-negotiable physiological and hardware boundaries\n     on every parameter evolution step via clamp_config().\n\nAu",
+  "classes": 2,
+  "funcs": 0
+ },
+ "systems/value/__init__.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "systems/value/abstractions/generic_budget.py": {
+  "doc": "",
+  "classes": 2,
+  "funcs": 0
+ },
+ "systems/value/abstractions/generic_hook.py": {
+  "doc": "",
+  "classes": 2,
+  "funcs": 0
+ },
+ "systems/value/abstractions/generic_preference.py": {
+  "doc": "",
+  "classes": 2,
+  "funcs": 0
+ },
+ "systems/value/abstractions/generic_stats.py": {
+  "doc": "",
+  "classes": 2,
+  "funcs": 0
+ },
+ "systems/value/abstractions/history_backend.py": {
+  "doc": "",
+  "classes": 2,
+  "funcs": 0
+ },
+ "systems/value/budget/budget_manager.py": {
+  "doc": "",
+  "classes": 2,
+  "funcs": 0
+ },
+ "systems/value/budget/estimator.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/value/config.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/value/constraints/hard_constraints.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/value/constraints/soft_constraints.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/value/constraints/validation.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/value/evaluation/aggregation.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/value/evaluation/evaluator.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/value/evaluation/executor.py": {
+  "doc": "Value System Evaluation Executors \u2014 Production-grade evaluation task backends.\nSequential: single-threaded ordered evaluation.\nParallel: ThreadPoolExecutor for concurrent I/O-bound value evaluation tasks.\nDistributed: ProcessPoolExecutor for CPU-bound cross-core evaluation.\nGPU: CUDA/NumPy-backed accelerated evaluation with fallback chain.",
+  "classes": 5,
+  "funcs": 0
+ },
+ "systems/value/evaluation/normalization.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/value/evaluation/scoring.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/value/evaluation/weighting.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/value/exceptions.py": {
+  "doc": "",
+  "classes": 4,
+  "funcs": 0
+ },
+ "systems/value/factory.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/value/history/backends.py": {
+  "doc": "",
+  "classes": 4,
+  "funcs": 0
+ },
+ "systems/value/history/history.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/value/hooks/hooks_registry.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/value/interfaces.py": {
+  "doc": "",
+  "classes": 10,
+  "funcs": 0
+ },
+ "systems/value/models.py": {
+  "doc": "",
+  "classes": 12,
+  "funcs": 0
+ },
+ "systems/value/preferences/preference_model.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/value/registry.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/value/risk/analyzer.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/value/risk/safety.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/value/risk/uncertainty.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/value/statistics/statistics.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/value/system.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/value/tradeoff/analyzer.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/value/tradeoff/comparator.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/working_memory/__init__.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "systems/working_memory/decay.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/working_memory/exceptions.py": {
+  "doc": "",
+  "classes": 8,
+  "funcs": 0
+ },
+ "systems/working_memory/policy.py": {
+  "doc": "",
+  "classes": 2,
+  "funcs": 0
+ },
+ "systems/working_memory/registry.py": {
+  "doc": "",
+  "classes": 3,
+  "funcs": 0
+ },
+ "systems/working_memory/system.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/world_model/__init__.py": {
+  "doc": "World Model System package initializer.\nExports the primary WorldModelSystem for external imports.",
+  "classes": 0,
+  "funcs": 0
+ },
+ "systems/world_model/context/__init__.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "systems/world_model/context/device_context.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/world_model/context/manager.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/world_model/exceptions.py": {
+  "doc": "",
+  "classes": 3,
+  "funcs": 0
+ },
+ "systems/world_model/graph/belief.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/world_model/graph/core_graph.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/world_model/graph/entity_store.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/world_model/graph/graph_lock.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/world_model/graph/indexes/__init__.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "systems/world_model/graph/indexes/context_index.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/world_model/graph/indexes/entity_index.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/world_model/graph/indexes/relationship_index.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/world_model/graph/indexes/spatial_index.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/world_model/graph/indexes/temporal_index.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/world_model/graph/relationship_store.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/world_model/graph/spatial.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/world_model/graph/temporal.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/world_model/hooks_registry.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/world_model/pipeline/conflict/__init__.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "systems/world_model/pipeline/conflict/confidence.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/world_model/pipeline/conflict/resolver.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/world_model/pipeline/conflict/rule_engine.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/world_model/pipeline/delta_pipeline.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/world_model/pipeline/ingestion.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/world_model/pipeline/resolution.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 1
+ },
+ "systems/world_model/pipeline/sync.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "systems/world_model/pipeline/transactions/__init__.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "systems/world_model/pipeline/transactions/rollback.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/world_model/pipeline/transactions/transaction_manager.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/world_model/pipeline/transactions/version_manager.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/world_model/query/__init__.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 0
+ },
+ "systems/world_model/query/cache.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/world_model/query/executor.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "systems/world_model/query/optimizer.py": {
+  "doc": "",
+  "classes": 2,
+  "funcs": 0
+ },
+ "systems/world_model/query/planner.py": {
+  "doc": "",
+  "classes": 2,
+  "funcs": 0
+ },
+ "systems/world_model/system.py": {
+  "doc": "",
+  "classes": 1,
+  "funcs": 0
+ },
+ "test_executive_holistic_routing.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 1
+ },
+ "test_executive_implicit_routing.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 1
+ },
+ "test_language_strength.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 1
+ },
+ "test_wake_and_route.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 1
+ },
+ "test_zero_hint.py": {
+  "doc": "",
+  "classes": 0,
+  "funcs": 1
+ },
+ "ultron_cli.py": {
+  "doc": "================================================================================\n ULTRON COGNITIVE OPERATING SYSTEM -- SOVEREIGN AGI TERMINAL CONSOLE (CLI)\n================================================================================\n Direct, zero-API operator console communicating with Ultron's living brain.\n Supports:\n   1. Dynamic speech & conversational understanding (Hindi / English / Hinglish)\n   2. Real physical actuator manipulation (Mouse, Keyboard, Gaming WASD controls)\n   3. Real-world benchmark suite (Motor, Reflex, Gaming, and Cognitive benchmarks)\n================================================================================",
+  "classes": 1,
+  "funcs": 1
+ },
+ "wake_brain_v3.py": {
+  "doc": "\u2554\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2557\n\u2551           ULTRON \u2014 UNIVERSE #1 BRAIN WAKE SCRIPT v4.0                       \u2551\n\u2551           Real Living AGI Organism \u2014 100% Full Potential                     \u2551\n\u2551                                                                              \u2551\n\u2551  Layers activated:                                                           \u2551\n\u2551    [1] BRAIN        \u2014 12 Cognitive Systems + Executive + Living Mind Loop    \u2551\n\u2551    [2] CONNECTOR    \u2014 EventBus + RuntimeConnectorBridge \u2192 TriggerBus         \u2551\n\u2551    [3] RUNTIME BODY \u2014 Eye + Ear + Mouth + Manipulator + WS Gateway           \u2551\n\u2551                                                                              \u2551\n\u2551  Author : Viraj (Taliyo Tech)                                         ",
+  "classes": 0,
+  "funcs": 7
+ }
+}

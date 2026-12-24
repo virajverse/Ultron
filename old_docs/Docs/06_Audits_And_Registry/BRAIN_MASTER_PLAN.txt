@@ -1,0 +1,1108 @@
+================================================================================
+   UNIVERSE #1 BRAIN — COMPLETE MASTER PLAN
+   Synthesized from ALL 19 Documents in the Docs Folder
+   Created: 2026-07-01 | Author: Antigravity AI (Full Read, No Scripts)
+================================================================================
+
+
+████████████████████████████████████████████████████████████████████████████████
+SECTION 0 — THE FULL-PROOF PLAN (Summary in One Paragraph)
+████████████████████████████████████████████████████████████████████████████████
+
+The "Universe #1 Brain" is a permanent, modular, platform-agnostic AI cognitive
+architecture. The plan is to build a single unified brain that runs identically
+on Laptops, Desktops, Mobile, Tablets, Smartwatches, Robots, and Cloud — with
+one permanent brain across all "bodies/devices." The plan is organized into 15+
+PHASES, each being one cognitive subsystem. Every subsystem must pass 100/100
+on a Cognitive Verification Standard (CVS) before it is FROZEN. Once frozen, its
+interfaces, schemas, and APIs are permanent and cannot change. As of 2026-07-01,
+phases 0 through 11 (Foundation through Decision Engine) are all FROZEN.
+
+
+████████████████████████████████████████████████████████████████████████████████
+SECTION 1 — CORE PHILOSOPHY (Document 00)
+████████████████████████████████████████████████████████████████████████████████
+
+VISION: "Build one brain. Use it everywhere. Forever."
+
+GUIDING PRINCIPLES:
+  1. Brain ≠ Application — The brain is not tied to any one app or OS.
+  2. Brain ≠ Device — Laptop, phone, and robot are all just "bodies."
+  3. Cognitive Independence — Brain runs offline locally; cloud is optional.
+  4. Interface-First — Every subsystem exposes pure abstract interfaces first.
+  5. Zero Trust — All subsystem outputs are verified before use.
+  6. Modular Architecture — Each component can be replaced without breaking others.
+  7. Permanence — Core specifications are FROZEN after approval; never changed.
+
+
+████████████████████████████████████████████████████████████████████████████████
+SECTION 2 — THE BRAIN ARCHITECTURE (Document 01)
+████████████████████████████████████████████████████████████████████████████████
+
+THE BRAIN'S 3 LAYERS:
+  ┌────────────────────────────────────────┐
+  │  BRAIN  (Permanent Authority)          │
+  │   ├── Identity / Self                  │
+  │   ├── Long-Term Memory                 │
+  │   └── Executive (Orchestrator)         │
+  │                                        │
+  │  MIND   (Dynamic Activity)             │
+  │   ├── Working Memory                   │
+  │   ├── Attention System                 │
+  │   ├── Cognitive State Machine          │
+  │   └── Current Context                  │
+  │                                        │
+  │  SELF   (Identity Layer)               │
+  │   ├── Personality                      │
+  │   ├── Core Values                      │
+  │   ├── Primary Goals                    │
+  │   └── Continuity Signature             │
+  └────────────────────────────────────────┘
+
+KEY BRAIN RULES:
+  Rule 001: Brain has absolute authority over all subsystems.
+  Rule 004: Executive is the ONLY orchestrator.
+  Rule 008: All information must have a traceable origin (provenance).
+  Rule 009: All knowledge nodes must have cryptographic truth metadata.
+  Rule 018: Working Memory and Long-Term Memory must be completely separate.
+  Rule 019: Memory never makes decisions.
+  Rule 020: Learning updates memory. Memory never updates itself.
+  Rule 029: Each cognitive system has exactly ONE defined responsibility.
+
+
+████████████████████████████████████████████████████████████████████████████████
+SECTION 3 — MIND SPECIFICATION (Document 02)
+████████████████████████████████████████████████████████████████████████████████
+
+The Mind is the dynamic activity layer (NOT the brain itself).
+  - Mind changes state every cycle. Brain identity never changes.
+  - Mind hosts: Working Memory, Attention, Emotional State, Cognitive States.
+
+MIND COGNITIVE STATE MACHINE:
+  IDLE → OBSERVING → THINKING → ACTING → REFLECTING → LEARNING → IDLE
+
+MIND RULES:
+  - Always supervised by the Brain's Executive.
+  - Cannot make permanent decisions.
+  - State transitions only under Executive control.
+
+
+████████████████████████████████████████████████████████████████████████████████
+SECTION 4 — SELF / IDENTITY SPECIFICATION (Document 03)
+████████████████████████████████████████████████████████████████████████████████
+
+SELF = Permanent identity of the brain. Never changes core parameters.
+  - Stores: Name, Personality, Core Values, Self-continuity Signature.
+  - Verifies after every cycle: "Am I still me?"
+
+SELF INVARIANTS:
+  - Self never acts. It only identifies.
+  - Self-signature is cryptographically protected.
+  - Self-continuity checks run after every cognitive cycle.
+  - Updates exceeding 0.95 confidence shift threshold are automatically rejected.
+
+
+████████████████████████████████████████████████████████████████████████████████
+SECTION 5 — ALL COGNITIVE SUBSYSTEMS MAP (Document 04)
+████████████████████████████████████████████████████████████████████████████████
+
+  Phase 0  → Foundation       (Core primitives, OS bindings)
+  Phase 1  → Executive        (Master orchestrator / control loop)
+  Phase 2  → Working Memory   (Active cycle workspace — references only)
+  Phase 3  → Long-Term Memory (Permanent knowledge store)
+  Phase 4  → Attention        (Focus filter / saliency scoring)
+  Phase 5  → Perception       (Sensor input parsing)
+  Phase 6  → World Model      (Environment belief graph)
+  Phase 7  → Prediction       (Future state simulation)
+  Phase 8  → Goal System      (Objective lifecycle manager)
+  Phase 9  → Value System     (Multi-criteria cost-benefit evaluator)
+  Phase 10 → Learning System  (Post-facto optimizer)
+  Phase 11 → Decision Engine  (Action selector — pure selector)
+  Phase 12 → Identity System  [PLANNED — self-signature + user preferences]
+  Phase 13 → Language System  [PLANNED]
+  Phase 14 → Action Engine    [PLANNED]
+
+
+████████████████████████████████████████████████████████████████████████████████
+SECTION 6 — BRAIN RULES (Document 05)
+████████████████████████████████████████████████████████████████████████████████
+
+CORE DEVELOPMENT RULES:
+  1. Interfaces before implementation — always write interfaces FIRST.
+  2. Zero direct hardware access — adapters only.
+  3. No circular dependencies — strict layered architecture.
+  4. Every subsystem has ONE owner and ONE authority boundary.
+  5. All data flows through the Executive — no direct peer-to-peer calls.
+  6. All subsystems are read-only to sibling systems unless explicitly permitted.
+  7. All data structures are IMMUTABLE (frozen dataclasses).
+  8. All subsystems run identically on ALL platforms (Windows/Linux/macOS/RTOS).
+  9. Crash-free operation — always return fallbacks; never crash the process.
+  10. 100/100 verification required before any subsystem can be frozen.
+
+
+████████████████████████████████████████████████████████████████████████████████
+SECTION 7 — BRAIN INTERFACE SPECIFICATION (Document 06)
+████████████████████████████████████████████████████████████████████████████████
+
+All subsystems implement ICognitiveSystem (base interface).
+All contracts live in: interfaces/system_interfaces.py
+
+KEY INTERFACES:
+  IExecutiveSystem       → orchestrate_cycle()
+  IWorkingMemorySystem   → get_state(), update_state()
+  ILongTermMemorySystem  → retrieve(), store()
+  IAttentionSystem       → focus(), update_budget(), get_state(), reset()
+  IPerceptionSystem      → perceive(), understand()
+  IWorldModel            → update(), query(), get_snapshot(), rollback_to_version()
+  IPredictionSystem      → predict(), start_session(), get_session()
+  IGoalSystem            → get_priority_list(), activate_goal(), update_goal()
+  IValueSystem           → evaluate(), evaluate_values()
+  ILearningSystem        → learn(), process_feedback(), replay()
+  IDecisionEngine        → decide(), get_health_status()
+
+
+████████████████████████████████████████████████████████████████████████████████
+SECTION 8 — THE 16-STAGE CANONICAL COGNITIVE CYCLE (Document 07)
+████████████████████████████████████████████████████████████████████████████████
+
+Stage  1: PERCEPTION          → Sensor inputs parsed → PerceivedReality (Scene)
+Stage  2: ATTENTION           → Filter/score → FocusedInformation
+Stage  3: UNDERSTANDING       → Semantic analysis of focused context
+Stage  4: WORKING MEMORY      → Update active workspace with focused info
+Stage  5: LTM RETRIEVAL       → Recall past knowledge [runs in PARALLEL]
+Stage  6: WORLD MODEL SYNC    → Update environment belief graph [PARALLEL]
+Stage  7: PREDICTION          → Simulate future states [PARALLEL with Stage 6]
+           ↕ (Threads join here)
+Stage  8: GOAL EVALUATION     → Evaluate active goals against world state
+Stage  9: VALUE EVALUATION    → Score candidates (Value/Risk/Safety/Ethics)
+Stage 10: LEARNING            → Compare outcomes vs predictions → deltas
+Stage 11: DECISION            → 15-stage pipeline → ApprovedDecision
+Stage 12: ACTION EXECUTION    → Dispatch selected action
+Stage 13: OUTCOME OBSERVATION → Observe actual results
+Stage 14: LTM CONSOLIDATION   → Store learned knowledge permanently
+Stage 15: IDENTITY CHECK      → Verify self-continuity after cycle
+Stage 16: SELF CONTINUITY     → Confirm brain identity is unchanged
+
+PARALLELISM: Stages 5+6+7 run in parallel threads, joining before Stage 8.
+
+
+████████████████████████████████████████████████████████████████████████████████
+SECTION 9 — PERCEPTION SYSTEM (Document 08 + Engineering Spec)
+████████████████████████████████████████████████████████████████████████████████
+
+FREEZE STATUS : FROZEN ✓  Freeze ID: U1-P5-PRCP  Score: 100/100
+CERTIFIED     : 2026-06-28
+
+MISSION: Convert raw multi-modal sensor inputs into structured cognitive Scene
+representations (ObjectNodes + RelationNodes + DetectedTexts).
+
+SUPPORTED SENSORS:
+  Screen Capture   (Vision, 10 FPS default)
+  Camera Feed      (Vision, 30 FPS default)
+  Microphone       (Audio, continuous PCM stream)
+  Clipboard        (Event-driven)
+  System State     (Window focus / active process, event-driven)
+
+INTERNAL PIPELINE:
+  Sensor Adapters → SensorEventBus → Processing Pipelines
+    → Sensor Fusion Engine → Object Builder → Scene Builder → PerceivedReality
+
+VISION PIPELINE:
+  Raw Frame → Preprocessing (resize, contrast normalize) → YOLO Detection
+  → OCR Text Extraction → UI Component Classifier → List[DetectedObject]
+
+AUDIO PIPELINE:
+  PCM Buffer → Bandpass Filter (80Hz-8000Hz) → Acoustic Gate Check
+  → Speech-to-Text Transcriber + Sound Event Classifier
+  → AudioEvent list + Transcription strings
+
+SENSOR FUSION (deterministic alignment):
+  - Sliding window T_sync (e.g. 100ms) aligns multi-sensor readings
+  - Latest frame per sensor within window is selected
+  - Missing sensor → tagged DEGRADED; last frame reused
+  - Ring buffer (size 10 per sensor) for cognitive interrupt recovery
+
+KEY IMMUTABLE DATA MODELS:
+  SensorReading       → Raw payload + metadata + time sync
+  PerceptionFrame     → Multi-sensor fused snapshot
+  Scene               → Objects + Relations + Texts (spatial cognitive map)
+  PerceptionProvenance→ Tracing: detector name, model version, weights hash
+
+PERFORMANCE BUDGETS:
+  YOLO Detection      : ≤ 40ms
+  OCR Extraction      : ≤ 25ms
+  Sensor Fusion       : ≤ 5ms
+  Scene Construction  : ≤ 10ms
+  Total Cycle Budget  : ≤ 80ms
+
+FAULT TOLERANCE:
+  If sensor fails → continue with remaining sensors (no crash)
+  Health heartbeat every 2s → attempts auto-recovery of disconnected sensors
+  Capability hot-reload on USB plug/unplug without any restart
+
+DETERMINISM RULES:
+  All coordinates normalized to [0.0, 1.0]
+  All collections sorted by deterministic keys (UUID, x_min, y_min)
+  Monotonic clock used (time.monotonic()) — no wall-clock drift
+
+DEVELOPMENT ROADMAP (4 milestones):
+  M1: Sensor Adapter Layer + Time Sync (1 week)
+  M2: YOLO + OCR Processing Pipelines (2 weeks)
+  M3: Object + Scene Builders (1 week)
+  M4: Sensor Fusion + Executive Integration (1 week)
+
+
+████████████████████████████████████████████████████████████████████████████████
+SECTION 10 — ATTENTION SYSTEM (Doc 04 + attention_engineering_spec.md)
+████████████████████████████████████████████████████████████████████████████████
+
+FREEZE STATUS : FROZEN ✓  Freeze ID: U1-P4-ATTN  Score: 100/100
+CERTIFIED     : 2026-06-28
+
+MISSION: Cognitive filter between Perception (Stage 1) and Working Memory (Stage
+4). Decides WHICH perceived information deserves further cognitive processing.
+
+SOLE AUTHORITY: Information Selection and Saliency Scoring. No other subsystem
+can bypass or override the attention filter during Stage 2.
+
+12 INTERNAL ENGINES:
+  1.  Saliency Engine         → Intrinsic signal strength scoring
+  2.  Priority Engine         → Urgency scoring from context triggers
+  3.  Novelty Detector        → Cross-reference against LTM temporal indexes
+  4.  Context Filter          → Remove task-irrelevant background noise
+  5.  Goal Bias Engine        → Amplify goal-aligned representations
+  6.  Identity Bias Engine    → Boost self-preservation signals
+  7.  Interrupt Manager       → Handle emergency context switches
+  8.  Attention Budget Manager→ Enforce capacity limits (max 10 nodes default)
+  9.  Decay Engine            → Reduce focus of inactive persistent targets
+  10. Focus Selector          → Winner-Take-All / custom swappable strategy
+  11. Scheduler               → Coordinate parallel scoring threads
+  12. Metrics Collector       → Track latency, switches, budget usage
+
+COMPOSITE SCORING FORMULA:
+  A_comp(N) = w_sal·S(N) + w_nov·N(N) + w_urg·U(N) + w_goal·G(N)
+              + w_id·I(N) + w_wm·W(N) + w_conf·C(N)
+  All weights configurable via AttentionPolicy. Must sum to 1.0.
+
+  S(N) = node.importance_score
+  N(N) = e^(-λ_nov · Δt_last_seen)        [novelty decay]
+  U(N) = max(0, 1.0 - time_to_deadline)   [urgency]
+  G(N) = max path weight to active goals   [goal proximity]
+  I(N) = 1.0 if origin=="self" else 0.0   [identity bias]
+  W(N) = 1.0 if node_id in workspace else 0.0  [working memory overlap]
+  C(N) = node.truth.confidence             [confidence]
+
+INTERRUPT SYSTEM:
+  - If any candidate composite score ≥ 0.90 → Emergency context switch
+  - Saves current focus to LIFO stack (recovery_checkpoint)
+  - Allocates 100% budget to interrupt node immediately
+  - Restores prior focus after interrupt condition resolves
+
+DECAY SYSTEM:
+  A_comp^(t+1)(N) = A_comp^t(N) · e^(-λ_decay)   [λ_decay default = 0.10]
+
+CONTEXT SWITCH PENALTY:
+  A'_comp(N_new) = A_comp(N_new) - C_switch   [C_switch default = 0.15]
+  Prevents attention jitter (rapid oscillation)
+
+ATTENTION BUDGET:
+  Max focus capacity = 10 nodes (default, configurable)
+  Starvation prevention: SF(N) = 1.0 + (cycles_skipped × 0.02)
+
+PERFORMANCE BUDGET: ≤ 10ms per focus() call
+
+DETERMINISM: Random() is BANNED. Tie-breaking cascade:
+  importance_score → confidence → timestamp → node_id (lexicographic)
+
+THREAD SAFETY:
+  Parallel scoring of Saliency, Novelty, Urgency via ThreadPoolExecutor
+  State protected by threading.RLock()
+  Shutdown safely flushes all workers with 2.0s timeout
+
+
+████████████████████████████████████████████████████████████████████████████████
+SECTION 11 — WORKING MEMORY (Doc 02 + working_memory_design.md)
+████████████████████████████████████████████████████████████████████████████████
+
+FREEZE STATUS : FROZEN ✓  Freeze ID: U1-P2-WMEM  Score: 100/100
+CERTIFIED     : 2026-06-28
+
+MISSION: Short-lived active workspace for the current cognitive cycle only.
+Stores references (not copies) to nodes owned by other systems.
+
+ZERO-OWNERSHIP MODEL:
+  Working Memory owns ZERO objects.
+  It holds only ReferenceHandle objects pointing to external nodes.
+  Actual objects remain owned by: World Model, Perception, LTM.
+
+3 INTERNAL COMPONENTS:
+  WorkingMemorySystem   → Facade / coordination entry point
+  ReferenceRegistry     → Maps handle IDs to ReferenceMetadata
+  CapacityPolicyManager → Enforces limits per node type
+  DecayProcessor        → Reduces activation/attention each cycle
+
+REFERENCE LIFECYCLE:
+  Unregistered → Active (activation=1.0) → Decaying → [Pruned | Evicted]
+  Touch event → reset to Active (activation=1.0)
+
+DEFAULT CAPACITY POLICY:
+  max_total_references     = 2000
+  max ObservationNode      = 1000
+  max GoalNode             = 50
+  max BeliefNode           = 200
+  max PlanNode             = 20
+  max RuleNode             = 100
+  decay_rate               = 0.10 per cycle
+  attention_decay_rate     = 0.15 per cycle
+  activation_threshold     = 0.15 (pruned below this)
+
+REFERENCE LIFESPAN:
+  cycles = (1.0 - activation_threshold) / decay_rate
+  Default: (1.0 - 0.15) / 0.10 = 8.5 cycles of inactivity before pruning
+
+EVICTION ORDER: ascending attention_weight → activation_level → last_accessed_cycle
+LOCKED references (is_locked=True, e.g. active goals) are exempt from eviction.
+
+CANONICAL UPDATE ORDER (inside update_state()):
+  1. Validate structure + state
+  2. Apply cycle-based decay to existing references
+  3. Register new / boost existing references
+  4. Enforce capacity limits (evict if needed)
+  5. Prepare snapshot
+  6. Atomic commit (rollback on failure)
+
+THREAD SAFETY: All methods use threading.RLock()
+PUBLIC API: get_state() returns deep-copy snapshot (no external mutation possible)
+
+RULE COMPLIANCE:
+  Rule 018: Completely separate from LTM (zero imports from LTM package)
+  Rule 019: Makes NO decisions (exposes state context only)
+  Rule 029: Single responsibility — hold active cycle references
+
+
+████████████████████████████████████████████████████████████████████████████████
+SECTION 12 — LONG-TERM MEMORY (Doc 03 + ltm_engineering_spec.md)
+████████████████████████████████████████████████████████████████████████████████
+
+FREEZE STATUS : FROZEN ✓  Freeze ID: U1-P3-LMEM  Score: 100/100
+CERTIFIED     : 2026-06-28
+
+MISSION: Permanent, infinite-horizon knowledge repository for all experiences,
+concepts, skills, relationships, and identity parameters.
+
+8 MEMORY CATEGORIES:
+  1. Episodic Memory       → Sequential events (append-only, immutable history)
+  2. Semantic Memory       → Abstract facts, concepts, beliefs (directed graph)
+  3. Procedural Memory     → Step-by-step action scripts (state machines/graphs)
+  4. Emotional Memory      → Valence/risk weights attached to other nodes
+  5. Identity Memory       → Permanent self-schema (highly protected partition)
+  6. Relationship Memory   → Social network graph of agents and entities
+  7. Skill Memory          → Reusable cognitive/motor macro skill packages
+  8. Goal History          → Log of past/active/abandoned objectives (append-only)
+
+7-STEP STORAGE PIPELINE:
+  1. Validation     → UUID valid, non-empty origin, importance in [0.0, 1.0]
+  2. Classification → Route by node type to correct index
+  3. Deduplication  → Merge matching semantic/skill nodes
+  4. Versioning     → Increment version or SUPERSEDES if contradictory
+  5. Persistence    → Commit via IPersistenceEngine (pluggable backend)
+  6. Index Update   → Update Vector, Graph, Temporal, Keyword, Identity, Goal indexes
+  7. Complete Write
+
+4-STEP RETRIEVAL PIPELINE:
+  1. Query Understanding → vectors + keyword tokens
+  2. Index Search        → parallel across all 6 index engines
+  3. Ranking             → RetrievalRankingPolicy weighted formula
+  4. Confidence Filter   → remove nodes with rank < 0.15
+
+MULTIDIMENSIONAL RETRIEVAL RANKING FORMULA:
+  Rank = w_sim·S_sim + w_rec·S_rec + w_imp·S_imp + w_emo·S_emo
+         + w_id·S_id + w_goal·S_goal + w_ctx·S_ctx + w_rel·S_rel + w_conf·S_conf
+  (Default weights: sim=0.25, rec=0.15, imp=0.10, emo=0.10, id=0.10,
+   goal=0.10, ctx=0.10, rel=0.05, conf=0.05 — must sum to 1.0)
+
+8 RETRIEVAL MODALITIES:
+  Exact, Semantic (vector cosine), Temporal, Graph (n-hop), Relationship,
+  Identity, Goal, Hybrid (BM25 + vector + graph expansion)
+
+6 INDEX ENGINES:
+  Vector Index → semantic embeddings, cosine similarity
+  Graph Index  → directional RelationNode edges
+  Temporal Index → episodic chronological intervals
+  Keyword Index → BM25 lexical scanner
+  Identity Index → self-continuity signatures
+  Goal Index    → goal status timelines and priority histories
+
+PLUGGABLE PERSISTENCE BACKENDS (IPersistenceEngine):
+  SQLitePersistence    (default, embedded)
+  PostgresPersistence  (production)
+  GraphPersistenceEngine [future: Neo4j]
+  VectorPersistenceEngine [future: Qdrant / Milvus]
+
+MEMORY VERSIONING POLICY:
+  Episodic nodes      → append-only, never merged
+  Semantic/Skill nodes→ non-contradictory: merge + increment version
+                        contradictory: old→CONTRADICTED archived; new node
+                        created with SUPERSEDES relation
+
+FORGETTING SYSTEM:
+  Deletion    → Corrupted/invalid nodes (physical removal from all tables)
+  Archival    → Importance < 0.3, old episodes → cold-storage compression
+  Suppression → Activation < 0.15 → hidden from search, kept in storage
+
+FULL 14-STEP MEMORY LIFECYCLE:
+  Observe → Working Memory → Consolidation Queue → Validation →
+  Classification → Deduplication → Persistence → Indexing →
+  Retrieval → Reactivation → Learning → Update → Archival → Forget
+
+TRANSACTION RULES: Full ACID compliance
+  - Atomicity: all writes in a store() call succeed or all rollback
+  - Write-Ahead Logging (WAL) for crash recovery
+  - Index Sync Guarantee: indexes never commit before DB writes complete
+  - Rollback on failure restores DB to pre-call state
+
+FREEZE CRITERIA (all required):
+  100% test pass rate, Zero memory leaks over 10,000 cycles,
+  ACID rollback verification, backend plug-in verification (SQLite + mock)
+
+
+████████████████████████████████████████████████████████████████████████████████
+SECTION 13 — WORLD MODEL (Document 09)
+████████████████████████████████████████████████████████████████████████████████
+
+FREEZE STATUS : FROZEN + RUNTIME ✓  Freeze ID: U1-P6-WMDL  Score: 100/100
+CERTIFIED     : 2026-06-29
+
+MISSION: The Brain's real-time belief about the state of the environment.
+A topological knowledge graph of Entities and Relationships.
+
+3 REALITY LAYERS:
+  PHYSICAL_WORLD  → Objects, Humans, Animals, Rooms, Devices
+  DIGITAL_WORLD   → Files, Windows, Browser Tabs, Emails, Processes
+  INTERNAL_WORLD  → Goals, Tasks, Conversations, Active Sessions
+
+ENTITY TYPES:
+  OBJECT, HUMAN, ANIMAL, PLACE, DEVICE, APPLICATION, FILE,
+  WINDOW, PROCESS, CONCEPT, IDEA, GOAL, RULE
+
+ENTITY LIFECYCLE:
+  INIT → ACTIVE → UNOBSERVED → DECAYED → ARCHIVED (or DELETED)
+  Entity decays when confidence < 0.15 → evicted to LTM
+
+BELIEF SYSTEM:
+  Confidence = 1.0 - Π(1.0 - Wi) for all evidence weights
+  Conflicting multi-sensor updates → CONFLICT_RAISED event
+  No consensus → flagged as contradictory, isolated until resolved
+
+WORLD VERSIONING:
+  Every write transaction increments global version_id atomically
+  Ring buffer holds last 1,000 versions in RAM
+  rollback_to_version(n) restores any prior state
+
+PERFORMANCE LIMITS:
+  Active Node Limit   : 2,000 nodes (soft), 5,000 nodes (hard)
+  Memory Limit        : 20MB (soft), 50MB (hard)
+  Ingestion Latency   : 5ms (soft), 10ms (hard)
+  Entity Lookup       : O(1)
+  Relationship Lookup : O(1) - O(log N)
+  Spatial Search      : O(log N)
+  Transaction Commit  : O(log N)
+  Transaction Timeout : 20ms max before abort
+
+CONTEXT SYSTEM (5 aggregated layers):
+  User Context, Conversation Context, Device Context,
+  Application Context, Task Context
+
+MULTI-DEVICE ARCHITECTURE ("Brain ≠ Body"):
+  Brain is a SINGLE unified cognitive engine
+  Each device registers in DeviceRegistry with BodyCapabilities
+  DeviceRegistration includes: device_id, device_type, capabilities,
+    battery_level, network_status, screen_size, active_sensors, session_id
+  BodyCapabilities: has_camera, has_mic, has_gps, has_touch, has_keyboard,
+    has_mouse, has_gpu, has_actuators
+
+  OFFLINE SYNC: Offline queue → Reconnection → Conflict Resolution → Merge
+  Vector Clocks stamp all updates for causal ordering
+  Primary active device wins all conflicts
+
+EVENT SYSTEM (event-driven, no polling):
+  ENTITY_CREATED, ENTITY_DECAYED, ENTITY_MUTATED,
+  RELATIONSHIP_CHANGED, CONFLICT_RAISED, DEVICE_SYNC_RECEIVED
+
+TRANSACTION MANAGER (all writes must go through it):
+  begin_transaction() → commit_transaction() / rollback_transaction()
+  RLock protects graph; atomic commits only; 20ms timeout
+
+
+████████████████████████████████████████████████████████████████████████████████
+SECTION 14 — PREDICTION ENGINE (Document 10)
+████████████████████████████████████████████████████████████████████████████████
+
+FREEZE STATUS : FROZEN + RUNTIME ✓  Freeze ID: U1-P7-PRED  Score: 100/100
+CERTIFIED     : 2026-06-29
+
+MISSION: Simulate future world states from current World Model snapshots.
+Returns ranked future hypothesis candidates (PredictionCandidate).
+
+AUTHORITY: STRICTLY READ-ONLY. May NEVER write to World Model, LTM, Working
+Memory, or any other subsystem.
+
+6 PLUGGABLE PREDICTORS (in predictors/ subpackage):
+  motion.py        → Linear kinematics: P = P0 + V·t + ½A·t²
+  relationship.py  → Graph topology edge transition predictions
+  state.py         → Entity attribute state-machine transitions
+  environment.py   → Global ambient/environmental parameter predictions
+  human.py         → Human cognitive/social context behavior predictions
+  device.py        → Hardware/body capacity and capability change predictions
+
+CONFIDENCE MATHEMATICS:
+  Temporal decay : C(Δt) = C0 · e^(-λ_c · Δt)
+  Fusion formula : C_fused = 1.0 - Π(1.0 - Ci)  for all predictors
+
+VALIDATION METRICS (tracked continuously):
+  FPR   = Predicted events not realized / Total predictions generated
+  FNR   = Actual events not predicted / Total actual events realized
+  ECE   = Σ_b (|I_b|/N) |accuracy(I_b) - confidence(I_b)|
+  Drift = (1/V) Σ_i |ΔP_i(t) - ΔA_i(t)|
+  Error = ||P_predicted - P_actual||_2  [Euclidean]
+
+PERFORMANCE BUDGETS:
+  Nominal Latency   : < 10ms
+  Hard Timeout      : 15ms
+  CPU Time Cap      : 8ms
+  Memory Footprint  : ≤ 10MB
+  Max Hypotheses    : 5 candidates
+  Max Branch Depth  : 5 levels
+  LRU Cache         : 500 entries
+  History Buffer    : 100 entries
+
+FALLBACK RECOVERY:
+  If latency reaches 80% of limit → drop semantic predictors → shallow kinematics only
+
+ASYNCHRONOUS QUEUE PIPELINE:
+  Executive → enqueue_request() → [Queue] → Worker Threads → Pipeline → Callback
+
+SESSION LIFECYCLE:
+  CREATED → QUEUED → RUNNING → [COMPLETED | FAILED | CANCELLED | EXPIRED]
+
+DETERMINISM GUARANTEE:
+  Identical inputs + identical PredictionSeed = identical outputs (to 4 decimal places)
+
+VERIFICATION SUITE (13 tests):
+  graph, cache, history, budget, budget_recovery, authority, read_only,
+  thread, determinism, accuracy, pipeline, end_to_end, freeze_validation
+
+KEY ARCHITECTURE FILES:
+  system.py, pipeline.py, queue_manager.py, timeline_builder.py,
+  hooks_registry.py, confidence_engine.py, validation_engine.py,
+  cache.py, history.py, budget_manager.py, statistics.py, exceptions.py,
+  interfaces.py, models.py, predictors/[base, registry, motion, relationship,
+  state, environment, human, device].py
+
+
+████████████████████████████████████████████████████████████████████████████████
+SECTION 15 — GOAL SYSTEM (Document 11)
+████████████████████████████████████████████████████████████████████████████████
+
+FREEZE STATUS : FROZEN ✓  Freeze ID: U1-P8-GOAL  Score: 100/100
+CERTIFIED     : 2026-06-30
+
+MISSION: Manage the complete lifecycle of agent objectives (goals). Provides
+the Executive with a prioritized, organized list of goals to act on.
+
+AUTHORITY SEPARATION RULE:
+  "Goal Planner proposes → Executive approves → Decision Engine selects"
+
+11 GOAL STATES:
+  CREATED → VALIDATED → PENDING → ACTIVE ↔ SUSPENDED
+  Terminal: COMPLETED | FAILED | CANCELLED | EXPIRED | ABORTED → ARCHIVED
+
+GOAL DATA STRUCTURES:
+  Goal         → Core objective (id, name, status, priority, constraints, progress)
+  GoalNode     → Wraps Goal in tree hierarchy (parent_id, child_ids, depth)
+  GoalTree     → Single-rooted Directed Acyclic Graph of GoalNodes
+  GoalSet      → Goal Forest (multiple trees; multi-agent/multi-session)
+  GoalCandidate→ Newly proposed goal awaiting validation
+
+MULTI-DIMENSIONAL PRIORITY:
+  base_importance, urgency, resource_cost, wm_bias,
+  value_score (Phase 9 hook), ethics_score (Phase 9 hook),
+  risk_score (Phase 9 hook), fused_score (final scalar)
+
+7 INTERNAL COMPONENTS:
+  GoalManager           → CRUD + lifecycle state machine
+  GoalPlanner           → Decomposes objectives into subtrees
+  GoalPrioritizer       → Calculates multi-dimensional priority scores
+  GoalArbiter           → Resolves resource conflicts between goals
+  GoalProgressTracker   → Evaluates completion vs World Model snapshots
+  GoalCompletionManager → Handles terminal state transitions + cleanup
+  GoalHistory           → Bounded ring buffer of past goal records
+
+RESOURCE BUDGETS:
+  RAM Overhead     : < 5MB
+  Standard Cycles  : < 5ms (prioritization, arbitration, tracking)
+  Planning Cycles  : < 15ms (decomposition, constraint verification)
+  Recursion Guard  : max depth 8 levels
+  Max Active Goals : 10 (configurable)
+  Max Total Goals  : 500 (configurable)
+  History Buffer   : 1,000 records
+
+GRACEFUL DEGRADATION (when budget manager triggers):
+  1. Reduce evaluation rate: 10 Hz → 1 Hz minimum
+  2. Prune tree traversals: skip subgoals at depth > 3
+  3. Limit evaluations: top 5 candidates only
+  4. Disable predictive checks: use current World Model state only
+
+CONFLICT RESOLUTION STRATEGIES:
+  SUSPEND_LOW_PRIORITY, ABORT_LOW_PRIORITY, QUEUE_SEQUENTIAL, INHIBIT_MUTUAL
+
+FUTURE COMPATIBILITY:
+  Phase 9 Value  → GoalPriority.value_score/ethics_score/risk_score hooks
+  Phase 10 Learning → GoalHistory feeds into learning feedback
+  Phase 12 Identity → IdentityVector constraint on generated goals
+  Phase 13 Language → NL commands compiled into GoalCandidate trees
+
+
+████████████████████████████████████████████████████████████████████████████████
+SECTION 16 — VALUE SYSTEM (Document 12)
+████████████████████████████████████████████████████████████████████████████████
+
+FREEZE STATUS : FROZEN ✓  Freeze ID: U1-P9-VALS  Score: 100/100
+CERTIFIED     : 2026-06-30
+
+MISSION: Multi-criteria evaluation engine. Scores each goal candidate across 7
+dimensions: Value, Risk, Safety, Ethics, Preference, Cost, Benefit.
+Outputs a PrioritizedIntent for the Executive/Decision Engine.
+
+AUTHORITY: STRICTLY READ-ONLY evaluator. Cannot modify World Model, LTM,
+Working Memory, or execute decisions.
+
+7 EVALUATION SCORE TYPES:
+  ValueScore     → opportunity, long-term/short-term benefit
+  RiskScore      → base_risk, uncertainty_penalty, confidence_weighting
+  SafetyScore    → base_safety, violation_severity
+  EthicsScore    → ethical_score, constraint_compliance
+  PreferenceScore→ user_preference_alignment, identity_alignment
+  CostScore      → resource_cost, time_cost, cognitive_cost, energy_cost
+  BenefitScore   → total_benefit, net_value
+
+COMPOUND OUTPUTS:
+  TradeoffAnalysis  → benefit_cost_ratio, risk_reward_index, tradeoff_verdict
+  ValueEvaluation   → All scores + fused_score + reason_codes + warnings + violations
+  ValueResult       → Map of goal_id → ValueEvaluation + stats + timestamp
+
+EXECUTION PRIORITY ORDER:
+  Correctness → Stability → Recovery → Performance → Optimization
+
+RESOURCE LIMITS:
+  Latency Cap    : ≤ 10ms per cycle
+  Target RAM     : < 50MB
+  Hard RAM Limit : 100MB
+  Degradation    : NORMAL → WARNING → SIMPLIFIED → DEGRADED → RECOVERY
+
+STANDARD INTERFACES:
+  IValueSystem       → evaluate(), evaluate_values()
+  IHistoryBackend    → append(), fetch()
+  IHookRegistry      → register() [Copy-on-Write]
+  IBudgetManager     → check_limits()
+  IStatisticsTracker → record_metrics()
+  IPreferenceEngine  → resolve_preference()
+
+FUTURE EXTENSIBILITY (same pipeline, plug in different domain validators):
+  Universe #2 & #3, Medical Brain, Financial Brain, Robotics,
+  Embedded Systems, Cloud Brain
+
+
+████████████████████████████████████████████████████████████████████████████████
+SECTION 17 — LEARNING SYSTEM (Document 13)
+████████████████████████████████████████████████████████████████████████████████
+
+FREEZE STATUS : FROZEN ✓  Freeze ID: U1-P10-LRNS  Score: 100/100
+CERTIFIED     : 2026-06-30
+
+MISSION: Post-facto cognitive optimization engine. Analyzes historical execution
+snapshots, detects errors, and generates improvement proposals for the Executive
+to optionally apply to sibling subsystems.
+
+4 CORE AXIOMS:
+  1. Learning is PASSIVE and POST-FACTO (never during active decision paths)
+  2. Learning is NON-MUTATIVE (never writes to sibling systems directly)
+  3. No Executive Authority (proposes only; Executive decides what to apply)
+  4. Platform/Body Independence (identical on all platforms)
+
+5-STAGE LEARNING PIPELINE:
+  Stage 1: Collect Snapshots  → Ingest + validate LearningInput from Executive
+  Stage 2: Analyze Errors     → Prediction, decision, execution, reasoning errors
+  Stage 3: Extract Patterns   → Recurring trends across historical cycles
+  Stage 4: Generate Delta     → Propose weight/parameter adjustments
+  Stage 5: Output LearningResult → Immutable compiled final output
+
+LEARNING TAXONOMY:
+  Core Paradigms:      Supervised, Unsupervised, Reinforcement, Self-Supervised
+  Experience-Driven:   Experience Learning, Error-Driven, Preference Learning
+  Temporal/Structural: Continual Learning, Meta Learning, Transfer Learning
+
+KEY DATA CONTRACTS:
+  LearningInput    → All subsystem snapshots bundled for one cycle
+  LearningDelta    → Proposed parametric weight adjustments (per subsystem)
+  LearningProposal → High-level episodic/schema update proposals
+  LearningResult   → cycle_id + deltas + proposals + stats + warnings
+
+LIFECYCLE STATES:
+  UNINITIALIZED → INITIALIZING → READY → RUNNING →
+  [WARNING | SIMPLIFIED | DEGRADED | RECOVERY] → SHUTDOWN
+
+RESOURCE LIMITS:
+  CPU Budget     : ≤ 15% of one logical core
+  Latency Target : ≤ 20ms (hard cap: 50ms)
+  Target RAM     : ≤ 50MB
+  Hard RAM Limit : 100MB
+  Queue Buffer   : 256 records max
+  History Buffer : 1,024 records max
+
+DEGRADATION LOOP:
+  NORMAL (≤20ms, ≤50MB) → all analyzers active
+  WARNING (>35ms or >50MB) → limit history retrieval, start trimming
+  SIMPLIFIED (>45ms or >70MB) → disable pattern extraction
+  DEGRADED (>49ms or >85MB) → return empty deltas + warning codes
+  RECOVERY (>100MB) → clear all caches, restart component registry
+
+7 EXTENSION POINTS:
+  Learning Strategies, Pattern Extractors, Reward Engines,
+  History Backends, Executors, Hooks, Validators
+
+HISTORY BACKENDS:
+  LocalMemoryBackend (default ring buffer)
+  SQLiteBackend (persistent SQL with auto-pruning)
+  EventBusBackend (stream publisher)
+  CloudBackend [reserved — cloud sync]
+
+EXECUTION STRATEGIES:
+  Sequential Executor (default — single thread)
+  Parallel Executor [reserved — thread pool]
+  Distributed Executor [reserved — network workers]
+  GPU Executor [reserved — hardware tensor accelerators]
+
+AUTHORITY MATRIX — WHAT LEARNING MAY DO:
+  ✓ Compare expected vs actual outcomes
+  ✓ Detect prediction/decision/execution errors
+  ✓ Generate LearningProposals and LearningDeltas
+  ✓ Compile learning statistics
+  ✗ NEVER write to World Model, Goal Tree, Value weights
+  ✗ NEVER execute actions or invoke actuators
+  ✗ NEVER commit to LTM directly
+  ✗ NEVER call cloud LLMs or external APIs
+
+
+████████████████████████████████████████████████████████████████████████████████
+SECTION 18 — DECISION ENGINE (Document 14)
+████████████████████████████████████████████████████████████████████████████████
+
+FREEZE STATUS : FROZEN ✓  Freeze ID: U1-P11-DENG  Score: 100/100
+CERTIFIED     : 2026-07-01
+
+MISSION: Pure selector. Resolves cognitive alternatives and selects one optimal,
+safe action candidate for execution. Does NOT execute, learn, or own memory.
+
+5 CORE AXIOMS:
+  1. Decision is NOT Execution (selects; never invokes hardware/APIs)
+  2. Decision is NOT Learning (never updates own parameters)
+  3. Decision is NOT Memory (owns no persistent databases)
+  4. Decision is NOT Prediction/World Modeling (never creates simulations)
+  5. Axiom of Pure Selection (sole reason for existence: choose the optimal path)
+
+15-STAGE DECISION PIPELINE:
+  1.  Candidate Collection      → gather all active intent candidates
+  2.  Candidate Validation      → validate data structures and schemas
+  3.  Constraint Validation     → audit against hard system constraints
+  4.  Risk Analysis             → compute risk and threat exposure indices
+  5.  Opportunity Analysis      → estimate benefit potential
+  6.  Tradeoff Analysis         → review utility vs risk/cost
+  7.  Policy Evaluation         → verify behavioral policy compliance
+  8.  Confidence Calculation    → combine uncertainty scores
+  9.  Tie Breaking              → deterministic tie-breaking logic
+  10. Safety Verification       → final zero-trust safety checks
+  11. Decision Ranking          → order remaining candidates
+  12. Decision Selection        → choose top candidate
+  13. Explanation Generation    → reason codes + traces
+  14. Metadata Generation       → timestamp + spec version + metrics
+  15. Decision Output           → emit frozen DecisionResult
+
+DECISION TAXONOMY (13 types):
+  Reactive, Strategic, Planning, Emergency, Recovery, Exploration,
+  Optimization, Safety, Maintenance, Human Override, Policy Driven,
+  Autonomous, Reserved
+
+CONFIDENCE MODEL:
+  C_fused = (Π Ci^wi)^(1/Σwi)   [weighted geometric average]
+  Autonomous Threshold     : C ≥ 0.85 (unrestricted autonomous selection)
+  Human Override Threshold : C < 0.80 (query safety controllers)
+  Safety Hold Threshold    : C < 0.50 (block ALL action pathways)
+
+EXPLAINABILITY (every decision must produce):
+  Reason Codes, Evidence Collection, Constraint Violations,
+  Risk Reasons, Tradeoff Summary, Decision Trace & Audit Trail
+
+QUEUE MANAGEMENT:
+  Priority Queue, FIFO (default), LIFO (real-time interrupts), Emergency Queue
+  Controls: Cancellation, Timeout, Preemption, Queue Aging (anti-starvation)
+  Max Queue Depth: 128 candidates
+
+RESOURCE LIMITS:
+  Latency Target  : ≤ 10ms (hard cap: 15ms)
+  Memory Target   : ≤ 50MB (hard limit: 100MB)
+  History Buffer  : 1,024 records
+  Degradation     : NORMAL → WARNING → SIMPLIFIED → DEGRADED → RECOVERY
+
+REPLAY & DETERMINISM:
+  Every cycle is fully replayable. Identical inputs → identical outputs.
+  Replays run in read-only sandbox mode (no DB writes, no motor commands).
+
+HISTORY PURPOSES:
+  Replay, Auditing, Traceability, Rollback, Diagnostics, Learning Feedback
+
+8 EXTENSION POINTS:
+  Candidate Generators, Decision Policies, Constraint Validators,
+  Risk Engines, Confidence Engines, Tie Breakers, Hooks, History Backends
+
+PACKAGE STRUCTURE (systems/decision/):
+  abstractions/, analysis/, budget/, config/, history/, hooks/,
+  pipeline/, policies/, ranking/, replay/, serialization/, statistics/,
+  validation/, execution/, health/, metadata/,
+  system.py, interfaces.py, models.py, registry.py, factory.py
+
+VERIFICATION SUITE (17 tests):
+  authority, read_only, thread_safety, determinism, budget, risk, policy,
+  confidence, replay, history, stability (72h soak), architecture,
+  import_whitelist, end_to_end, freeze_validation, compatibility, red_team
+
+FUTURE EVOLUTION:
+  Distributed Decision, Collective Decision, Multi-Brain Coordination,
+  Federated Decision, Human Override Layer, Quantum Ready extensions
+
+
+████████████████████████████████████████████████████████████████████████████████
+SECTION 19 — FREEZE REGISTRY (Full Status as of 2026-07-01)
+████████████████████████████████████████████████████████████████████████████████
+
+Phase | Subsystem          | Freeze ID     | Score  | Certified   | Notes
+------+--------------------+---------------+--------+-------------+----------------------
+P0    | foundation         | U1-P0-FNDN    | 100/100| 2026-06-28  | Core primitives + OS
+P1    | executive          | U1-P1-EXEC    | 100/100| 2026-06-28  | Primary orchestrator
+P2    | working_memory     | U1-P2-WMEM    | 100/100| 2026-06-28  | Active cycle workspace
+P3    | long_term_memory   | U1-P3-LMEM    | 100/100| 2026-06-28  | Permanent knowledge DB
+P4    | attention          | U1-P4-ATTN    | 100/100| 2026-06-28  | Focus scoring/filter
+P5    | perception         | U1-P5-PRCP    | 100/100| 2026-06-28  | Sensor input parsers
+P6    | world_model        | U1-P6-WMDL    | 100/100| 2026-06-29  | Env belief graph
+P7    | prediction         | U1-P7-PRED    | 100/100| 2026-06-29  | Future simulation
+P8    | goal               | U1-P8-GOAL    | 100/100| 2026-06-30  | Objective lifecycle
+P9    | value              | U1-P9-VALS    | 100/100| 2026-06-30  | Multi-criteria scoring
+P10   | learning           | U1-P10-LRNS   | 100/100| 2026-06-30  | Error-driven optimizer
+P11   | decision           | U1-P11-DENG   | 100/100| 2026-07-01  | Pure action selector
+
+NEXT PHASE:
+  P12 → identity (Identity System — self-signature + user preferences) [IN PLANNING]
+
+
+████████████████████████████████████████████████████████████████████████████████
+SECTION 20 — COMPLETE DATA FLOW (HOW IT ALL CONNECTS)
+████████████████████████████████████████████████████████████████████████████████
+
+[External World: Screen, Camera, Microphone, Clipboard, System Events]
+          |
+          v
+   [PERCEPTION SYSTEM]
+   - Sensor Adapters capture raw data
+   - Vision Pipeline: YOLO + OCR → DetectedObjects
+   - Audio Pipeline: STT + Sound Classification → AudioEvents
+   - Sensor Fusion: aligns multi-modal readings in sliding time window
+   - Object Builder: DetectedObject → ObjectNode (with provenance)
+   - Scene Builder: ObjectNodes + Relations + Texts → Scene
+          |
+          v PerceivedReality (immutable Scene)
+   [ATTENTION SYSTEM]
+   - Filters low-confidence noise
+   - Scores Saliency, Novelty, Urgency (parallel threads)
+   - Applies Goal, Identity, Working Memory biases
+   - Checks for interrupt conditions (score ≥ 0.90)
+   - Winner-Take-All competition (max 10 nodes)
+          |
+          v FocusedInformation
+   [WORKING MEMORY] ←────────────────────────────────────────────────┐
+   - Maps focused nodes to ReferenceHandles                           |
+   - Applies cycle decay to existing references                       |
+   - Enforces capacity limits (2000 max, type-specific limits)        |
+   - Provides CognitiveState snapshot to Executive                    |
+          |                                                            |
+          +────[PARALLEL THREADS]────────────────────────────┐        |
+          |                                                   |        |
+    [LTM RETRIEVAL]                               [WORLD MODEL SYNC + PREDICTION]
+    - Query LTM with context matrix               - Sync perceived Scene to World Graph
+    - Multi-index parallel search                 - Resolve entities, update beliefs
+    - Ranking via RetrievalRankingPolicy           - Prediction Engine simulates futures
+    - Returns MemoryResult                        - Returns WorldSnapshot + PredictionResult
+          |                                                   |
+          +───────────────────────[JOIN]──────────────────────┘
+          |
+          v
+   [GOAL SYSTEM]
+   - GoalProgressTracker reads World Model snapshots (read-only)
+   - GoalPrioritizer calculates multi-dimensional priority scores
+   - GoalArbiter resolves resource conflicts
+   - Returns GoalSet (prioritized list) to Executive
+          |
+          v GoalSet
+   [VALUE SYSTEM]
+   - Evaluates each goal candidate across 7 dimensions
+   - Value, Risk, Safety, Ethics, Preference, Cost, Benefit
+   - Computes TradeoffAnalysis and fused_score per candidate
+   - Returns ValueResult to Executive
+          |
+          v ValueResult
+   [LEARNING SYSTEM]
+   - Receives snapshots of all subsystem states for this cycle
+   - Analyzes prediction errors, decision errors, reasoning failures
+   - Extracts recurring patterns from historical buffer
+   - Generates LearningDeltas (weight proposals) + LearningProposals
+   - Returns LearningResult to Executive (no direct writes to anything)
+          |
+          v LearningResult
+   [DECISION ENGINE]
+   - 15-stage pipeline over all approved candidates
+   - Constraint validation, risk scoring, opportunity analysis
+   - Tradeoff analysis, policy compliance, confidence calculation
+   - Tie-breaking, safety verification, ranking, selection
+   - Generates ApprovedDecision + RejectedDecisions + Explanations
+   - Returns DecisionResult to Executive
+          |
+          v ApprovedDecision
+   [EXECUTIVE / ACTION ENGINE]
+   - Dispatches the approved action
+   - Observes outcome
+   - Triggers LTM consolidation (stores learned nodes)
+   - Runs Identity Check (self-continuity verification)
+          |
+          v [Back to top — next cognitive cycle begins]
+
+
+████████████████████████████████████████████████████████████████████████████████
+SECTION 21 — DEVELOPMENT PHILOSOPHY (WHAT MAKES THIS "FULL-PROOF")
+████████████████████████████████████████████████████████████████████████████████
+
+CORRECTNESS > STABILITY > RECOVERY > PERFORMANCE > OPTIMIZATION
+(This priority order governs ALL design and resource decisions)
+
+THE INTERFACE-FIRST PROCESS (for every new phase):
+  Step 1: Write abstract interfaces (pure ABC Python)
+  Step 2: Write immutable frozen dataclasses (data models)
+  Step 3: Write concrete implementation
+  Step 4: Write the verification suite (targeting 100/100)
+  Step 5: Run the CVS (Cognitive Verification Standard) Master Runner
+  Step 6: Register in Freeze Registry with Freeze ID
+  Step 7: Proceed to next phase only after 100/100
+
+ZERO TRUST ARCHITECTURE:
+  - Every subsystem assumes ALL inputs may be malformed
+  - All outputs validated before use by the Executive
+  - No subsystem trusts another's internal state directly
+  - Static AST audits verify no illegal imports (hardware, network, OS)
+  - Dynamic runtime checks verify authority boundaries on every cycle
+
+PLATFORM INDEPENDENCE ENFORCEMENT:
+  - Pure Python standard library only in cognitive subsystems
+  - Sensor adapters are the ONLY platform-specific code in the system
+  - All cognitive logic runs identically: Windows, Linux, macOS, RTOS
+
+BODY INDEPENDENCE:
+  - Brain never references screens, cameras, or actuators directly
+  - It only knows BodyCapabilities (has_camera, has_mic, has_actuators, etc.)
+  - Any device is just a registered "body" entry in the World Model DeviceRegistry
+
+OFFLINE-FIRST DESIGN:
+  - Brain runs fully locally with zero network connection required
+  - Cloud sync is optional and purely additive (never blocking)
+  - Offline queue preserves all changes for merge when reconnected
+
+SOAK STABILITY REQUIREMENT:
+  - Every subsystem must run stably for 24h/48h/72h continuous execution
+  - Zero memory leaks, zero thread starvation, zero crashes required
+  - Memory usage must remain flat (no linear growth) over thousands of cycles
+
+CRASH RECOVERY PHILOSOPHY:
+  - On any internal exception: catch it, log it, return a safe fallback
+  - Never raise unhandled exceptions to the Executive cycle
+  - Budget manager maintains NORMAL → WARNING → SIMPLIFIED → DEGRADED → RECOVERY
+    degradation chain to ensure graceful degradation instead of crashes
+
+VERSIONING POLICY (all subsystems follow):
+  Spec Version    → tracks structural specification
+  Schema Version  → tracks serialization layout
+  API Version     → tracks method signatures
+  Freeze Version  → validates compilation compatibility
+  Migration Rule  → future changes must provide mapper methods
+  Compatibility   → support older arguments for ≥ 2 major spec releases
+
+
+████████████████████████████████████████████████████████████████████████████████
+SECTION 22 — WHAT COMES NEXT (PLANNED FUTURE PHASES)
+████████████████████████████████████████████████████████████████████████████████
+
+PHASE 12: Identity System
+  - Self-signature management and cryptographic continuity verification
+  - User preferences engine
+  - Core values enforcement layer
+  - Self-continuity post-cycle verification
+  - Integrates with: Goal System (ethics constraints), Value System (preference
+    alignment), Decision Engine (identity-constrained selection)
+
+PHASE 13: Language System
+  - Natural language understanding (intent parsing)
+  - Semantic compilation: NL text → GoalCandidate trees
+  - Language generation for communication and reporting
+  - Integrates with: Goal System (NL → goal input), Executive (language commands)
+
+PHASE 14: Action Engine
+  - Motor command dispatcher
+  - Tool/API call executor (web, file system, applications)
+  - Platform-specific adapter interface (keyboard, mouse, speech synthesis)
+  - Integrates with: Executive (dispatches ApprovedDecision actions)
+
+PHASE 15+: Integration & Scale
+  - Multi-agent coordination (multiple brains collaborating)
+  - Distributed brain nodes (compute sharding)
+  - Federated learning (privacy-preserving weight sharing)
+  - Swarm intelligence (autonomous agent collectives)
+  - Cloud Brain orchestration (hybrid local + cloud compute)
+  - Quantum-ready decision selection algorithms
+
+
+================================================================================
+   DOCUMENT CHECKLIST — WHAT WAS READ
+================================================================================
+
+Doc 00 — Brain Platform Vision & Principles .............. READ ✓
+Doc 01 — Brain Specification ............................ READ ✓
+Doc 02 — Mind Specification ............................. READ ✓
+Doc 03 — Self Specification ............................. READ ✓
+Doc 04 — Cognitive Systems Specification ................ READ ✓
+Doc 05 — Brain Rules Specification ...................... READ ✓
+Doc 06 — Brain Interface Specification .................. READ ✓
+Doc 07 — Canonical Cognitive Cycle ...................... READ ✓
+Doc 08 — Perception System Specification (977 lines) .... READ ✓ (all sections)
+Doc 09 — World Model Specification (792 lines) .......... READ ✓ (all sections)
+Doc 10 — Prediction Engine Specification (1134 lines) ... READ ✓ (all sections)
+Doc 11 — Goal System Specification (665 lines) .......... READ ✓ (all sections)
+Doc 12 — Value System Specification (372 lines) ......... READ ✓ (all sections)
+Doc 13 — Learning System Specification (471 lines) ...... READ ✓ (all sections)
+Doc 14 — Decision Engine Specification (685 lines) ...... READ ✓ (all sections)
+Freeze Registry ......................................... READ ✓
+attention_engineering_spec.md (668 lines) ............... READ ✓ (all sections)
+ltm_engineering_spec.md (692 lines) ..................... READ ✓ (all sections)
+working_memory_design.md (450 lines) .................... READ ✓ (all sections)
+
+TOTAL: 19 documents read manually, in full.
+
+================================================================================
+   END OF BRAIN MASTER PLAN
+   Universe #1 Brain | Phases 0-11 FROZEN | Phase 12 IN PLANNING
+================================================================================

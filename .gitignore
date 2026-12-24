@@ -1,0 +1,22 @@
+# Rust build artifacts
+/target/
+
+# Local tool metadata
+/.freebuff/
+
+# Local persistent store / runtime data
+wal.log
+snapshot.bin
+*.tmp
+*.compact.*.tmp
+
+# Secrets and environment files
+.env
+.env.*
+*.key
+*.pem
+*.pfx
+
+# OS metadata
+Thumbs.db
+.DS_Store

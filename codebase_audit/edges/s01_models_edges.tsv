@@ -1,0 +1,9 @@
+edge_id	source_layer	source_node	target_layer	target_node	signal_name	payload_or_schema	transport_type	wire_status	provenance
+s01_models_D00001	SYSTEMS	AcousticObservationPacket.packet_uuid	NONE	no_caller	AcousticObservationPacket.packet_uuid	-	DEAD_DEFINITION	DEAD_OR_ORPHAN	models/ear_models.py:197 -> (no call site)
+s01_models_D00002	SYSTEMS	AcousticObservationPacket.environmental_acoustics	NONE	no_caller	AcousticObservationPacket.environmental_acoustics	-	DEAD_DEFINITION	DEAD_OR_ORPHAN	models/ear_models.py:201 -> (no call site)
+s01_models_D00003	SYSTEMS	clock_sync_factory	NONE	no_caller	clock_sync_factory	-	DEAD_DEFINITION	DEAD_OR_ORPHAN	models/ear_models.py:18 -> (no call site)
+s01_models_D00004	SYSTEMS	ConceptNode.name	NONE	no_caller	ConceptNode.name	-	DEAD_DEFINITION	DEAD_OR_ORPHAN	models/knowledge_rep.py:211 -> (no call site)
+s01_models_D00005	SYSTEMS	CanonicalModelRegistry.get_or_load	NONE	no_caller	CanonicalModelRegistry.get_or_load	-	DEAD_DEFINITION	DEAD_OR_ORPHAN	models/model_registry.py:81 -> (no call site)
+s01_models_D00006	SYSTEMS	CanonicalModelRegistry.get_telemetry	NONE	no_caller	CanonicalModelRegistry.get_telemetry	-	DEAD_DEFINITION	DEAD_OR_ORPHAN	models/model_registry.py:143 -> (no call site)
+s01_models_D00007	SYSTEMS	CanonicalModelRegistry.get_record	NONE	no_caller	CanonicalModelRegistry.get_record	-	DEAD_DEFINITION	DEAD_OR_ORPHAN	models/model_registry.py:148 -> (no call site)
+s01_models_D00008	SYSTEMS	CanonicalModelRegistry.record_inference	NONE	no_caller	CanonicalModelRegistry.record_inference	-	DEAD_DEFINITION	DEAD_OR_ORPHAN	models/model_registry.py:152 -> (no call site)

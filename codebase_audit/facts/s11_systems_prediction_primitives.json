@@ -1,0 +1,7492 @@
+[
+ {
+  "path": "systems/prediction/__init__.py",
+  "slice": "s11_systems_prediction_primitives",
+  "lines": 29,
+  "bytes": 1598,
+  "doc": "",
+  "classes": [],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "PredictionState",
+    "orig": "PredictionState",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "PredictionBudget",
+    "orig": "PredictionBudget",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "PredictionConstraints",
+    "orig": "PredictionConstraints",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "PredictionOptions",
+    "orig": "PredictionOptions",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "PredictionSeed",
+    "orig": "PredictionSeed",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "PredictionConfig",
+    "orig": "PredictionConfig",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "PredictionContext",
+    "orig": "PredictionContext",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "PredictionRequest",
+    "orig": "PredictionRequest",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "PredictionConfidence",
+    "orig": "PredictionConfidence",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "PredictionEvent",
+    "orig": "PredictionEvent",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "PredictionTimeline",
+    "orig": "PredictionTimeline",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "PredictionExplanation",
+    "orig": "PredictionExplanation",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "PredictionCandidate",
+    "orig": "PredictionCandidate",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "PredictionMetadata",
+    "orig": "PredictionMetadata",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "PredictionStatistics",
+    "orig": "PredictionStatistics",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "PredictionResult",
+    "orig": "PredictionResult",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "PredictionSession",
+    "orig": "PredictionSession",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "PredictionError",
+    "orig": "PredictionError",
+    "module": "systems.prediction.exceptions",
+    "rel": "systems/prediction/exceptions.py",
+    "is_module": false,
+    "line": 8
+   },
+   {
+    "name": "PredictionBudgetExceededError",
+    "orig": "PredictionBudgetExceededError",
+    "module": "systems.prediction.exceptions",
+    "rel": "systems/prediction/exceptions.py",
+    "is_module": false,
+    "line": 8
+   },
+   {
+    "name": "PredictionTimeoutError",
+    "orig": "PredictionTimeoutError",
+    "module": "systems.prediction.exceptions",
+    "rel": "systems/prediction/exceptions.py",
+    "is_module": false,
+    "line": 8
+   },
+   {
+    "name": "IPredictionSystem",
+    "orig": "IPredictionSystem",
+    "module": "systems.prediction.interfaces",
+    "rel": "systems/prediction/interfaces.py",
+    "is_module": false,
+    "line": 11
+   },
+   {
+    "name": "IPredictionPipeline",
+    "orig": "IPredictionPipeline",
+    "module": "systems.prediction.interfaces",
+    "rel": "systems/prediction/interfaces.py",
+    "is_module": false,
+    "line": 11
+   },
+   {
+    "name": "IPredictionQueueManager",
+    "orig": "IPredictionQueueManager",
+    "module": "systems.prediction.interfaces",
+    "rel": "systems/prediction/interfaces.py",
+    "is_module": false,
+    "line": 11
+   },
+   {
+    "name": "IPredictor",
+    "orig": "IPredictor",
+    "module": "systems.prediction.interfaces",
+    "rel": "systems/prediction/interfaces.py",
+    "is_module": false,
+    "line": 11
+   },
+   {
+    "name": "IPredictorRegistry",
+    "orig": "IPredictorRegistry",
+    "module": "systems.prediction.interfaces",
+    "rel": "systems/prediction/interfaces.py",
+    "is_module": false,
+    "line": 11
+   },
+   {
+    "name": "ITimelineBuilder",
+    "orig": "ITimelineBuilder",
+    "module": "systems.prediction.interfaces",
+    "rel": "systems/prediction/interfaces.py",
+    "is_module": false,
+    "line": 11
+   },
+   {
+    "name": "IConfidenceEngine",
+    "orig": "IConfidenceEngine",
+    "module": "systems.prediction.interfaces",
+    "rel": "systems/prediction/interfaces.py",
+    "is_module": false,
+    "line": 11
+   },
+   {
+    "name": "IValidationEngine",
+    "orig": "IValidationEngine",
+    "module": "systems.prediction.interfaces",
+    "rel": "systems/prediction/interfaces.py",
+    "is_module": false,
+    "line": 11
+   },
+   {
+    "name": "IPredictionCache",
+    "orig": "IPredictionCache",
+    "module": "systems.prediction.interfaces",
+    "rel": "systems/prediction/interfaces.py",
+    "is_module": false,
+    "line": 11
+   },
+   {
+    "name": "IPredictionHistory",
+    "orig": "IPredictionHistory",
+    "module": "systems.prediction.interfaces",
+    "rel": "systems/prediction/interfaces.py",
+    "is_module": false,
+    "line": 11
+   },
+   {
+    "name": "IPredictionBudgetManager",
+    "orig": "IPredictionBudgetManager",
+    "module": "systems.prediction.interfaces",
+    "rel": "systems/prediction/interfaces.py",
+    "is_module": false,
+    "line": 11
+   },
+   {
+    "name": "PredictionSystem",
+    "orig": "PredictionSystem",
+    "module": "systems.prediction.system",
+    "rel": "systems/prediction/system.py",
+    "is_module": false,
+    "line": 16
+   }
+  ],
+  "findings": [],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "systems/prediction/budget_manager.py",
+  "slice": "s11_systems_prediction_primitives",
+  "lines": 21,
+  "bytes": 1021,
+  "doc": "",
+  "classes": [
+   {
+    "name": "PredictionBudgetManager",
+    "line": 6,
+    "end": 21,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "IPredictionBudgetManager"
+    ],
+    "doc": "Resource budget manager assessing execution limits on latency, CPU and memory.",
+    "methods": [
+     {
+      "name": "check_budget",
+      "line": 8,
+      "end": 21,
+      "abstract": false,
+      "args": [
+       "start_time",
+       "context"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "time",
+    "orig": "time",
+    "module": "time",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "IPredictionBudgetManager",
+    "orig": "IPredictionBudgetManager",
+    "module": "systems.prediction.interfaces",
+    "rel": "systems/prediction/interfaces.py",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "PredictionContext",
+    "orig": "PredictionContext",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "PredictionBudgetExceededError",
+    "orig": "PredictionBudgetExceededError",
+    "module": "systems.prediction.exceptions",
+    "rel": "systems/prediction/exceptions.py",
+    "is_module": false,
+    "line": 4
+   }
+  ],
+  "findings": [],
+  "edges": [
+   {
+    "edge_id": "E05785",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionBudgetManager.check_budget",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionBudgetExceededError",
+    "signal_name": "PredictionBudgetExceededError",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/budget_manager.py:13 -> systems/prediction/exceptions.py:PredictionBudgetExceededError",
+    "note": ""
+   },
+   {
+    "edge_id": "E05786",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionBudgetManager.check_budget",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionBudgetExceededError",
+    "signal_name": "PredictionBudgetExceededError",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/budget_manager.py:19 -> systems/prediction/exceptions.py:PredictionBudgetExceededError",
+    "note": ""
+   }
+  ],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "systems/prediction/cache.py",
+  "slice": "s11_systems_prediction_primitives",
+  "lines": 53,
+  "bytes": 2636,
+  "doc": "",
+  "classes": [
+   {
+    "name": "PredictionCache",
+    "line": 6,
+    "end": 53,
+    "abstract": false,
+    "attrs": [
+     [
+      "_max_size",
+      9
+     ],
+     [
+      "_cache",
+      10
+     ],
+     [
+      "_access_order",
+      11
+     ],
+     [
+      "_lock",
+      12
+     ]
+    ],
+    "bases": [
+     "IPredictionCache"
+    ],
+    "doc": "Thread-safe, size-bounded query cache implementing LRU replacement logic.",
+    "methods": [
+     {
+      "name": "__init__",
+      "line": 8,
+      "end": 12,
+      "abstract": false,
+      "args": [
+       "max_size"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "_generate_key",
+      "line": 14,
+      "end": 21,
+      "abstract": false,
+      "args": [
+       "request"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "get",
+      "line": 23,
+      "end": 33,
+      "abstract": false,
+      "args": [
+       "request"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "set",
+      "line": 35,
+      "end": 48,
+      "abstract": false,
+      "args": [
+       "request",
+       "result"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "invalidate_all",
+      "line": 50,
+      "end": 53,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "threading",
+    "orig": "threading",
+    "module": "threading",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "Optional",
+    "orig": "Optional",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "Dict",
+    "orig": "Dict",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "Tuple",
+    "orig": "Tuple",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "IPredictionCache",
+    "orig": "IPredictionCache",
+    "module": "systems.prediction.interfaces",
+    "rel": "systems/prediction/interfaces.py",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "PredictionRequest",
+    "orig": "PredictionRequest",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "PredictionResult",
+    "orig": "PredictionResult",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 4
+   }
+  ],
+  "findings": [],
+  "edges": [
+   {
+    "edge_id": "E05787",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionCache.get",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionCache._generate_key",
+    "signal_name": "PredictionCache._generate_key",
+    "payload_or_schema": "request",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/cache.py:26 -> systems/prediction/cache.py:PredictionCache._generate_key",
+    "note": ""
+   },
+   {
+    "edge_id": "E05788",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionCache.set",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionCache._generate_key",
+    "signal_name": "PredictionCache._generate_key",
+    "payload_or_schema": "request",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/cache.py:38 -> systems/prediction/cache.py:PredictionCache._generate_key",
+    "note": ""
+   }
+  ],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "systems/prediction/confidence_engine.py",
+  "slice": "s11_systems_prediction_primitives",
+  "lines": 24,
+  "bytes": 1008,
+  "doc": "",
+  "classes": [
+   {
+    "name": "ConfidenceEngine",
+    "line": 5,
+    "end": 24,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "IConfidenceEngine"
+    ],
+    "doc": "Fuses evidence confidence and decays probabilities over future timelines.",
+    "methods": [
+     {
+      "name": "calculate_confidence",
+      "line": 7,
+      "end": 24,
+      "abstract": false,
+      "args": [
+       "request",
+       "candidate"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "math",
+    "orig": "math",
+    "module": "math",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "IConfidenceEngine",
+    "orig": "IConfidenceEngine",
+    "module": "systems.prediction.interfaces",
+    "rel": "systems/prediction/interfaces.py",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "PredictionRequest",
+    "orig": "PredictionRequest",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "PredictionCandidate",
+    "orig": "PredictionCandidate",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 3
+   }
+  ],
+  "findings": [],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "systems/prediction/episodic_simulator.py",
+  "slice": "s11_systems_prediction_primitives",
+  "lines": 235,
+  "bytes": 9789,
+  "doc": "EpisodicSimulator \u2014 Multi-Step Future Scenario Simulator\n========================================================\nSimulates cohesive, temporal episodic scenarios projecting future world states\n(S_{t+1} -> S_{t+2} -> ... -> S_{t+N}) before taking physical action.\n\nBIOLOGICAL HUMAN ANALOGY:\nMental Time Travel (Episodic Foresight): Envisioning a complete narrative\nbefore taking action: \"I will wake up, brew coffee, drive to work; if it rains,\nthe open parking lot will be wet, so I must choose the covered garage.\"\n\nCONSTITUTIONAL GUARANTEES:\n1. 100% Offline: Pure deterministic kinematic and state ",
+  "classes": [
+   {
+    "name": "SimulatedEpisodeStep",
+    "line": 33,
+    "end": 41,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "A single discrete temporal step in the projected episodic trajectory.",
+    "methods": []
+   },
+   {
+    "name": "SimulatedEpisode",
+    "line": 45,
+    "end": 60,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "A complete simulated future episodic narrative across temporal horizon.",
+    "methods": [
+     {
+      "name": "get_final_state",
+      "line": 56,
+      "end": 60,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "Returns projected state at the final step of the episode."
+     }
+    ]
+   },
+   {
+    "name": "EpisodicSimulator",
+    "line": 63,
+    "end": 235,
+    "abstract": false,
+    "attrs": [
+     [
+      "registry",
+      74
+     ],
+     [
+      "world_model",
+      75
+     ],
+     [
+      "decay_rate",
+      76
+     ],
+     [
+      "max_horizon_steps",
+      84
+     ]
+    ],
+    "bases": [],
+    "doc": "Projects world model state snapshots forward in time across multi-step episodes.",
+    "methods": [
+     {
+      "name": "__init__",
+      "line": 68,
+      "end": 77,
+      "abstract": false,
+      "args": [
+       "predictor_registry",
+       "world_model",
+       "default_decay_rate"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "tune_simulator",
+      "line": 81,
+      "end": 86,
+      "abstract": false,
+      "args": [
+       "max_horizon_steps",
+       "decay_rate"
+      ],
+      "async": false,
+      "doc": "Adapts simulator maximum horizon steps and temporal decay rates."
+     },
+     {
+      "name": "compute_adaptive_horizon",
+      "line": 88,
+      "end": 100,
+      "abstract": false,
+      "args": [
+       "entity_count",
+       "queue_pressure"
+      ],
+      "async": false,
+      "doc": "Dynamically adapts the prediction simulation horizon steps based on operational load.\nUnder heavy load (high entity count or queue pressure), contracts horizon to maintain low latency.\nUnder calm, idle conditions, expands horizon for deeper forward planning."
+     },
+     {
+      "name": "simulate_episode",
+      "line": 102,
+      "end": 235,
+      "abstract": false,
+      "args": [
+       "reality",
+       "horizon_steps",
+       "step_duration_sec"
+      ],
+      "async": false,
+      "doc": "Simulates an N-step future episodic projection from the current reality state.\nDynamically adapts horizon steps according to operational load when not explicitly specified."
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "time",
+    "orig": "time",
+    "module": "time",
+    "rel": "",
+    "is_module": false,
+    "line": 23
+   },
+   {
+    "name": "logging",
+    "orig": "logging",
+    "module": "logging",
+    "rel": "",
+    "is_module": false,
+    "line": 24
+   },
+   {
+    "name": "dataclass",
+    "orig": "dataclass",
+    "module": "dataclasses",
+    "rel": "",
+    "is_module": false,
+    "line": 25
+   },
+   {
+    "name": "field",
+    "orig": "field",
+    "module": "dataclasses",
+    "rel": "",
+    "is_module": false,
+    "line": 25
+   },
+   {
+    "name": "Any",
+    "orig": "Any",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 26
+   },
+   {
+    "name": "Dict",
+    "orig": "Dict",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 26
+   },
+   {
+    "name": "List",
+    "orig": "List",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 26
+   },
+   {
+    "name": "Optional",
+    "orig": "Optional",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 26
+   },
+   {
+    "name": "Tuple",
+    "orig": "Tuple",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 26
+   },
+   {
+    "name": "UUID",
+    "orig": "UUID",
+    "module": "uuid",
+    "rel": "",
+    "is_module": false,
+    "line": 27
+   },
+   {
+    "name": "uuid4",
+    "orig": "uuid4",
+    "module": "uuid",
+    "rel": "",
+    "is_module": false,
+    "line": 27
+   }
+  ],
+  "findings": [
+   {
+    "kind": "SILENT_EXCEPT_PASS",
+    "line": 122,
+    "text": "except Exception: pass"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 122,
+    "text": "except Exception"
+   }
+  ],
+  "edges": [
+   {
+    "edge_id": "E05789",
+    "source_layer": "SG_COGNITION",
+    "source_node": "EpisodicSimulator.simulate_episode",
+    "target_layer": "SG_COGNITION",
+    "target_node": "EpisodicSimulator.compute_adaptive_horizon",
+    "signal_name": "EpisodicSimulator.compute_adaptive_horizon",
+    "payload_or_schema": "entity_count,queue_pressure",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/episodic_simulator.py:127 -> systems/prediction/episodic_simulator.py:EpisodicSimulator.compute_adaptive_horizon",
+    "note": ""
+   }
+  ],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "systems/prediction/exceptions.py",
+  "slice": "s11_systems_prediction_primitives",
+  "lines": 11,
+  "bytes": 398,
+  "doc": "",
+  "classes": [
+   {
+    "name": "PredictionError",
+    "line": 1,
+    "end": 3,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "Exception"
+    ],
+    "doc": "Base exception for all Prediction Engine operations.",
+    "methods": []
+   },
+   {
+    "name": "PredictionBudgetExceededError",
+    "line": 5,
+    "end": 7,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "PredictionError"
+    ],
+    "doc": "Raised when active resource constraints (memory, CPU, branch depth) are exceeded.",
+    "methods": []
+   },
+   {
+    "name": "PredictionTimeoutError",
+    "line": 9,
+    "end": 11,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "PredictionError"
+    ],
+    "doc": "Raised when execution takes longer than hard latency timeout bounds.",
+    "methods": []
+   }
+  ],
+  "funcs": [],
+  "imports": [],
+  "findings": [],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "systems/prediction/history.py",
+  "slice": "s11_systems_prediction_primitives",
+  "lines": 33,
+  "bytes": 1364,
+  "doc": "",
+  "classes": [
+   {
+    "name": "PredictionHistory",
+    "line": 6,
+    "end": 33,
+    "abstract": false,
+    "attrs": [
+     [
+      "_capacity",
+      9
+     ],
+     [
+      "_results",
+      10
+     ],
+     [
+      "_sessions",
+      11
+     ],
+     [
+      "_lock",
+      12
+     ]
+    ],
+    "bases": [
+     "IPredictionHistory"
+    ],
+    "doc": "Thread-safe circular ring buffer keeping a maximum of 100 recent entries.",
+    "methods": [
+     {
+      "name": "__init__",
+      "line": 8,
+      "end": 12,
+      "abstract": false,
+      "args": [
+       "capacity"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "append",
+      "line": 14,
+      "end": 25,
+      "abstract": false,
+      "args": [
+       "result",
+       "session"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "get_recent",
+      "line": 27,
+      "end": 29,
+      "abstract": false,
+      "args": [
+       "limit"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "get_recent_sessions",
+      "line": 31,
+      "end": 33,
+      "abstract": false,
+      "args": [
+       "limit"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "threading",
+    "orig": "threading",
+    "module": "threading",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "Tuple",
+    "orig": "Tuple",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "List",
+    "orig": "List",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "Optional",
+    "orig": "Optional",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "IPredictionHistory",
+    "orig": "IPredictionHistory",
+    "module": "systems.prediction.interfaces",
+    "rel": "systems/prediction/interfaces.py",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "PredictionResult",
+    "orig": "PredictionResult",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "PredictionSession",
+    "orig": "PredictionSession",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 4
+   }
+  ],
+  "findings": [],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "systems/prediction/hooks_registry.py",
+  "slice": "s11_systems_prediction_primitives",
+  "lines": 73,
+  "bytes": 3086,
+  "doc": "",
+  "classes": [
+   {
+    "name": "PredictionHooksRegistry",
+    "line": 5,
+    "end": 73,
+    "abstract": false,
+    "attrs": [
+     [
+      "before_prediction_callbacks",
+      8
+     ],
+     [
+      "after_prediction_callbacks",
+      9
+     ],
+     [
+      "before_candidate_callbacks",
+      10
+     ],
+     [
+      "after_candidate_callbacks",
+      11
+     ],
+     [
+      "before_validation_callbacks",
+      12
+     ],
+     [
+      "after_validation_callbacks",
+      13
+     ]
+    ],
+    "bases": [
+     "IPredictionHooksRegistry"
+    ],
+    "doc": "Registry coordinating before/after lifecycle triggers across the prediction cycle.",
+    "methods": [
+     {
+      "name": "__init__",
+      "line": 7,
+      "end": 13,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "register_before_prediction",
+      "line": 15,
+      "end": 16,
+      "abstract": false,
+      "args": [
+       "callback"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "register_after_prediction",
+      "line": 18,
+      "end": 19,
+      "abstract": false,
+      "args": [
+       "callback"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "register_before_candidate",
+      "line": 21,
+      "end": 22,
+      "abstract": false,
+      "args": [
+       "callback"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "register_after_candidate",
+      "line": 24,
+      "end": 25,
+      "abstract": false,
+      "args": [
+       "callback"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "register_before_validation",
+      "line": 27,
+      "end": 28,
+      "abstract": false,
+      "args": [
+       "callback"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "register_after_validation",
+      "line": 30,
+      "end": 31,
+      "abstract": false,
+      "args": [
+       "callback"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "trigger_before_prediction",
+      "line": 33,
+      "end": 38,
+      "abstract": false,
+      "args": [
+       "request"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "trigger_after_prediction",
+      "line": 40,
+      "end": 45,
+      "abstract": false,
+      "args": [
+       "result"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "trigger_before_candidate",
+      "line": 47,
+      "end": 52,
+      "abstract": false,
+      "args": [
+       "candidate"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "trigger_after_candidate",
+      "line": 54,
+      "end": 59,
+      "abstract": false,
+      "args": [
+       "candidate"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "trigger_before_validation",
+      "line": 61,
+      "end": 66,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "trigger_after_validation",
+      "line": 68,
+      "end": 73,
+      "abstract": false,
+      "args": [
+       "score"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "Callable",
+    "orig": "Callable",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "List",
+    "orig": "List",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "IPredictionHooksRegistry",
+    "orig": "IPredictionHooksRegistry",
+    "module": "systems.prediction.interfaces",
+    "rel": "systems/prediction/interfaces.py",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "PredictionRequest",
+    "orig": "PredictionRequest",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "PredictionResult",
+    "orig": "PredictionResult",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "PredictionCandidate",
+    "orig": "PredictionCandidate",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 3
+   }
+  ],
+  "findings": [
+   {
+    "kind": "SILENT_EXCEPT_PASS",
+    "line": 37,
+    "text": "except Exception: pass"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 37,
+    "text": "except Exception"
+   },
+   {
+    "kind": "SILENT_EXCEPT_PASS",
+    "line": 44,
+    "text": "except Exception: pass"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 44,
+    "text": "except Exception"
+   },
+   {
+    "kind": "SILENT_EXCEPT_PASS",
+    "line": 51,
+    "text": "except Exception: pass"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 51,
+    "text": "except Exception"
+   },
+   {
+    "kind": "SILENT_EXCEPT_PASS",
+    "line": 58,
+    "text": "except Exception: pass"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 58,
+    "text": "except Exception"
+   },
+   {
+    "kind": "SILENT_EXCEPT_PASS",
+    "line": 65,
+    "text": "except Exception: pass"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 65,
+    "text": "except Exception"
+   },
+   {
+    "kind": "SILENT_EXCEPT_PASS",
+    "line": 72,
+    "text": "except Exception: pass"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 72,
+    "text": "except Exception"
+   }
+  ],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "systems/prediction/interfaces.py",
+  "slice": "s11_systems_prediction_primitives",
+  "lines": 225,
+  "bytes": 7862,
+  "doc": "",
+  "classes": [
+   {
+    "name": "IPredictor",
+    "line": 16,
+    "end": 27,
+    "abstract": true,
+    "attrs": [],
+    "bases": [
+     "ABC"
+    ],
+    "doc": "Abstract Base Class for all pluggable prediction modules.",
+    "methods": [
+     {
+      "name": "predictor_name",
+      "line": 20,
+      "end": 22,
+      "abstract": true,
+      "args": [],
+      "async": false,
+      "doc": "Returns the unique name of this predictor plugin (e.g. 'motion')."
+     },
+     {
+      "name": "predict_candidates",
+      "line": 25,
+      "end": 27,
+      "abstract": true,
+      "args": [
+       "request"
+      ],
+      "async": false,
+      "doc": "Runs the custom projection logic of this plugin."
+     }
+    ]
+   },
+   {
+    "name": "IPredictorRegistry",
+    "line": 29,
+    "end": 49,
+    "abstract": true,
+    "attrs": [],
+    "bases": [
+     "ABC"
+    ],
+    "doc": "Singleton plugin registry for dynamic loading and discovery of predictors.",
+    "methods": [
+     {
+      "name": "register_predictor",
+      "line": 32,
+      "end": 34,
+      "abstract": true,
+      "args": [
+       "predictor"
+      ],
+      "async": false,
+      "doc": "Dynamically registers a prediction plugin."
+     },
+     {
+      "name": "unregister_predictor",
+      "line": 37,
+      "end": 39,
+      "abstract": true,
+      "args": [
+       "name"
+      ],
+      "async": false,
+      "doc": "Unregisters a predictor by name."
+     },
+     {
+      "name": "get_predictor",
+      "line": 42,
+      "end": 44,
+      "abstract": true,
+      "args": [
+       "name"
+      ],
+      "async": false,
+      "doc": "Retrieves a predictor by name."
+     },
+     {
+      "name": "get_all_predictors",
+      "line": 47,
+      "end": 49,
+      "abstract": true,
+      "args": [],
+      "async": false,
+      "doc": "Returns all loaded predictors."
+     }
+    ]
+   },
+   {
+    "name": "IPredictionHook",
+    "line": 51,
+    "end": 60,
+    "abstract": true,
+    "attrs": [],
+    "bases": [
+     "ABC"
+    ],
+    "doc": "Contract for callbacks triggered during the prediction cycle.",
+    "methods": [
+     {
+      "name": "hook_id",
+      "line": 55,
+      "end": 56,
+      "abstract": true,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "execute",
+      "line": 59,
+      "end": 60,
+      "abstract": true,
+      "args": [
+       "data"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "IPredictionHooksRegistry",
+    "line": 62,
+    "end": 86,
+    "abstract": true,
+    "attrs": [],
+    "bases": [
+     "ABC"
+    ],
+    "doc": "Coordinates before/after callbacks to simplify future Learning & Planning integrations.",
+    "methods": [
+     {
+      "name": "register_before_prediction",
+      "line": 65,
+      "end": 66,
+      "abstract": true,
+      "args": [
+       "callback"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "register_after_prediction",
+      "line": 69,
+      "end": 70,
+      "abstract": true,
+      "args": [
+       "callback"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "register_before_candidate",
+      "line": 73,
+      "end": 74,
+      "abstract": true,
+      "args": [
+       "callback"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "register_after_candidate",
+      "line": 77,
+      "end": 78,
+      "abstract": true,
+      "args": [
+       "callback"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "register_before_validation",
+      "line": 81,
+      "end": 82,
+      "abstract": true,
+      "args": [
+       "callback"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "register_after_validation",
+      "line": 85,
+      "end": 86,
+      "abstract": true,
+      "args": [
+       "callback"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "IPredictionPipeline",
+    "line": 88,
+    "end": 93,
+    "abstract": true,
+    "attrs": [],
+    "bases": [
+     "ABC"
+    ],
+    "doc": "Handles pipeline execution flow. Decoupled from public orchestrator APIs.",
+    "methods": [
+     {
+      "name": "execute_pipeline",
+      "line": 91,
+      "end": 93,
+      "abstract": true,
+      "args": [
+       "request",
+       "predictors"
+      ],
+      "async": false,
+      "doc": "Runs kinematics/semantics predictors and aggregates candidates."
+     }
+    ]
+   },
+   {
+    "name": "IPredictionQueueManager",
+    "line": 95,
+    "end": 110,
+    "abstract": true,
+    "attrs": [],
+    "bases": [
+     "ABC"
+    ],
+    "doc": "Buffers prediction requests asynchronously.",
+    "methods": [
+     {
+      "name": "enqueue_request",
+      "line": 98,
+      "end": 100,
+      "abstract": true,
+      "args": [
+       "request"
+      ],
+      "async": false,
+      "doc": "Adds a request to the thread-safe task queue."
+     },
+     {
+      "name": "process_queue",
+      "line": 103,
+      "end": 105,
+      "abstract": true,
+      "args": [],
+      "async": false,
+      "doc": "Drains the queue and dispatches tasks to thread pool workers."
+     },
+     {
+      "name": "get_queue_status",
+      "line": 108,
+      "end": 110,
+      "abstract": true,
+      "args": [],
+      "async": false,
+      "doc": "Returns active counters, pending counts, and worker health."
+     }
+    ]
+   },
+   {
+    "name": "IPredictionSystem",
+    "line": 114,
+    "end": 163,
+    "abstract": true,
+    "attrs": [],
+    "bases": [
+     "CanonicalIPredictionSystem",
+     "ABC"
+    ],
+    "doc": "Public interface for the Prediction Engine Subsystem.",
+    "methods": [
+     {
+      "name": "name",
+      "line": 118,
+      "end": 120,
+      "abstract": true,
+      "args": [],
+      "async": false,
+      "doc": "Returns the unique subsystem name string: 'prediction'."
+     },
+     {
+      "name": "registry",
+      "line": 124,
+      "end": 126,
+      "abstract": true,
+      "args": [],
+      "async": false,
+      "doc": "Access to the dynamic predictor plugin registry."
+     },
+     {
+      "name": "hooks",
+      "line": 130,
+      "end": 132,
+      "abstract": true,
+      "args": [],
+      "async": false,
+      "doc": "Access to the prediction lifecycle hook registry."
+     },
+     {
+      "name": "queue_manager",
+      "line": 136,
+      "end": 138,
+      "abstract": true,
+      "args": [],
+      "async": false,
+      "doc": "Access to the async request queue manager."
+     },
+     {
+      "name": "initialize",
+      "line": 141,
+      "end": 143,
+      "abstract": true,
+      "args": [],
+      "async": false,
+      "doc": "Allocates cache systems, histories, and locks."
+     },
+     {
+      "name": "shutdown",
+      "line": 146,
+      "end": 148,
+      "abstract": true,
+      "args": [
+       "wait"
+      ],
+      "async": false,
+      "doc": "Flushes cache records, saves final metrics, and terminates workers."
+     },
+     {
+      "name": "predict",
+      "line": 151,
+      "end": 153,
+      "abstract": true,
+      "args": [
+       "reality",
+       "context"
+      ],
+      "async": false,
+      "doc": "Ingests the current reality state and returns predicted future hypotheses."
+     },
+     {
+      "name": "start_session",
+      "line": 156,
+      "end": 158,
+      "abstract": true,
+      "args": [
+       "context"
+      ],
+      "async": false,
+      "doc": "Starts a long-running prediction pipeline session."
+     },
+     {
+      "name": "get_session",
+      "line": 161,
+      "end": 163,
+      "abstract": true,
+      "args": [
+       "session_id"
+      ],
+      "async": false,
+      "doc": "Retrieves an active prediction session status."
+     }
+    ]
+   },
+   {
+    "name": "ITimelineBuilder",
+    "line": 165,
+    "end": 170,
+    "abstract": true,
+    "attrs": [],
+    "bases": [
+     "ABC"
+    ],
+    "doc": "Assembles independent state transitions into chronological timelines.",
+    "methods": [
+     {
+      "name": "build_timeline",
+      "line": 168,
+      "end": 170,
+      "abstract": true,
+      "args": [
+       "request",
+       "candidates"
+      ],
+      "async": false,
+      "doc": "Orders predicted changes sequentially."
+     }
+    ]
+   },
+   {
+    "name": "IConfidenceEngine",
+    "line": 172,
+    "end": 177,
+    "abstract": true,
+    "attrs": [],
+    "bases": [
+     "ABC"
+    ],
+    "doc": "Computes confidence fusion and decays.",
+    "methods": [
+     {
+      "name": "calculate_confidence",
+      "line": 175,
+      "end": 177,
+      "abstract": true,
+      "args": [
+       "request",
+       "candidate"
+      ],
+      "async": false,
+      "doc": "Applies exponential decay over the projection time horizon."
+     }
+    ]
+   },
+   {
+    "name": "IValidationEngine",
+    "line": 179,
+    "end": 184,
+    "abstract": true,
+    "attrs": [],
+    "bases": [
+     "ABC"
+    ],
+    "doc": "Evaluates prediction metrics including accuracy, drift, calibration, and error distances.",
+    "methods": [
+     {
+      "name": "validate_historical_prediction",
+      "line": 182,
+      "end": 184,
+      "abstract": true,
+      "args": [
+       "prediction",
+       "actual_reality"
+      ],
+      "async": false,
+      "doc": "Compares past predictions against current reality, returning metrics dict."
+     }
+    ]
+   },
+   {
+    "name": "IPredictionCache",
+    "line": 186,
+    "end": 201,
+    "abstract": true,
+    "attrs": [],
+    "bases": [
+     "ABC"
+    ],
+    "doc": "Thread-safe query result cache interface.",
+    "methods": [
+     {
+      "name": "get",
+      "line": 189,
+      "end": 191,
+      "abstract": true,
+      "args": [
+       "request"
+      ],
+      "async": false,
+      "doc": "Retrieves a cached prediction result on cache hit."
+     },
+     {
+      "name": "set",
+      "line": 194,
+      "end": 196,
+      "abstract": true,
+      "args": [
+       "request",
+       "result"
+      ],
+      "async": false,
+      "doc": "Caches a prediction result."
+     },
+     {
+      "name": "invalidate_all",
+      "line": 199,
+      "end": 201,
+      "abstract": true,
+      "args": [],
+      "async": false,
+      "doc": "Clears all cached records."
+     }
+    ]
+   },
+   {
+    "name": "IPredictionHistory",
+    "line": 203,
+    "end": 218,
+    "abstract": true,
+    "attrs": [],
+    "bases": [
+     "ABC"
+    ],
+    "doc": "Capped history ring buffer interface.",
+    "methods": [
+     {
+      "name": "append",
+      "line": 206,
+      "end": 208,
+      "abstract": true,
+      "args": [
+       "result",
+       "session"
+      ],
+      "async": false,
+      "doc": "Records a prediction run result and session snapshot, evicting the oldest if capacity is exceeded."
+     },
+     {
+      "name": "get_recent",
+      "line": 211,
+      "end": 213,
+      "abstract": true,
+      "args": [
+       "limit"
+      ],
+      "async": false,
+      "doc": "Returns the requested number of recent prediction results."
+     },
+     {
+      "name": "get_recent_sessions",
+      "line": 216,
+      "end": 218,
+      "abstract": true,
+      "args": [
+       "limit"
+      ],
+      "async": false,
+      "doc": "Returns the requested number of recent prediction sessions."
+     }
+    ]
+   },
+   {
+    "name": "IPredictionBudgetManager",
+    "line": 220,
+    "end": 225,
+    "abstract": true,
+    "attrs": [],
+    "bases": [
+     "ABC"
+    ],
+    "doc": "Resource monitor checking budget limits during runtime execution.",
+    "methods": [
+     {
+      "name": "check_budget",
+      "line": 223,
+      "end": 225,
+      "abstract": true,
+      "args": [
+       "start_time",
+       "context"
+      ],
+      "async": false,
+      "doc": "Raises a PredictionBudgetExceededError if latency/resource limits are exceeded."
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "ABC",
+    "orig": "ABC",
+    "module": "abc",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "abstractmethod",
+    "orig": "abstractmethod",
+    "module": "abc",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "Optional",
+    "orig": "Optional",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "Tuple",
+    "orig": "Tuple",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "Callable",
+    "orig": "Callable",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "Dict",
+    "orig": "Dict",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "Any",
+    "orig": "Any",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "UUID",
+    "orig": "UUID",
+    "module": "uuid",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "WorldModelRepresentation",
+    "orig": "WorldModelRepresentation",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "PredictionRequest",
+    "orig": "PredictionRequest",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "PredictionResult",
+    "orig": "PredictionResult",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "PredictionContext",
+    "orig": "PredictionContext",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "PredictionBudget",
+    "orig": "PredictionBudget",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "PredictionSeed",
+    "orig": "PredictionSeed",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "PredictionCandidate",
+    "orig": "PredictionCandidate",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "PredictionTimeline",
+    "orig": "PredictionTimeline",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "PredictionSession",
+    "orig": "PredictionSession",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "CanonicalIPredictionSystem",
+    "orig": "IPredictionSystem",
+    "module": "interfaces.system_interfaces",
+    "rel": "interfaces/system_interfaces.py",
+    "is_module": false,
+    "line": 112
+   }
+  ],
+  "findings": [],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "systems/prediction/models.py",
+  "slice": "s11_systems_prediction_primitives",
+  "lines": 235,
+  "bytes": 8331,
+  "doc": "",
+  "classes": [
+   {
+    "name": "PredictionState",
+    "line": 8,
+    "end": 16,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "Enum"
+    ],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "PredictionBudget",
+    "line": 19,
+    "end": 30,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Allocated computational resources for a single prediction run.",
+    "methods": []
+   },
+   {
+    "name": "PredictionConstraints",
+    "line": 33,
+    "end": 40,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Target filters restricting the scope of the prediction search space.",
+    "methods": []
+   },
+   {
+    "name": "PredictionOptions",
+    "line": 43,
+    "end": 50,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Configuration flags driving predictor selection and math algorithms.",
+    "methods": []
+   },
+   {
+    "name": "PredictionSeed",
+    "line": 53,
+    "end": 58,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Seed parameters to enforce deterministic calculations.",
+    "methods": []
+   },
+   {
+    "name": "PredictionConfig",
+    "line": 61,
+    "end": 74,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Tuning parameters driving subsystem execution limits and configurations.",
+    "methods": []
+   },
+   {
+    "name": "PredictionContext",
+    "line": 77,
+    "end": 85,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Environmental parameters, current session details, and constraints.",
+    "methods": []
+   },
+   {
+    "name": "PredictionRequest",
+    "line": 88,
+    "end": 98,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Immutable request envelope containing all inputs for the Prediction Engine.",
+    "methods": []
+   },
+   {
+    "name": "PredictionConfidence",
+    "line": 101,
+    "end": 108,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Mathematical breakdown of a prediction's confidence.",
+    "methods": []
+   },
+   {
+    "name": "PredictionEvent",
+    "line": 111,
+    "end": 120,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "A predicted state transition event.",
+    "methods": []
+   },
+   {
+    "name": "PredictionTimeline",
+    "line": 123,
+    "end": 134,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "A sequence of predicted changes mapped to future timestamps.",
+    "methods": [
+     {
+      "name": "with_horizon",
+      "line": 131,
+      "end": 134,
+      "abstract": false,
+      "args": [
+       "new_horizon"
+      ],
+      "async": false,
+      "doc": "Returns updated PredictionTimeline with adapted horizon window."
+     }
+    ]
+   },
+   {
+    "name": "PredictionExplanation",
+    "line": 137,
+    "end": 143,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Human-readable explanation of why a prediction was generated.",
+    "methods": []
+   },
+   {
+    "name": "PredictionCandidate",
+    "line": 146,
+    "end": 155,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "A single possible future state hypothesis.",
+    "methods": []
+   },
+   {
+    "name": "PredictionMetadata",
+    "line": 158,
+    "end": 165,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "System metrics generated during the prediction execution cycle.",
+    "methods": []
+   },
+   {
+    "name": "PredictionStatistics",
+    "line": 168,
+    "end": 183,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Aggregated operational performance parameters of prediction runs.",
+    "methods": []
+   },
+   {
+    "name": "PredictionResult",
+    "line": 186,
+    "end": 218,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "The final output returned by the Prediction Engine.",
+    "methods": [
+     {
+      "name": "ranked_alternatives",
+      "line": 199,
+      "end": 207,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "dominant_possibility",
+      "line": 210,
+      "end": 218,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "PredictionSession",
+    "line": 221,
+    "end": 235,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Tracks and coordinates resource budgets, timeouts, and state parameters\nfor long-running asynchronous predictions across its cognitive lifecycle.",
+    "methods": [
+     {
+      "name": "cancel",
+      "line": 233,
+      "end": 235,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "Cancels prediction execution, returning a new immutable session snapshot."
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "time",
+    "orig": "time",
+    "module": "time",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "dataclass",
+    "orig": "dataclass",
+    "module": "dataclasses",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "field",
+    "orig": "field",
+    "module": "dataclasses",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "replace",
+    "orig": "replace",
+    "module": "dataclasses",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "Enum",
+    "orig": "Enum",
+    "module": "enum",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "auto",
+    "orig": "auto",
+    "module": "enum",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "Tuple",
+    "orig": "Tuple",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "Dict",
+    "orig": "Dict",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "Any",
+    "orig": "Any",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "Optional",
+    "orig": "Optional",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "List",
+    "orig": "List",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "UUID",
+    "orig": "UUID",
+    "module": "uuid",
+    "rel": "",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "uuid4",
+    "orig": "uuid4",
+    "module": "uuid",
+    "rel": "",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "Entity",
+    "orig": "Entity",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 6
+   },
+   {
+    "name": "Relationship",
+    "orig": "Relationship",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 6
+   },
+   {
+    "name": "RealityLayer",
+    "orig": "RealityLayer",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 6
+   },
+   {
+    "name": "EntityType",
+    "orig": "EntityType",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 6
+   },
+   {
+    "name": "RankedAlternative",
+    "orig": "RankedAlternative",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 6
+   },
+   {
+    "name": "replace",
+    "orig": "replace",
+    "module": "dataclasses",
+    "rel": "",
+    "is_module": false,
+    "line": 133
+   }
+  ],
+  "findings": [],
+  "edges": [
+   {
+    "edge_id": "E05790",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionResult.ranked_alternatives",
+    "target_layer": "SG_CONTRACTS",
+    "target_node": "RankedAlternative",
+    "signal_name": "RankedAlternative",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/models.py:202 -> models/cycle_models.py:RankedAlternative",
+    "note": ""
+   }
+  ],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "systems/prediction/pipeline.py",
+  "slice": "s11_systems_prediction_primitives",
+  "lines": 118,
+  "bytes": 5722,
+  "doc": "",
+  "classes": [
+   {
+    "name": "PredictionPipeline",
+    "line": 11,
+    "end": 118,
+    "abstract": false,
+    "attrs": [
+     [
+      "_timeline_builder",
+      14
+     ],
+     [
+      "_confidence_engine",
+      15
+     ],
+     [
+      "_budget_manager",
+      16
+     ],
+     [
+      "_hooks_registry",
+      17
+     ]
+    ],
+    "bases": [
+     "IPredictionPipeline"
+    ],
+    "doc": "Executes prediction algorithms, calculates timelines and confidence decay, and handles budget fallbacks.",
+    "methods": [
+     {
+      "name": "__init__",
+      "line": 13,
+      "end": 17,
+      "abstract": false,
+      "args": [
+       "timeline_builder",
+       "confidence_engine",
+       "budget_manager",
+       "hooks_registry"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "execute_pipeline",
+      "line": 19,
+      "end": 118,
+      "abstract": false,
+      "args": [
+       "request",
+       "predictors"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "time",
+    "orig": "time",
+    "module": "time",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "Tuple",
+    "orig": "Tuple",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "Any",
+    "orig": "Any",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "uuid4",
+    "orig": "uuid4",
+    "module": "uuid",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "IPredictionPipeline",
+    "orig": "IPredictionPipeline",
+    "module": "systems.prediction.interfaces",
+    "rel": "systems/prediction/interfaces.py",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "PredictionRequest",
+    "orig": "PredictionRequest",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "PredictionResult",
+    "orig": "PredictionResult",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "PredictionCandidate",
+    "orig": "PredictionCandidate",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "PredictionMetadata",
+    "orig": "PredictionMetadata",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "PredictionConfidence",
+    "orig": "PredictionConfidence",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "PredictionExplanation",
+    "orig": "PredictionExplanation",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "PredictionTimeline",
+    "orig": "PredictionTimeline",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "PredictionBudgetExceededError",
+    "orig": "PredictionBudgetExceededError",
+    "module": "systems.prediction.exceptions",
+    "rel": "systems/prediction/exceptions.py",
+    "is_module": false,
+    "line": 9
+   },
+   {
+    "name": "replace",
+    "orig": "replace",
+    "module": "dataclasses",
+    "rel": "",
+    "is_module": false,
+    "line": 46
+   },
+   {
+    "name": "replace",
+    "orig": "replace",
+    "module": "dataclasses",
+    "rel": "",
+    "is_module": false,
+    "line": 71
+   }
+  ],
+  "findings": [
+   {
+    "kind": "SILENT_EXCEPT_PASS",
+    "line": 57,
+    "text": "except Exception: pass"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 57,
+    "text": "except Exception"
+   },
+   {
+    "kind": "SILENT_EXCEPT_PASS",
+    "line": 80,
+    "text": "except Exception: pass"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 80,
+    "text": "except Exception"
+   }
+  ],
+  "edges": [
+   {
+    "edge_id": "E05791",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionPipeline.execute_pipeline",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionExplanation",
+    "signal_name": "PredictionExplanation",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/prediction/pipeline.py:77 -> systems/prediction/models.py:PredictionExplanation",
+    "note": ""
+   },
+   {
+    "edge_id": "E05792",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionPipeline.execute_pipeline",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionCandidate",
+    "signal_name": "PredictionCandidate",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/prediction/pipeline.py:85 -> systems/prediction/models.py:PredictionCandidate",
+    "note": ""
+   },
+   {
+    "edge_id": "E05793",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionPipeline.execute_pipeline",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionTimeline",
+    "signal_name": "PredictionTimeline",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/prediction/pipeline.py:89 -> systems/prediction/models.py:PredictionTimeline",
+    "note": ""
+   },
+   {
+    "edge_id": "E05794",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionPipeline.execute_pipeline",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionConfidence",
+    "signal_name": "PredictionConfidence",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/prediction/pipeline.py:90 -> systems/prediction/models.py:PredictionConfidence",
+    "note": ""
+   },
+   {
+    "edge_id": "E05795",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionPipeline.execute_pipeline",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionExplanation",
+    "signal_name": "PredictionExplanation",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/prediction/pipeline.py:91 -> systems/prediction/models.py:PredictionExplanation",
+    "note": ""
+   },
+   {
+    "edge_id": "E05796",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionPipeline.execute_pipeline",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionMetadata",
+    "signal_name": "PredictionMetadata",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/pipeline.py:96 -> systems/prediction/models.py:PredictionMetadata",
+    "note": ""
+   },
+   {
+    "edge_id": "E05797",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionPipeline.execute_pipeline",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionResult",
+    "signal_name": "PredictionResult",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/pipeline.py:106 -> systems/prediction/models.py:PredictionResult",
+    "note": ""
+   }
+  ],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "systems/prediction/predictors/__init__.py",
+  "slice": "s11_systems_prediction_primitives",
+  "lines": 4,
+  "bytes": 180,
+  "doc": "",
+  "classes": [],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "BasePredictor",
+    "orig": "BasePredictor",
+    "module": "systems.prediction.predictors.base",
+    "rel": "systems/prediction/predictors/base.py",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "PredictorRegistry",
+    "orig": "PredictorRegistry",
+    "module": "systems.prediction.predictors.registry",
+    "rel": "systems/prediction/predictors/registry.py",
+    "is_module": false,
+    "line": 2
+   }
+  ],
+  "findings": [],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "systems/prediction/predictors/base.py",
+  "slice": "s11_systems_prediction_primitives",
+  "lines": 5,
+  "bytes": 156,
+  "doc": "",
+  "classes": [
+   {
+    "name": "BasePredictor",
+    "line": 3,
+    "end": 5,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "IPredictor"
+    ],
+    "doc": "Abstract base class for all pluggable predictors.",
+    "methods": []
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "IPredictor",
+    "orig": "IPredictor",
+    "module": "systems.prediction.interfaces",
+    "rel": "systems/prediction/interfaces.py",
+    "is_module": false,
+    "line": 1
+   }
+  ],
+  "findings": [],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "systems/prediction/predictors/device.py",
+  "slice": "s11_systems_prediction_primitives",
+  "lines": 59,
+  "bytes": 2068,
+  "doc": "",
+  "classes": [
+   {
+    "name": "DevicePredictor",
+    "line": 9,
+    "end": 59,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "BasePredictor"
+    ],
+    "doc": "Predicts device capacity, CPU load limits, and system resources allocations (RC-14 FIX).",
+    "methods": [
+     {
+      "name": "predictor_name",
+      "line": 12,
+      "end": 13,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "predict_candidates",
+      "line": 15,
+      "end": 59,
+      "abstract": false,
+      "args": [
+       "request"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "Tuple",
+    "orig": "Tuple",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "uuid4",
+    "orig": "uuid4",
+    "module": "uuid",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "BasePredictor",
+    "orig": "BasePredictor",
+    "module": "systems.prediction.predictors.base",
+    "rel": "systems/prediction/predictors/base.py",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "PredictionRequest",
+    "orig": "PredictionRequest",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "PredictionCandidate",
+    "orig": "PredictionCandidate",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "PredictionTimeline",
+    "orig": "PredictionTimeline",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "PredictionEvent",
+    "orig": "PredictionEvent",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "PredictionConfidence",
+    "orig": "PredictionConfidence",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "PredictionExplanation",
+    "orig": "PredictionExplanation",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "psutil",
+    "orig": "psutil",
+    "module": "psutil",
+    "rel": "",
+    "is_module": false,
+    "line": 16
+   },
+   {
+    "name": "os",
+    "orig": "os",
+    "module": "os",
+    "rel": "",
+    "is_module": false,
+    "line": 16
+   }
+  ],
+  "findings": [
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 21,
+    "text": "except Exception"
+   }
+  ],
+  "edges": [
+   {
+    "edge_id": "E05798",
+    "source_layer": "SG_COGNITION",
+    "source_node": "DevicePredictor.predict_candidates",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionEvent",
+    "signal_name": "PredictionEvent",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/predictors/device.py:26 -> systems/prediction/models.py:PredictionEvent",
+    "note": ""
+   },
+   {
+    "edge_id": "E05799",
+    "source_layer": "SG_COGNITION",
+    "source_node": "DevicePredictor.predict_candidates",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionTimeline",
+    "signal_name": "PredictionTimeline",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/predictors/device.py:36 -> systems/prediction/models.py:PredictionTimeline",
+    "note": ""
+   },
+   {
+    "edge_id": "E05800",
+    "source_layer": "SG_COGNITION",
+    "source_node": "DevicePredictor.predict_candidates",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionExplanation",
+    "signal_name": "PredictionExplanation",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/predictors/device.py:41 -> systems/prediction/models.py:PredictionExplanation",
+    "note": ""
+   },
+   {
+    "edge_id": "E05801",
+    "source_layer": "SG_COGNITION",
+    "source_node": "DevicePredictor.predict_candidates",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionCandidate",
+    "signal_name": "PredictionCandidate",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/predictors/device.py:46 -> systems/prediction/models.py:PredictionCandidate",
+    "note": ""
+   },
+   {
+    "edge_id": "E05802",
+    "source_layer": "SG_COGNITION",
+    "source_node": "DevicePredictor.predict_candidates",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionConfidence",
+    "signal_name": "PredictionConfidence",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/predictors/device.py:51 -> systems/prediction/models.py:PredictionConfidence",
+    "note": ""
+   }
+  ],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "systems/prediction/predictors/environment.py",
+  "slice": "s11_systems_prediction_primitives",
+  "lines": 50,
+  "bytes": 1817,
+  "doc": "",
+  "classes": [
+   {
+    "name": "EnvironmentPredictor",
+    "line": 9,
+    "end": 50,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "BasePredictor"
+    ],
+    "doc": "Predicts shifts in global environmental parameters (e.g. ambient lighting, network health) (RC-14 FIX).",
+    "methods": [
+     {
+      "name": "predictor_name",
+      "line": 12,
+      "end": 13,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "predict_candidates",
+      "line": 15,
+      "end": 50,
+      "abstract": false,
+      "args": [
+       "request"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "Tuple",
+    "orig": "Tuple",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "uuid4",
+    "orig": "uuid4",
+    "module": "uuid",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "BasePredictor",
+    "orig": "BasePredictor",
+    "module": "systems.prediction.predictors.base",
+    "rel": "systems/prediction/predictors/base.py",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "PredictionRequest",
+    "orig": "PredictionRequest",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "PredictionCandidate",
+    "orig": "PredictionCandidate",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "PredictionTimeline",
+    "orig": "PredictionTimeline",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "PredictionEvent",
+    "orig": "PredictionEvent",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "PredictionConfidence",
+    "orig": "PredictionConfidence",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "PredictionExplanation",
+    "orig": "PredictionExplanation",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 4
+   }
+  ],
+  "findings": [],
+  "edges": [
+   {
+    "edge_id": "E05803",
+    "source_layer": "SG_COGNITION",
+    "source_node": "EnvironmentPredictor.predict_candidates",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionEvent",
+    "signal_name": "PredictionEvent",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/predictors/environment.py:17 -> systems/prediction/models.py:PredictionEvent",
+    "note": ""
+   },
+   {
+    "edge_id": "E05804",
+    "source_layer": "SG_COGNITION",
+    "source_node": "EnvironmentPredictor.predict_candidates",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionTimeline",
+    "signal_name": "PredictionTimeline",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/predictors/environment.py:27 -> systems/prediction/models.py:PredictionTimeline",
+    "note": ""
+   },
+   {
+    "edge_id": "E05805",
+    "source_layer": "SG_COGNITION",
+    "source_node": "EnvironmentPredictor.predict_candidates",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionExplanation",
+    "signal_name": "PredictionExplanation",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/predictors/environment.py:32 -> systems/prediction/models.py:PredictionExplanation",
+    "note": ""
+   },
+   {
+    "edge_id": "E05806",
+    "source_layer": "SG_COGNITION",
+    "source_node": "EnvironmentPredictor.predict_candidates",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionCandidate",
+    "signal_name": "PredictionCandidate",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/predictors/environment.py:37 -> systems/prediction/models.py:PredictionCandidate",
+    "note": ""
+   },
+   {
+    "edge_id": "E05807",
+    "source_layer": "SG_COGNITION",
+    "source_node": "EnvironmentPredictor.predict_candidates",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionConfidence",
+    "signal_name": "PredictionConfidence",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/predictors/environment.py:42 -> systems/prediction/models.py:PredictionConfidence",
+    "note": ""
+   }
+  ],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "systems/prediction/predictors/human.py",
+  "slice": "s11_systems_prediction_primitives",
+  "lines": 555,
+  "bytes": 25140,
+  "doc": "HumanPredictor \u2014 Behavioral Pattern Prediction for Human Agents\n\nHuman Analogy: Jaise ek experienced manager apne team member ke baare mein\npredict karta hai:\n  \"Ye banda jab 2 din se quiet hai \u2192 kuch baat hai (0.78)\"\n  \"Ye late respond kar raha hai \u2192 overloaded hai (0.72)\"\n  \"Pichle 3 meetings mein nahi bola \u2192 disengaged ho raha hai (0.65)\"\n\nThis predictor:\n  1. Tracks per-agent behavioral history (response latency, interaction frequency)\n  2. Detects engagement state: ACTIVE, PASSIVE, DISENGAGED, OVERLOADED, FOCUSED\n  3. Infers intent: \"kya karne wala hai ye agent agle 30 seconds mein?\"\n  4.",
+  "classes": [
+   {
+    "name": "EngagementState",
+    "line": 49,
+    "end": 55,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "str",
+     "Enum"
+    ],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "AgentInteraction",
+    "line": 62,
+    "end": 67,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "AgentBehaviorModel",
+    "line": 73,
+    "end": 289,
+    "abstract": false,
+    "attrs": [
+     [
+      "agent_id",
+      112
+     ],
+     [
+      "_history",
+      113
+     ],
+     [
+      "_belief_state",
+      114
+     ],
+     [
+      "_lock",
+      115
+     ],
+     [
+      "_created_at",
+      116
+     ]
+    ],
+    "bases": [],
+    "doc": "Tracks behavioral history for a single human agent.\n\nHuman Analogy: Jaise ek manager apne team member ki \"file\" rakhta hai:\n- Kitna jaldi respond karta hai?\n- Kab se chup hai?\n- Kya overloaded signs dikh rahe hain?\n\nAll from observable behavioral signals \u2014 no mind-reading.",
+    "methods": [
+     {
+      "name": "tune_latency_thresholds",
+      "line": 94,
+      "end": 109,
+      "abstract": false,
+      "args": [
+       "cls",
+       "fast",
+       "normal",
+       "slow",
+       "silence"
+      ],
+      "async": false,
+      "doc": "Adapts human response latency categorizations based on user typing/interaction dynamics."
+     },
+     {
+      "name": "__init__",
+      "line": 111,
+      "end": 116,
+      "abstract": false,
+      "args": [
+       "agent_id"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "update_belief",
+      "line": 118,
+      "end": 126,
+      "abstract": false,
+      "args": [
+       "topic",
+       "proposition",
+       "confidence",
+       "source"
+      ],
+      "async": false,
+      "doc": "Records or updates a proposition believed by this human agent."
+     },
+     {
+      "name": "get_belief",
+      "line": 128,
+      "end": 131,
+      "abstract": false,
+      "args": [
+       "topic"
+      ],
+      "async": false,
+      "doc": "Retrieves proposition believed by this agent for a given topic."
+     },
+     {
+      "name": "infer_false_belief",
+      "line": 133,
+      "end": 147,
+      "abstract": false,
+      "args": [
+       "topic",
+       "actual_fact"
+      ],
+      "async": false,
+      "doc": "Theory of Mind False-Belief check:\nDetects if this agent believes something that contradicts actual physical reality."
+     },
+     {
+      "name": "identify_knowledge_asymmetries",
+      "line": 149,
+      "end": 168,
+      "abstract": false,
+      "args": [
+       "ground_truth_reality"
+      ],
+      "async": false,
+      "doc": "Social Cognition / Perspective Taking:\nCompares this agent's internal assumed beliefs against system ground truth reality.\nReturns all discrepancies where the human holds an outdated, false, or conflicting belief."
+     },
+     {
+      "name": "record",
+      "line": 171,
+      "end": 173,
+      "abstract": false,
+      "args": [
+       "interaction"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "record_from_entity",
+      "line": 175,
+      "end": 185,
+      "abstract": false,
+      "args": [
+       "entity",
+       "now"
+      ],
+      "async": false,
+      "doc": "Extract interaction signals from entity state (uses updated_at for recency)."
+     },
+     {
+      "name": "observation_count",
+      "line": 188,
+      "end": 190,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "avg_latency",
+      "line": 192,
+      "end": 197,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "recent_latency",
+      "line": 199,
+      "end": 206,
+      "abstract": false,
+      "args": [
+       "last_n"
+      ],
+      "async": false,
+      "doc": "Average latency of the last N interactions."
+     },
+     {
+      "name": "silence_duration",
+      "line": 208,
+      "end": 214,
+      "abstract": false,
+      "args": [
+       "now"
+      ],
+      "async": false,
+      "doc": "Seconds since last interaction."
+     },
+     {
+      "name": "error_rate",
+      "line": 216,
+      "end": 222,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "Fraction of interactions that were failures (errors/timeouts)."
+     },
+     {
+      "name": "interaction_frequency",
+      "line": 224,
+      "end": 233,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "Interactions per minute over the tracked window."
+     },
+     {
+      "name": "latency_trend",
+      "line": 235,
+      "end": 247,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "Positive = latency increasing (slowing down).\nNegative = latency decreasing (speeding up)."
+     },
+     {
+      "name": "infer_engagement_state",
+      "line": 249,
+      "end": 289,
+      "abstract": false,
+      "args": [
+       "now"
+      ],
+      "async": false,
+      "doc": "Infer current engagement state from behavioral signals.\n\nDecision logic (in priority order):\n  1. Long silence \u2192 DISENGAGED\n  2. High error rate + slow \u2192 OVERLOADED\n  3. Fast, frequent \u2192 ACTIVE\n  4. Slow but steady \u2192 FOCUSED (deep work)\n  5. Low frequency \u2192 PASSIVE\n  6. Not enough data \u2192 UNKNOWN"
+     }
+    ]
+   },
+   {
+    "name": "HumanPredictor",
+    "line": 366,
+    "end": 553,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "BasePredictor"
+    ],
+    "doc": "Predicts human agent behavior, focus shifts, and engagement states.\n\nSignals used:\n  - Response latency patterns (fast/slow/irregular)\n  - Interaction frequency (interactions per minute)\n  - Silence duration (seconds since last activity)\n  - Error rate (fraction of failed interactions)\n  - Latency trend (improving or worsening)\n\nOutput per human entity:\n  - PredictionCandidate with intent predictions as PredictionEvents\n  - Confidence scaled by observation_count and engagement clarity\n  - Explanation includes matched behavioral rules\n\nHuman Analogy: Experienced coach jo apne athlete ke body la",
+    "methods": [
+     {
+      "name": "tune_calibration_weights",
+      "line": 400,
+      "end": 402,
+      "abstract": false,
+      "args": [
+       "cls"
+      ],
+      "async": false,
+      "doc": "Adapts empirical modulation weights for intent probability calibration."
+     },
+     {
+      "name": "register_state_intent",
+      "line": 405,
+      "end": 413,
+      "abstract": false,
+      "args": [
+       "cls",
+       "state",
+       "intent",
+       "probability",
+       "horizon"
+      ],
+      "async": false,
+      "doc": "Dynamically registers or updates intent prediction mapping."
+     },
+     {
+      "name": "predictor_name",
+      "line": 416,
+      "end": 417,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "predict_candidates",
+      "line": 419,
+      "end": 526,
+      "abstract": false,
+      "args": [
+       "request"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "update_agent_belief",
+      "line": 528,
+      "end": 531,
+      "abstract": false,
+      "args": [
+       "agent_id",
+       "topic",
+       "proposition",
+       "confidence",
+       "source"
+      ],
+      "async": false,
+      "doc": "Records or updates a proposition believed by a specific human agent."
+     },
+     {
+      "name": "get_agent_belief",
+      "line": 533,
+      "end": 537,
+      "abstract": false,
+      "args": [
+       "agent_id",
+       "topic"
+      ],
+      "async": false,
+      "doc": "Retrieves proposition believed by an agent for a given topic."
+     },
+     {
+      "name": "infer_agent_false_belief",
+      "line": 539,
+      "end": 543,
+      "abstract": false,
+      "args": [
+       "agent_id",
+       "topic",
+       "actual_fact"
+      ],
+      "async": false,
+      "doc": "Theory of Mind check: detects if an agent holds a false belief contradicting actual reality."
+     },
+     {
+      "name": "identify_agent_knowledge_asymmetries",
+      "line": 545,
+      "end": 553,
+      "abstract": false,
+      "args": [
+       "agent_id",
+       "ground_truth_reality"
+      ],
+      "async": false,
+      "doc": "Theory of Mind / Social Cognition:\nIdentifies knowledge asymmetries / false beliefs for a specific agent\ncompared against the physical ground truth state."
+     }
+    ]
+   }
+  ],
+  "funcs": [
+   {
+    "name": "_get_or_create_model",
+    "line": 300,
+    "end": 307,
+    "args": [
+     "agent_id"
+    ],
+    "async": false,
+    "doc": ""
+   },
+   {
+    "name": "register_state_intent",
+    "line": 345,
+    "end": 363,
+    "args": [
+     "state",
+     "intent",
+     "probability",
+     "horizon"
+    ],
+    "async": false,
+    "doc": "Dynamically registers or updates intent prediction mapping for human engagement states."
+   }
+  ],
+  "imports": [
+   {
+    "name": "time",
+    "orig": "time",
+    "module": "time",
+    "rel": "",
+    "is_module": false,
+    "line": 29
+   },
+   {
+    "name": "math",
+    "orig": "math",
+    "module": "math",
+    "rel": "",
+    "is_module": false,
+    "line": 30
+   },
+   {
+    "name": "threading",
+    "orig": "threading",
+    "module": "threading",
+    "rel": "",
+    "is_module": false,
+    "line": 31
+   },
+   {
+    "name": "defaultdict",
+    "orig": "defaultdict",
+    "module": "collections",
+    "rel": "",
+    "is_module": false,
+    "line": 32
+   },
+   {
+    "name": "deque",
+    "orig": "deque",
+    "module": "collections",
+    "rel": "",
+    "is_module": false,
+    "line": 32
+   },
+   {
+    "name": "dataclass",
+    "orig": "dataclass",
+    "module": "dataclasses",
+    "rel": "",
+    "is_module": false,
+    "line": 33
+   },
+   {
+    "name": "field",
+    "orig": "field",
+    "module": "dataclasses",
+    "rel": "",
+    "is_module": false,
+    "line": 33
+   },
+   {
+    "name": "Enum",
+    "orig": "Enum",
+    "module": "enum",
+    "rel": "",
+    "is_module": false,
+    "line": 34
+   },
+   {
+    "name": "Tuple",
+    "orig": "Tuple",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 35
+   },
+   {
+    "name": "Dict",
+    "orig": "Dict",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 35
+   },
+   {
+    "name": "List",
+    "orig": "List",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 35
+   },
+   {
+    "name": "Optional",
+    "orig": "Optional",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 35
+   },
+   {
+    "name": "Deque",
+    "orig": "Deque",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 35
+   },
+   {
+    "name": "DefaultDict",
+    "orig": "DefaultDict",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 35
+   },
+   {
+    "name": "Any",
+    "orig": "Any",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 35
+   },
+   {
+    "name": "UUID",
+    "orig": "UUID",
+    "module": "uuid",
+    "rel": "",
+    "is_module": false,
+    "line": 36
+   },
+   {
+    "name": "uuid4",
+    "orig": "uuid4",
+    "module": "uuid",
+    "rel": "",
+    "is_module": false,
+    "line": 36
+   },
+   {
+    "name": "BasePredictor",
+    "orig": "BasePredictor",
+    "module": "systems.prediction.predictors.base",
+    "rel": "systems/prediction/predictors/base.py",
+    "is_module": false,
+    "line": 38
+   },
+   {
+    "name": "PredictionRequest",
+    "orig": "PredictionRequest",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 39
+   },
+   {
+    "name": "PredictionCandidate",
+    "orig": "PredictionCandidate",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 39
+   },
+   {
+    "name": "PredictionTimeline",
+    "orig": "PredictionTimeline",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 39
+   },
+   {
+    "name": "PredictionEvent",
+    "orig": "PredictionEvent",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 39
+   },
+   {
+    "name": "PredictionConfidence",
+    "orig": "PredictionConfidence",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 39
+   },
+   {
+    "name": "PredictionExplanation",
+    "orig": "PredictionExplanation",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 39
+   },
+   {
+    "name": "Entity",
+    "orig": "Entity",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 43
+   },
+   {
+    "name": "EntityType",
+    "orig": "EntityType",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 43
+   }
+  ],
+  "findings": [],
+  "edges": [
+   {
+    "edge_id": "E05808",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AgentBehaviorModel.infer_false_belief",
+    "target_layer": "SG_COGNITION",
+    "target_node": "AgentBehaviorModel.get_belief",
+    "signal_name": "AgentBehaviorModel.get_belief",
+    "payload_or_schema": "topic",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/predictors/human.py:138 -> systems/prediction/predictors/human.py:AgentBehaviorModel.get_belief",
+    "note": ""
+   },
+   {
+    "edge_id": "E05809",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AgentBehaviorModel.record_from_entity",
+    "target_layer": "SG_COGNITION",
+    "target_node": "AgentBehaviorModel.record",
+    "signal_name": "AgentBehaviorModel.record",
+    "payload_or_schema": "interaction",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/predictors/human.py:185 -> systems/prediction/predictors/human.py:AgentBehaviorModel.record",
+    "note": ""
+   },
+   {
+    "edge_id": "E05810",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AgentBehaviorModel.infer_engagement_state",
+    "target_layer": "SG_COGNITION",
+    "target_node": "AgentBehaviorModel.silence_duration",
+    "signal_name": "AgentBehaviorModel.silence_duration",
+    "payload_or_schema": "now",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/predictors/human.py:264 -> systems/prediction/predictors/human.py:AgentBehaviorModel.silence_duration",
+    "note": ""
+   },
+   {
+    "edge_id": "E05811",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AgentBehaviorModel.infer_engagement_state",
+    "target_layer": "SG_COGNITION",
+    "target_node": "AgentBehaviorModel.recent_latency",
+    "signal_name": "AgentBehaviorModel.recent_latency",
+    "payload_or_schema": "last_n",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/predictors/human.py:268 -> systems/prediction/predictors/human.py:AgentBehaviorModel.recent_latency",
+    "note": ""
+   },
+   {
+    "edge_id": "E05812",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AgentBehaviorModel.infer_engagement_state",
+    "target_layer": "SG_COGNITION",
+    "target_node": "AgentBehaviorModel.error_rate",
+    "signal_name": "AgentBehaviorModel.error_rate",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/predictors/human.py:269 -> systems/prediction/predictors/human.py:AgentBehaviorModel.error_rate",
+    "note": ""
+   },
+   {
+    "edge_id": "E05813",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AgentBehaviorModel.infer_engagement_state",
+    "target_layer": "SG_COGNITION",
+    "target_node": "AgentBehaviorModel.interaction_frequency",
+    "signal_name": "AgentBehaviorModel.interaction_frequency",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/predictors/human.py:270 -> systems/prediction/predictors/human.py:AgentBehaviorModel.interaction_frequency",
+    "note": ""
+   },
+   {
+    "edge_id": "E05814",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AgentBehaviorModel.infer_engagement_state",
+    "target_layer": "SG_COGNITION",
+    "target_node": "AgentBehaviorModel.latency_trend",
+    "signal_name": "AgentBehaviorModel.latency_trend",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/predictors/human.py:271 -> systems/prediction/predictors/human.py:AgentBehaviorModel.latency_trend",
+    "note": ""
+   },
+   {
+    "edge_id": "E05815",
+    "source_layer": "SG_COGNITION",
+    "source_node": "_get_or_create_model",
+    "target_layer": "SG_COGNITION",
+    "target_node": "AgentBehaviorModel.__init__",
+    "signal_name": "AgentBehaviorModel.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/prediction/predictors/human.py:306 -> systems/prediction/predictors/human.py:AgentBehaviorModel.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E05816",
+    "source_layer": "SG_COGNITION",
+    "source_node": "HumanPredictor.register_state_intent",
+    "target_layer": "SG_COGNITION",
+    "target_node": "register_state_intent",
+    "signal_name": "register_state_intent",
+    "payload_or_schema": "state,intent,probability,horizon",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/predictors/human.py:413 -> systems/prediction/predictors/human.py:register_state_intent",
+    "note": ""
+   },
+   {
+    "edge_id": "E05817",
+    "source_layer": "SG_COGNITION",
+    "source_node": "HumanPredictor.predict_candidates",
+    "target_layer": "SG_COGNITION",
+    "target_node": "_get_or_create_model",
+    "signal_name": "_get_or_create_model",
+    "payload_or_schema": "agent_id",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/predictors/human.py:434 -> systems/prediction/predictors/human.py:_get_or_create_model",
+    "note": ""
+   },
+   {
+    "edge_id": "E05818",
+    "source_layer": "SG_COGNITION",
+    "source_node": "HumanPredictor.predict_candidates",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionEvent",
+    "signal_name": "PredictionEvent",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/predictors/human.py:465 -> systems/prediction/models.py:PredictionEvent",
+    "note": ""
+   },
+   {
+    "edge_id": "E05819",
+    "source_layer": "SG_COGNITION",
+    "source_node": "HumanPredictor.predict_candidates",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionEvent",
+    "signal_name": "PredictionEvent",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/predictors/human.py:478 -> systems/prediction/models.py:PredictionEvent",
+    "note": ""
+   },
+   {
+    "edge_id": "E05820",
+    "source_layer": "SG_COGNITION",
+    "source_node": "HumanPredictor.predict_candidates",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionTimeline",
+    "signal_name": "PredictionTimeline",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/predictors/human.py:493 -> systems/prediction/models.py:PredictionTimeline",
+    "note": ""
+   },
+   {
+    "edge_id": "E05821",
+    "source_layer": "SG_COGNITION",
+    "source_node": "HumanPredictor.predict_candidates",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionConfidence",
+    "signal_name": "PredictionConfidence",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/predictors/human.py:497 -> systems/prediction/models.py:PredictionConfidence",
+    "note": ""
+   },
+   {
+    "edge_id": "E05822",
+    "source_layer": "SG_COGNITION",
+    "source_node": "HumanPredictor.predict_candidates",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionExplanation",
+    "signal_name": "PredictionExplanation",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/predictors/human.py:503 -> systems/prediction/models.py:PredictionExplanation",
+    "note": ""
+   },
+   {
+    "edge_id": "E05823",
+    "source_layer": "SG_COGNITION",
+    "source_node": "HumanPredictor.predict_candidates",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionCandidate",
+    "signal_name": "PredictionCandidate",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/predictors/human.py:518 -> systems/prediction/models.py:PredictionCandidate",
+    "note": ""
+   },
+   {
+    "edge_id": "E05824",
+    "source_layer": "SG_COGNITION",
+    "source_node": "HumanPredictor.update_agent_belief",
+    "target_layer": "SG_COGNITION",
+    "target_node": "_get_or_create_model",
+    "signal_name": "_get_or_create_model",
+    "payload_or_schema": "agent_id",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/predictors/human.py:530 -> systems/prediction/predictors/human.py:_get_or_create_model",
+    "note": ""
+   }
+  ],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "systems/prediction/predictors/motion.py",
+  "slice": "s11_systems_prediction_primitives",
+  "lines": 135,
+  "bytes": 5813,
+  "doc": "",
+  "classes": [
+   {
+    "name": "MotionPredictor",
+    "line": 11,
+    "end": 135,
+    "abstract": false,
+    "attrs": [
+     [
+      "time_offsets",
+      19
+     ],
+     [
+      "base_confidence",
+      20
+     ],
+     [
+      "decay_rate",
+      21
+     ]
+    ],
+    "bases": [
+     "BasePredictor"
+    ],
+    "doc": "Predicts future physical coordinates of entities using linear kinematics.",
+    "methods": [
+     {
+      "name": "__init__",
+      "line": 18,
+      "end": 21,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "tune_parameters",
+      "line": 23,
+      "end": 35,
+      "abstract": false,
+      "args": [
+       "time_offsets",
+       "base_confidence",
+       "decay_rate"
+      ],
+      "async": false,
+      "doc": "Adapts kinematics extrapolation horizons and confidence decay."
+     },
+     {
+      "name": "predictor_name",
+      "line": 38,
+      "end": 39,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "predict_candidates",
+      "line": 41,
+      "end": 135,
+      "abstract": false,
+      "args": [
+       "request"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "time",
+    "orig": "time",
+    "module": "time",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "Tuple",
+    "orig": "Tuple",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "List",
+    "orig": "List",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "Optional",
+    "orig": "Optional",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "uuid4",
+    "orig": "uuid4",
+    "module": "uuid",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "BasePredictor",
+    "orig": "BasePredictor",
+    "module": "systems.prediction.predictors.base",
+    "rel": "systems/prediction/predictors/base.py",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "PredictionRequest",
+    "orig": "PredictionRequest",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "PredictionCandidate",
+    "orig": "PredictionCandidate",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "PredictionTimeline",
+    "orig": "PredictionTimeline",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "PredictionEvent",
+    "orig": "PredictionEvent",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "PredictionConfidence",
+    "orig": "PredictionConfidence",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "PredictionExplanation",
+    "orig": "PredictionExplanation",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "Entity",
+    "orig": "Entity",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 9
+   },
+   {
+    "name": "SpatialState",
+    "orig": "SpatialState",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 9
+   },
+   {
+    "name": "replace",
+    "orig": "replace",
+    "module": "dataclasses",
+    "rel": "",
+    "is_module": false,
+    "line": 96
+   }
+  ],
+  "findings": [],
+  "edges": [
+   {
+    "edge_id": "E05825",
+    "source_layer": "SG_COGNITION",
+    "source_node": "MotionPredictor.predict_candidates",
+    "target_layer": "SG_CONTRACTS",
+    "target_node": "SpatialState",
+    "signal_name": "SpatialState",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/predictors/motion.py:87 -> models/cycle_models.py:SpatialState",
+    "note": ""
+   },
+   {
+    "edge_id": "E05826",
+    "source_layer": "SG_COGNITION",
+    "source_node": "MotionPredictor.predict_candidates",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionEvent",
+    "signal_name": "PredictionEvent",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/predictors/motion.py:101 -> systems/prediction/models.py:PredictionEvent",
+    "note": ""
+   },
+   {
+    "edge_id": "E05827",
+    "source_layer": "SG_COGNITION",
+    "source_node": "MotionPredictor.predict_candidates",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionTimeline",
+    "signal_name": "PredictionTimeline",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/predictors/motion.py:113 -> systems/prediction/models.py:PredictionTimeline",
+    "note": ""
+   },
+   {
+    "edge_id": "E05828",
+    "source_layer": "SG_COGNITION",
+    "source_node": "MotionPredictor.predict_candidates",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionExplanation",
+    "signal_name": "PredictionExplanation",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/predictors/motion.py:119 -> systems/prediction/models.py:PredictionExplanation",
+    "note": ""
+   },
+   {
+    "edge_id": "E05829",
+    "source_layer": "SG_COGNITION",
+    "source_node": "MotionPredictor.predict_candidates",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionCandidate",
+    "signal_name": "PredictionCandidate",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/predictors/motion.py:125 -> systems/prediction/models.py:PredictionCandidate",
+    "note": ""
+   },
+   {
+    "edge_id": "E05830",
+    "source_layer": "SG_COGNITION",
+    "source_node": "MotionPredictor.predict_candidates",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionConfidence",
+    "signal_name": "PredictionConfidence",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/predictors/motion.py:130 -> systems/prediction/models.py:PredictionConfidence",
+    "note": ""
+   }
+  ],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "systems/prediction/predictors/registry.py",
+  "slice": "s11_systems_prediction_primitives",
+  "lines": 27,
+  "bytes": 996,
+  "doc": "",
+  "classes": [
+   {
+    "name": "PredictorRegistry",
+    "line": 5,
+    "end": 27,
+    "abstract": false,
+    "attrs": [
+     [
+      "_predictors",
+      8
+     ],
+     [
+      "_lock",
+      9
+     ]
+    ],
+    "bases": [
+     "IPredictorRegistry"
+    ],
+    "doc": "Thread-safe registry for managing pluggable prediction modules.",
+    "methods": [
+     {
+      "name": "__init__",
+      "line": 7,
+      "end": 9,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "register_predictor",
+      "line": 11,
+      "end": 14,
+      "abstract": false,
+      "args": [
+       "predictor"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "unregister_predictor",
+      "line": 16,
+      "end": 19,
+      "abstract": false,
+      "args": [
+       "name"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "get_predictor",
+      "line": 21,
+      "end": 23,
+      "abstract": false,
+      "args": [
+       "name"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "get_all_predictors",
+      "line": 25,
+      "end": 27,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "threading",
+    "orig": "threading",
+    "module": "threading",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "Optional",
+    "orig": "Optional",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "Tuple",
+    "orig": "Tuple",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "Dict",
+    "orig": "Dict",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "IPredictorRegistry",
+    "orig": "IPredictorRegistry",
+    "module": "systems.prediction.interfaces",
+    "rel": "systems/prediction/interfaces.py",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "IPredictor",
+    "orig": "IPredictor",
+    "module": "systems.prediction.interfaces",
+    "rel": "systems/prediction/interfaces.py",
+    "is_module": false,
+    "line": 3
+   }
+  ],
+  "findings": [],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "systems/prediction/predictors/relationship.py",
+  "slice": "s11_systems_prediction_primitives",
+  "lines": 122,
+  "bytes": 5454,
+  "doc": "",
+  "classes": [
+   {
+    "name": "RelationshipPredictor",
+    "line": 11,
+    "end": 122,
+    "abstract": false,
+    "attrs": [
+     [
+      "distance_threshold",
+      19
+     ],
+     [
+      "base_confidence",
+      20
+     ],
+     [
+      "decay_rate",
+      21
+     ]
+    ],
+    "bases": [
+     "BasePredictor"
+    ],
+    "doc": "Predicts changes in graph relationship edges based on spatial proximity transitions.",
+    "methods": [
+     {
+      "name": "__init__",
+      "line": 18,
+      "end": 21,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "tune_parameters",
+      "line": 23,
+      "end": 35,
+      "abstract": false,
+      "args": [
+       "distance_threshold",
+       "base_confidence",
+       "decay_rate"
+      ],
+      "async": false,
+      "doc": "Adapts spatial proximity threshold and confidence decay parameters."
+     },
+     {
+      "name": "predictor_name",
+      "line": 38,
+      "end": 39,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "predict_candidates",
+      "line": 41,
+      "end": 122,
+      "abstract": false,
+      "args": [
+       "request"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "math",
+    "orig": "math",
+    "module": "math",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "Tuple",
+    "orig": "Tuple",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "Optional",
+    "orig": "Optional",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "uuid4",
+    "orig": "uuid4",
+    "module": "uuid",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "BasePredictor",
+    "orig": "BasePredictor",
+    "module": "systems.prediction.predictors.base",
+    "rel": "systems/prediction/predictors/base.py",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "PredictionRequest",
+    "orig": "PredictionRequest",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "PredictionCandidate",
+    "orig": "PredictionCandidate",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "PredictionTimeline",
+    "orig": "PredictionTimeline",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "PredictionEvent",
+    "orig": "PredictionEvent",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "PredictionConfidence",
+    "orig": "PredictionConfidence",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "PredictionExplanation",
+    "orig": "PredictionExplanation",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "Relationship",
+    "orig": "Relationship",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 9
+   },
+   {
+    "name": "RelationshipType",
+    "orig": "RelationshipType",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 9
+   }
+  ],
+  "findings": [],
+  "edges": [
+   {
+    "edge_id": "E05831",
+    "source_layer": "SG_COGNITION",
+    "source_node": "RelationshipPredictor.predict_candidates",
+    "target_layer": "SG_CONTRACTS",
+    "target_node": "Relationship",
+    "signal_name": "Relationship",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/predictors/relationship.py:74 -> models/cycle_models.py:Relationship",
+    "note": ""
+   },
+   {
+    "edge_id": "E05832",
+    "source_layer": "SG_COGNITION",
+    "source_node": "RelationshipPredictor.predict_candidates",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionEvent",
+    "signal_name": "PredictionEvent",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/predictors/relationship.py:88 -> systems/prediction/models.py:PredictionEvent",
+    "note": ""
+   },
+   {
+    "edge_id": "E05833",
+    "source_layer": "SG_COGNITION",
+    "source_node": "RelationshipPredictor.predict_candidates",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionTimeline",
+    "signal_name": "PredictionTimeline",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/predictors/relationship.py:100 -> systems/prediction/models.py:PredictionTimeline",
+    "note": ""
+   },
+   {
+    "edge_id": "E05834",
+    "source_layer": "SG_COGNITION",
+    "source_node": "RelationshipPredictor.predict_candidates",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionExplanation",
+    "signal_name": "PredictionExplanation",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/predictors/relationship.py:106 -> systems/prediction/models.py:PredictionExplanation",
+    "note": ""
+   },
+   {
+    "edge_id": "E05835",
+    "source_layer": "SG_COGNITION",
+    "source_node": "RelationshipPredictor.predict_candidates",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionCandidate",
+    "signal_name": "PredictionCandidate",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/predictors/relationship.py:112 -> systems/prediction/models.py:PredictionCandidate",
+    "note": ""
+   },
+   {
+    "edge_id": "E05836",
+    "source_layer": "SG_COGNITION",
+    "source_node": "RelationshipPredictor.predict_candidates",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionConfidence",
+    "signal_name": "PredictionConfidence",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/predictors/relationship.py:117 -> systems/prediction/models.py:PredictionConfidence",
+    "note": ""
+   }
+  ],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "systems/prediction/predictors/state.py",
+  "slice": "s11_systems_prediction_primitives",
+  "lines": 86,
+  "bytes": 3508,
+  "doc": "",
+  "classes": [
+   {
+    "name": "StatePredictor",
+    "line": 9,
+    "end": 86,
+    "abstract": false,
+    "attrs": [
+     [
+      "horizon_seconds",
+      17
+     ],
+     [
+      "decay_rate",
+      18
+     ],
+     [
+      "base_confidence",
+      19
+     ]
+    ],
+    "bases": [
+     "BasePredictor"
+    ],
+    "doc": "Predicts changes in logical entity attributes using Markov transition models.",
+    "methods": [
+     {
+      "name": "__init__",
+      "line": 16,
+      "end": 19,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "tune_parameters",
+      "line": 21,
+      "end": 33,
+      "abstract": false,
+      "args": [
+       "horizon_seconds",
+       "decay_rate",
+       "base_confidence"
+      ],
+      "async": false,
+      "doc": "Adapts Markov state prediction horizon and confidence parameters."
+     },
+     {
+      "name": "predictor_name",
+      "line": 36,
+      "end": 37,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "predict_candidates",
+      "line": 39,
+      "end": 86,
+      "abstract": false,
+      "args": [
+       "request"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "Tuple",
+    "orig": "Tuple",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "Optional",
+    "orig": "Optional",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "uuid4",
+    "orig": "uuid4",
+    "module": "uuid",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "BasePredictor",
+    "orig": "BasePredictor",
+    "module": "systems.prediction.predictors.base",
+    "rel": "systems/prediction/predictors/base.py",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "PredictionRequest",
+    "orig": "PredictionRequest",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "PredictionCandidate",
+    "orig": "PredictionCandidate",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "PredictionTimeline",
+    "orig": "PredictionTimeline",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "PredictionEvent",
+    "orig": "PredictionEvent",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "PredictionConfidence",
+    "orig": "PredictionConfidence",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "PredictionExplanation",
+    "orig": "PredictionExplanation",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 4
+   }
+  ],
+  "findings": [],
+  "edges": [
+   {
+    "edge_id": "E05837",
+    "source_layer": "SG_COGNITION",
+    "source_node": "StatePredictor.predict_candidates",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionEvent",
+    "signal_name": "PredictionEvent",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/predictors/state.py:52 -> systems/prediction/models.py:PredictionEvent",
+    "note": ""
+   },
+   {
+    "edge_id": "E05838",
+    "source_layer": "SG_COGNITION",
+    "source_node": "StatePredictor.predict_candidates",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionTimeline",
+    "signal_name": "PredictionTimeline",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/predictors/state.py:64 -> systems/prediction/models.py:PredictionTimeline",
+    "note": ""
+   },
+   {
+    "edge_id": "E05839",
+    "source_layer": "SG_COGNITION",
+    "source_node": "StatePredictor.predict_candidates",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionExplanation",
+    "signal_name": "PredictionExplanation",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/predictors/state.py:70 -> systems/prediction/models.py:PredictionExplanation",
+    "note": ""
+   },
+   {
+    "edge_id": "E05840",
+    "source_layer": "SG_COGNITION",
+    "source_node": "StatePredictor.predict_candidates",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionCandidate",
+    "signal_name": "PredictionCandidate",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/predictors/state.py:76 -> systems/prediction/models.py:PredictionCandidate",
+    "note": ""
+   },
+   {
+    "edge_id": "E05841",
+    "source_layer": "SG_COGNITION",
+    "source_node": "StatePredictor.predict_candidates",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionConfidence",
+    "signal_name": "PredictionConfidence",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/predictors/state.py:81 -> systems/prediction/models.py:PredictionConfidence",
+    "note": ""
+   }
+  ],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "systems/prediction/queue_manager.py",
+  "slice": "s11_systems_prediction_primitives",
+  "lines": 137,
+  "bytes": 5380,
+  "doc": "",
+  "classes": [
+   {
+    "name": "PredictionQueueManager",
+    "line": 10,
+    "end": 137,
+    "abstract": false,
+    "attrs": [
+     [
+      "_config",
+      13
+     ],
+     [
+      "_pipeline_runner",
+      14
+     ],
+     [
+      "_queue",
+      15
+     ],
+     [
+      "_workers",
+      16
+     ],
+     [
+      "_running",
+      17
+     ],
+     [
+      "_lock",
+      18
+     ],
+     [
+      "pending_results",
+      21
+     ],
+     [
+      "sessions",
+      23
+     ]
+    ],
+    "bases": [
+     "IPredictionQueueManager"
+    ],
+    "doc": "Manages asynchronous worker thread pools and request buffering.",
+    "methods": [
+     {
+      "name": "__init__",
+      "line": 12,
+      "end": 23,
+      "abstract": false,
+      "args": [
+       "config",
+       "pipeline_runner"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "initialize_workers",
+      "line": 25,
+      "end": 34,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "shutdown_workers",
+      "line": 36,
+      "end": 50,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "enqueue_request",
+      "line": 52,
+      "end": 78,
+      "abstract": false,
+      "args": [
+       "request"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "remove_session",
+      "line": 80,
+      "end": 84,
+      "abstract": false,
+      "args": [
+       "session_id"
+      ],
+      "async": false,
+      "doc": "Removes a session context cleanly from tracking."
+     },
+     {
+      "name": "_worker_loop",
+      "line": 86,
+      "end": 124,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "process_queue",
+      "line": 126,
+      "end": 128,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "get_queue_status",
+      "line": 130,
+      "end": 137,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "queue",
+    "orig": "queue",
+    "module": "queue",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "threading",
+    "orig": "threading",
+    "module": "threading",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "time",
+    "orig": "time",
+    "module": "time",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "Dict",
+    "orig": "Dict",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "Any",
+    "orig": "Any",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "Tuple",
+    "orig": "Tuple",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "Optional",
+    "orig": "Optional",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "Callable",
+    "orig": "Callable",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "UUID",
+    "orig": "UUID",
+    "module": "uuid",
+    "rel": "",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "replace",
+    "orig": "replace",
+    "module": "dataclasses",
+    "rel": "",
+    "is_module": false,
+    "line": 6
+   },
+   {
+    "name": "IPredictionQueueManager",
+    "orig": "IPredictionQueueManager",
+    "module": "systems.prediction.interfaces",
+    "rel": "systems/prediction/interfaces.py",
+    "is_module": false,
+    "line": 7
+   },
+   {
+    "name": "PredictionRequest",
+    "orig": "PredictionRequest",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 8
+   },
+   {
+    "name": "PredictionResult",
+    "orig": "PredictionResult",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 8
+   },
+   {
+    "name": "PredictionState",
+    "orig": "PredictionState",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 8
+   },
+   {
+    "name": "PredictionSession",
+    "orig": "PredictionSession",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 8
+   }
+  ],
+  "findings": [
+   {
+    "kind": "WHILE_TRUE",
+    "line": 87,
+    "text": "while True:"
+   },
+   {
+    "kind": "SLEEP",
+    "line": 124,
+    "text": "time.sleep(0.01)"
+   },
+   {
+    "kind": "SILENT_EXCEPT_PASS",
+    "line": 43,
+    "text": "except Exception: pass"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 43,
+    "text": "except Exception"
+   },
+   {
+    "kind": "SILENT_EXCEPT_PASS",
+    "line": 48,
+    "text": "except Exception: pass"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 48,
+    "text": "except Exception"
+   },
+   {
+    "kind": "WHILE_TRUE_LOOP",
+    "line": 87,
+    "text": "PredictionQueueManager._worker_loop"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 123,
+    "text": "except Exception"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 110,
+    "text": "except Exception"
+   }
+  ],
+  "edges": [
+   {
+    "edge_id": "E05842",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionQueueManager.shutdown_workers",
+    "target_layer": "EXTERNAL",
+    "target_node": "Queue.put_nowait",
+    "signal_name": "put_nowait",
+    "payload_or_schema": "-",
+    "transport_type": "QUEUE_PUT",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/prediction/queue_manager.py:42 -> external:Queue.put_nowait",
+    "note": ""
+   },
+   {
+    "edge_id": "E05843",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionQueueManager.enqueue_request",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionSession",
+    "signal_name": "PredictionSession",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/queue_manager.py:60 -> systems/prediction/models.py:PredictionSession",
+    "note": ""
+   },
+   {
+    "edge_id": "E05844",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionQueueManager.enqueue_request",
+    "target_layer": "EXTERNAL",
+    "target_node": "Queue.put",
+    "signal_name": "put",
+    "payload_or_schema": "-",
+    "transport_type": "QUEUE_PUT",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/prediction/queue_manager.py:71 -> external:Queue.put",
+    "note": ""
+   },
+   {
+    "edge_id": "E05845",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionQueueManager._worker_loop",
+    "target_layer": "EXTERNAL",
+    "target_node": "Queue.get",
+    "signal_name": "get",
+    "payload_or_schema": "-",
+    "transport_type": "QUEUE_GET",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/prediction/queue_manager.py:92 -> external:Queue.get",
+    "note": ""
+   }
+  ],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "systems/prediction/statistics.py",
+  "slice": "s11_systems_prediction_primitives",
+  "lines": 67,
+  "bytes": 2839,
+  "doc": "",
+  "classes": [
+   {
+    "name": "StatisticsTracker",
+    "line": 5,
+    "end": 67,
+    "abstract": false,
+    "attrs": [
+     [
+      "_lock",
+      8
+     ],
+     [
+      "_latencies",
+      9
+     ],
+     [
+      "_prediction_count",
+      10
+     ],
+     [
+      "_failure_count",
+      11
+     ],
+     [
+      "_budget_exceeded_count",
+      12
+     ],
+     [
+      "_cache_miss_count",
+      13
+     ],
+     [
+      "_cache_hit_count",
+      14
+     ],
+     [
+      "_fallback_count",
+      15
+     ],
+     [
+      "_timeout_count",
+      16
+     ],
+     [
+      "_hypotheses_counts",
+      17
+     ],
+     [
+      "_depth_counts",
+      18
+     ]
+    ],
+    "bases": [],
+    "doc": "Thread-safe performance statistics calculator for P95 and worst case latencies.",
+    "methods": [
+     {
+      "name": "__init__",
+      "line": 7,
+      "end": 18,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "record_run",
+      "line": 20,
+      "end": 38,
+      "abstract": false,
+      "args": [
+       "latency_ms",
+       "cache_hit",
+       "candidate_count",
+       "depth",
+       "fallback",
+       "budget_exceeded",
+       "timeout",
+       "failure"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "get_statistics",
+      "line": 40,
+      "end": 67,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "threading",
+    "orig": "threading",
+    "module": "threading",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "List",
+    "orig": "List",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "PredictionStatistics",
+    "orig": "PredictionStatistics",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 3
+   }
+  ],
+  "findings": [],
+  "edges": [
+   {
+    "edge_id": "E05846",
+    "source_layer": "SG_COGNITION",
+    "source_node": "StatisticsTracker.get_statistics",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionStatistics",
+    "signal_name": "PredictionStatistics",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/statistics.py:43 -> systems/prediction/models.py:PredictionStatistics",
+    "note": ""
+   },
+   {
+    "edge_id": "E05847",
+    "source_layer": "SG_COGNITION",
+    "source_node": "StatisticsTracker.get_statistics",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionStatistics",
+    "signal_name": "PredictionStatistics",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/statistics.py:54 -> systems/prediction/models.py:PredictionStatistics",
+    "note": ""
+   }
+  ],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "systems/prediction/system.py",
+  "slice": "s11_systems_prediction_primitives",
+  "lines": 432,
+  "bytes": 20147,
+  "doc": "",
+  "classes": [
+   {
+    "name": "PredictionSystem",
+    "line": 32,
+    "end": 432,
+    "abstract": false,
+    "attrs": [
+     [
+      "_config",
+      35
+     ],
+     [
+      "_registry",
+      36
+     ],
+     [
+      "_hooks",
+      37
+     ],
+     [
+      "_cache",
+      39
+     ],
+     [
+      "_history",
+      40
+     ],
+     [
+      "_stats",
+      41
+     ],
+     [
+      "_budget_manager",
+      42
+     ],
+     [
+      "_timeline_builder",
+      43
+     ],
+     [
+      "_confidence_engine",
+      44
+     ],
+     [
+      "_queue_manager",
+      46
+     ],
+     [
+      "_pipeline",
+      47
+     ],
+     [
+      "causal_engine",
+      48
+     ],
+     [
+      "metacognition_engine",
+      49
+     ],
+     [
+      "world_model",
+      50
+     ],
+     [
+      "episodic_simulator",
+      51
+     ],
+     [
+      "belief_tracker",
+      52
+     ],
+     [
+      "_lock",
+      53
+     ],
+     [
+      "_initialized",
+      54
+     ],
+     [
+      "_state",
+      55
+     ],
+     [
+      "simulator",
+      122
+     ]
+    ],
+    "bases": [
+     "IPredictionSystem"
+    ],
+    "doc": "The central orchestrator of the Phase 7 Prediction Engine Subsystem.",
+    "methods": [
+     {
+      "name": "__init__",
+      "line": 34,
+      "end": 55,
+      "abstract": false,
+      "args": [
+       "config"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "name",
+      "line": 58,
+      "end": 59,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "get_thread_budget",
+      "line": 61,
+      "end": 63,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "Dynamic thread budget: number of configured prediction worker threads."
+     },
+     {
+      "name": "registry",
+      "line": 66,
+      "end": 67,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "hooks",
+      "line": 70,
+      "end": 71,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "queue_manager",
+      "line": 74,
+      "end": 78,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "initialize",
+      "line": 80,
+      "end": 134,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "tune_simulator",
+      "line": 136,
+      "end": 143,
+      "abstract": false,
+      "args": [
+       "max_horizon_steps",
+       "decay_rate"
+      ],
+      "async": false,
+      "doc": "Adapts episodic simulator horizon and decay rate parameters dynamically."
+     },
+     {
+      "name": "shutdown",
+      "line": 145,
+      "end": 156,
+      "abstract": false,
+      "args": [
+       "wait"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "_execute_pipeline_sync",
+      "line": 158,
+      "end": 165,
+      "abstract": false,
+      "args": [
+       "request"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "predict",
+      "line": 167,
+      "end": 346,
+      "abstract": false,
+      "args": [
+       "reality",
+       "context"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "start_session",
+      "line": 348,
+      "end": 360,
+      "abstract": false,
+      "args": [
+       "context"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "get_session",
+      "line": 362,
+      "end": 365,
+      "abstract": false,
+      "args": [
+       "session_id"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "_build_empty_fallback_result",
+      "line": 367,
+      "end": 397,
+      "abstract": false,
+      "args": [
+       "request"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "get_health_status",
+      "line": 399,
+      "end": 432,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "time",
+    "orig": "time",
+    "module": "time",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "threading",
+    "orig": "threading",
+    "module": "threading",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "Optional",
+    "orig": "Optional",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "Tuple",
+    "orig": "Tuple",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "Dict",
+    "orig": "Dict",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "Any",
+    "orig": "Any",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "Callable",
+    "orig": "Callable",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "UUID",
+    "orig": "UUID",
+    "module": "uuid",
+    "rel": "",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "uuid4",
+    "orig": "uuid4",
+    "module": "uuid",
+    "rel": "",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "replace",
+    "orig": "replace",
+    "module": "dataclasses",
+    "rel": "",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "IPredictionSystem",
+    "orig": "IPredictionSystem",
+    "module": "interfaces.system_interfaces",
+    "rel": "interfaces/system_interfaces.py",
+    "is_module": false,
+    "line": 6
+   },
+   {
+    "name": "IPredictorRegistry",
+    "orig": "IPredictorRegistry",
+    "module": "systems.prediction.interfaces",
+    "rel": "systems/prediction/interfaces.py",
+    "is_module": false,
+    "line": 7
+   },
+   {
+    "name": "IPredictionHooksRegistry",
+    "orig": "IPredictionHooksRegistry",
+    "module": "systems.prediction.interfaces",
+    "rel": "systems/prediction/interfaces.py",
+    "is_module": false,
+    "line": 7
+   },
+   {
+    "name": "IPredictionQueueManager",
+    "orig": "IPredictionQueueManager",
+    "module": "systems.prediction.interfaces",
+    "rel": "systems/prediction/interfaces.py",
+    "is_module": false,
+    "line": 7
+   },
+   {
+    "name": "PredictionRequest",
+    "orig": "PredictionRequest",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 8
+   },
+   {
+    "name": "PredictionResult",
+    "orig": "PredictionResult",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 8
+   },
+   {
+    "name": "PredictionContext",
+    "orig": "PredictionContext",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 8
+   },
+   {
+    "name": "PredictionBudget",
+    "orig": "PredictionBudget",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 8
+   },
+   {
+    "name": "PredictionSeed",
+    "orig": "PredictionSeed",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 8
+   },
+   {
+    "name": "PredictionCandidate",
+    "orig": "PredictionCandidate",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 8
+   },
+   {
+    "name": "PredictionTimeline",
+    "orig": "PredictionTimeline",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 8
+   },
+   {
+    "name": "PredictionSession",
+    "orig": "PredictionSession",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 8
+   },
+   {
+    "name": "PredictionState",
+    "orig": "PredictionState",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 8
+   },
+   {
+    "name": "PredictionConfig",
+    "orig": "PredictionConfig",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 8
+   },
+   {
+    "name": "PredictionMetadata",
+    "orig": "PredictionMetadata",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 8
+   },
+   {
+    "name": "PredictionStatistics",
+    "orig": "PredictionStatistics",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 8
+   },
+   {
+    "name": "PredictionConfidence",
+    "orig": "PredictionConfidence",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 8
+   },
+   {
+    "name": "PredictionExplanation",
+    "orig": "PredictionExplanation",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 8
+   },
+   {
+    "name": "PredictorRegistry",
+    "orig": "PredictorRegistry",
+    "module": "systems.prediction.predictors.registry",
+    "rel": "systems/prediction/predictors/registry.py",
+    "is_module": false,
+    "line": 14
+   },
+   {
+    "name": "MotionPredictor",
+    "orig": "MotionPredictor",
+    "module": "systems.prediction.predictors.motion",
+    "rel": "systems/prediction/predictors/motion.py",
+    "is_module": false,
+    "line": 15
+   },
+   {
+    "name": "RelationshipPredictor",
+    "orig": "RelationshipPredictor",
+    "module": "systems.prediction.predictors.relationship",
+    "rel": "systems/prediction/predictors/relationship.py",
+    "is_module": false,
+    "line": 16
+   },
+   {
+    "name": "StatePredictor",
+    "orig": "StatePredictor",
+    "module": "systems.prediction.predictors.state",
+    "rel": "systems/prediction/predictors/state.py",
+    "is_module": false,
+    "line": 17
+   },
+   {
+    "name": "EnvironmentPredictor",
+    "orig": "EnvironmentPredictor",
+    "module": "systems.prediction.predictors.environment",
+    "rel": "systems/prediction/predictors/environment.py",
+    "is_module": false,
+    "line": 18
+   },
+   {
+    "name": "HumanPredictor",
+    "orig": "HumanPredictor",
+    "module": "systems.prediction.predictors.human",
+    "rel": "systems/prediction/predictors/human.py",
+    "is_module": false,
+    "line": 19
+   },
+   {
+    "name": "DevicePredictor",
+    "orig": "DevicePredictor",
+    "module": "systems.prediction.predictors.device",
+    "rel": "systems/prediction/predictors/device.py",
+    "is_module": false,
+    "line": 20
+   },
+   {
+    "name": "PredictionHooksRegistry",
+    "orig": "PredictionHooksRegistry",
+    "module": "systems.prediction.hooks_registry",
+    "rel": "systems/prediction/hooks_registry.py",
+    "is_module": false,
+    "line": 21
+   },
+   {
+    "name": "PredictionQueueManager",
+    "orig": "PredictionQueueManager",
+    "module": "systems.prediction.queue_manager",
+    "rel": "systems/prediction/queue_manager.py",
+    "is_module": false,
+    "line": 22
+   },
+   {
+    "name": "PredictionPipeline",
+    "orig": "PredictionPipeline",
+    "module": "systems.prediction.pipeline",
+    "rel": "systems/prediction/pipeline.py",
+    "is_module": false,
+    "line": 23
+   },
+   {
+    "name": "TimelineBuilder",
+    "orig": "TimelineBuilder",
+    "module": "systems.prediction.timeline_builder",
+    "rel": "systems/prediction/timeline_builder.py",
+    "is_module": false,
+    "line": 24
+   },
+   {
+    "name": "ConfidenceEngine",
+    "orig": "ConfidenceEngine",
+    "module": "systems.prediction.confidence_engine",
+    "rel": "systems/prediction/confidence_engine.py",
+    "is_module": false,
+    "line": 25
+   },
+   {
+    "name": "PredictionBudgetManager",
+    "orig": "PredictionBudgetManager",
+    "module": "systems.prediction.budget_manager",
+    "rel": "systems/prediction/budget_manager.py",
+    "is_module": false,
+    "line": 26
+   },
+   {
+    "name": "PredictionCache",
+    "orig": "PredictionCache",
+    "module": "systems.prediction.cache",
+    "rel": "systems/prediction/cache.py",
+    "is_module": false,
+    "line": 27
+   },
+   {
+    "name": "PredictionHistory",
+    "orig": "PredictionHistory",
+    "module": "systems.prediction.history",
+    "rel": "systems/prediction/history.py",
+    "is_module": false,
+    "line": 28
+   },
+   {
+    "name": "StatisticsTracker",
+    "orig": "StatisticsTracker",
+    "module": "systems.prediction.statistics",
+    "rel": "systems/prediction/statistics.py",
+    "is_module": false,
+    "line": 29
+   },
+   {
+    "name": "WorldModelRepresentation",
+    "orig": "WorldModelRepresentation",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 30
+   },
+   {
+    "name": "HealthStatus",
+    "orig": "HealthStatus",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 30
+   },
+   {
+    "name": "psutil",
+    "orig": "psutil",
+    "module": "psutil",
+    "rel": "",
+    "is_module": false,
+    "line": 415
+   },
+   {
+    "name": "os",
+    "orig": "os",
+    "module": "os",
+    "rel": "",
+    "is_module": false,
+    "line": 415
+   },
+   {
+    "name": "EpisodicSimulator",
+    "orig": "EpisodicSimulator",
+    "module": "systems.prediction.episodic_simulator",
+    "rel": "systems/prediction/episodic_simulator.py",
+    "is_module": false,
+    "line": 117
+   },
+   {
+    "name": "HumanBeliefTracker",
+    "orig": "HumanBeliefTracker",
+    "module": "systems.prediction.theory_of_mind.belief_tracker",
+    "rel": "systems/prediction/theory_of_mind/belief_tracker.py",
+    "is_module": false,
+    "line": 129
+   },
+   {
+    "name": "replace",
+    "orig": "replace",
+    "module": "dataclasses",
+    "rel": "",
+    "is_module": false,
+    "line": 376
+   },
+   {
+    "name": "RSSMemoryEstimator",
+    "orig": "RSSMemoryEstimator",
+    "module": "systems.common.resource_estimators",
+    "rel": "systems/common/resource_estimators.py",
+    "is_module": false,
+    "line": 419
+   }
+  ],
+  "findings": [
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 123,
+    "text": "except Exception"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 131,
+    "text": "except Exception"
+   },
+   {
+    "kind": "SILENT_EXCEPT_PASS",
+    "line": 299,
+    "text": "except Exception: pass"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 299,
+    "text": "except Exception"
+   },
+   {
+    "kind": "SILENT_EXCEPT_PASS",
+    "line": 275,
+    "text": "except Exception: pass"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 275,
+    "text": "except Exception"
+   },
+   {
+    "kind": "SILENT_EXCEPT_PASS",
+    "line": 291,
+    "text": "except Exception: pass"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 291,
+    "text": "except Exception"
+   },
+   {
+    "kind": "SILENT_EXCEPT_PASS",
+    "line": 379,
+    "text": "except Exception: pass"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 379,
+    "text": "except Exception"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 417,
+    "text": "except Exception"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 421,
+    "text": "except Exception"
+   }
+  ],
+  "edges": [
+   {
+    "edge_id": "E05848",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.__init__",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionConfig",
+    "signal_name": "PredictionConfig",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:35 -> systems/prediction/models.py:PredictionConfig",
+    "note": ""
+   },
+   {
+    "edge_id": "E05849",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.__init__",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictorRegistry.__init__",
+    "signal_name": "PredictorRegistry.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:36 -> systems/prediction/predictors/registry.py:PredictorRegistry.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E05850",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.__init__",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictorRegistry",
+    "signal_name": "PredictorRegistry",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:36 -> systems/prediction/predictors/registry.py:PredictorRegistry",
+    "note": ""
+   },
+   {
+    "edge_id": "E05851",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.__init__",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionHooksRegistry.__init__",
+    "signal_name": "PredictionHooksRegistry.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:37 -> systems/prediction/hooks_registry.py:PredictionHooksRegistry.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E05852",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.__init__",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionHooksRegistry",
+    "signal_name": "PredictionHooksRegistry",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:37 -> systems/prediction/hooks_registry.py:PredictionHooksRegistry",
+    "note": ""
+   },
+   {
+    "edge_id": "E05853",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.__init__",
+    "target_layer": "SG_COGNITION",
+    "target_node": "TimelineBuilder",
+    "signal_name": "TimelineBuilder",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:43 -> systems/prediction/timeline_builder.py:TimelineBuilder",
+    "note": ""
+   },
+   {
+    "edge_id": "E05854",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.__init__",
+    "target_layer": "SG_COGNITION",
+    "target_node": "ConfidenceEngine",
+    "signal_name": "ConfidenceEngine",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:44 -> systems/prediction/confidence_engine.py:ConfidenceEngine",
+    "note": ""
+   },
+   {
+    "edge_id": "E05855",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.initialize",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionCache.__init__",
+    "signal_name": "PredictionCache.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:86 -> systems/prediction/cache.py:PredictionCache.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E05856",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.initialize",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionCache",
+    "signal_name": "PredictionCache",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:86 -> systems/prediction/cache.py:PredictionCache",
+    "note": ""
+   },
+   {
+    "edge_id": "E05857",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.initialize",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionHistory.__init__",
+    "signal_name": "PredictionHistory.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:87 -> systems/prediction/history.py:PredictionHistory.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E05858",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.initialize",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionHistory",
+    "signal_name": "PredictionHistory",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:87 -> systems/prediction/history.py:PredictionHistory",
+    "note": ""
+   },
+   {
+    "edge_id": "E05859",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.initialize",
+    "target_layer": "SG_COGNITION",
+    "target_node": "StatisticsTracker.__init__",
+    "signal_name": "StatisticsTracker.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:88 -> systems/prediction/statistics.py:StatisticsTracker.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E05860",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.initialize",
+    "target_layer": "SG_COGNITION",
+    "target_node": "StatisticsTracker",
+    "signal_name": "StatisticsTracker",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:88 -> systems/prediction/statistics.py:StatisticsTracker",
+    "note": ""
+   },
+   {
+    "edge_id": "E05861",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.initialize",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionBudgetManager",
+    "signal_name": "PredictionBudgetManager",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:89 -> systems/prediction/budget_manager.py:PredictionBudgetManager",
+    "note": ""
+   },
+   {
+    "edge_id": "E05862",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.initialize",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionPipeline.__init__",
+    "signal_name": "PredictionPipeline.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:92 -> systems/prediction/pipeline.py:PredictionPipeline.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E05863",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.initialize",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionPipeline",
+    "signal_name": "PredictionPipeline",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:92 -> systems/prediction/pipeline.py:PredictionPipeline",
+    "note": ""
+   },
+   {
+    "edge_id": "E05864",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.initialize",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionQueueManager.__init__",
+    "signal_name": "PredictionQueueManager.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:100 -> systems/prediction/queue_manager.py:PredictionQueueManager.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E05865",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.initialize",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionQueueManager",
+    "signal_name": "PredictionQueueManager",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:100 -> systems/prediction/queue_manager.py:PredictionQueueManager",
+    "note": ""
+   },
+   {
+    "edge_id": "E05866",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.initialize",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionQueueManager.initialize_workers",
+    "signal_name": "PredictionQueueManager.initialize_workers",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:104 -> systems/prediction/queue_manager.py:PredictionQueueManager.initialize_workers",
+    "note": ""
+   },
+   {
+    "edge_id": "E05867",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.initialize",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictorRegistry.register_predictor",
+    "signal_name": "PredictorRegistry.register_predictor",
+    "payload_or_schema": "predictor",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:107 -> systems/prediction/predictors/registry.py:PredictorRegistry.register_predictor",
+    "note": ""
+   },
+   {
+    "edge_id": "E05868",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.initialize",
+    "target_layer": "SG_COGNITION",
+    "target_node": "MotionPredictor.__init__",
+    "signal_name": "MotionPredictor.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:107 -> systems/prediction/predictors/motion.py:MotionPredictor.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E05869",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.initialize",
+    "target_layer": "SG_COGNITION",
+    "target_node": "MotionPredictor",
+    "signal_name": "MotionPredictor",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:107 -> systems/prediction/predictors/motion.py:MotionPredictor",
+    "note": ""
+   },
+   {
+    "edge_id": "E05870",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.initialize",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictorRegistry.register_predictor",
+    "signal_name": "PredictorRegistry.register_predictor",
+    "payload_or_schema": "predictor",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:108 -> systems/prediction/predictors/registry.py:PredictorRegistry.register_predictor",
+    "note": ""
+   },
+   {
+    "edge_id": "E05871",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.initialize",
+    "target_layer": "SG_COGNITION",
+    "target_node": "RelationshipPredictor.__init__",
+    "signal_name": "RelationshipPredictor.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:108 -> systems/prediction/predictors/relationship.py:RelationshipPredictor.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E05872",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.initialize",
+    "target_layer": "SG_COGNITION",
+    "target_node": "RelationshipPredictor",
+    "signal_name": "RelationshipPredictor",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:108 -> systems/prediction/predictors/relationship.py:RelationshipPredictor",
+    "note": ""
+   },
+   {
+    "edge_id": "E05873",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.initialize",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictorRegistry.register_predictor",
+    "signal_name": "PredictorRegistry.register_predictor",
+    "payload_or_schema": "predictor",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:109 -> systems/prediction/predictors/registry.py:PredictorRegistry.register_predictor",
+    "note": ""
+   },
+   {
+    "edge_id": "E05874",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.initialize",
+    "target_layer": "SG_COGNITION",
+    "target_node": "StatePredictor.__init__",
+    "signal_name": "StatePredictor.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:109 -> systems/prediction/predictors/state.py:StatePredictor.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E05875",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.initialize",
+    "target_layer": "SG_COGNITION",
+    "target_node": "StatePredictor",
+    "signal_name": "StatePredictor",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:109 -> systems/prediction/predictors/state.py:StatePredictor",
+    "note": ""
+   },
+   {
+    "edge_id": "E05876",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.initialize",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictorRegistry.register_predictor",
+    "signal_name": "PredictorRegistry.register_predictor",
+    "payload_or_schema": "predictor",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:110 -> systems/prediction/predictors/registry.py:PredictorRegistry.register_predictor",
+    "note": ""
+   },
+   {
+    "edge_id": "E05877",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.initialize",
+    "target_layer": "SG_COGNITION",
+    "target_node": "EnvironmentPredictor",
+    "signal_name": "EnvironmentPredictor",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:110 -> systems/prediction/predictors/environment.py:EnvironmentPredictor",
+    "note": ""
+   },
+   {
+    "edge_id": "E05878",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.initialize",
+    "target_layer": "SG_COGNITION",
+    "target_node": "HumanPredictor",
+    "signal_name": "HumanPredictor",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:111 -> systems/prediction/predictors/human.py:HumanPredictor",
+    "note": ""
+   },
+   {
+    "edge_id": "E05879",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.initialize",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictorRegistry.register_predictor",
+    "signal_name": "PredictorRegistry.register_predictor",
+    "payload_or_schema": "predictor",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:112 -> systems/prediction/predictors/registry.py:PredictorRegistry.register_predictor",
+    "note": ""
+   },
+   {
+    "edge_id": "E05880",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.initialize",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictorRegistry.register_predictor",
+    "signal_name": "PredictorRegistry.register_predictor",
+    "payload_or_schema": "predictor",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:113 -> systems/prediction/predictors/registry.py:PredictorRegistry.register_predictor",
+    "note": ""
+   },
+   {
+    "edge_id": "E05881",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.initialize",
+    "target_layer": "SG_COGNITION",
+    "target_node": "DevicePredictor",
+    "signal_name": "DevicePredictor",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:113 -> systems/prediction/predictors/device.py:DevicePredictor",
+    "note": ""
+   },
+   {
+    "edge_id": "E05882",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.initialize",
+    "target_layer": "SG_COGNITION",
+    "target_node": "EpisodicSimulator.__init__",
+    "signal_name": "EpisodicSimulator.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/prediction/system.py:118 -> systems/prediction/episodic_simulator.py:EpisodicSimulator.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E05883",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.initialize",
+    "target_layer": "SG_COGNITION",
+    "target_node": "EpisodicSimulator",
+    "signal_name": "EpisodicSimulator",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/prediction/system.py:118 -> systems/prediction/episodic_simulator.py:EpisodicSimulator",
+    "note": ""
+   },
+   {
+    "edge_id": "E05884",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.initialize",
+    "target_layer": "SG_COGNITION",
+    "target_node": "HumanBeliefTracker.__init__",
+    "signal_name": "HumanBeliefTracker.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/prediction/system.py:130 -> systems/prediction/theory_of_mind/belief_tracker.py:HumanBeliefTracker.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E05885",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.initialize",
+    "target_layer": "SG_COGNITION",
+    "target_node": "HumanBeliefTracker",
+    "signal_name": "HumanBeliefTracker",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/prediction/system.py:130 -> systems/prediction/theory_of_mind/belief_tracker.py:HumanBeliefTracker",
+    "note": ""
+   },
+   {
+    "edge_id": "E05886",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.tune_simulator",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionSystem.initialize",
+    "signal_name": "PredictionSystem.initialize",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:140 -> systems/prediction/system.py:PredictionSystem.initialize",
+    "note": ""
+   },
+   {
+    "edge_id": "E05887",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.shutdown",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionQueueManager.shutdown_workers",
+    "signal_name": "PredictionQueueManager.shutdown_workers",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:151 -> systems/prediction/queue_manager.py:PredictionQueueManager.shutdown_workers",
+    "note": ""
+   },
+   {
+    "edge_id": "E05888",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.shutdown",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionCache.invalidate_all",
+    "signal_name": "PredictionCache.invalidate_all",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:154 -> systems/prediction/cache.py:PredictionCache.invalidate_all",
+    "note": ""
+   },
+   {
+    "edge_id": "E05889",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem._execute_pipeline_sync",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictorRegistry.get_all_predictors",
+    "signal_name": "PredictorRegistry.get_all_predictors",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:162 -> systems/prediction/predictors/registry.py:PredictorRegistry.get_all_predictors",
+    "note": ""
+   },
+   {
+    "edge_id": "E05890",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.predict",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionSystem.initialize",
+    "signal_name": "PredictionSystem.initialize",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:173 -> systems/prediction/system.py:PredictionSystem.initialize",
+    "note": ""
+   },
+   {
+    "edge_id": "E05891",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.predict",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionBudget",
+    "signal_name": "PredictionBudget",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:182 -> systems/prediction/models.py:PredictionBudget",
+    "note": ""
+   },
+   {
+    "edge_id": "E05892",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.predict",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionContext",
+    "signal_name": "PredictionContext",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:183 -> systems/prediction/models.py:PredictionContext",
+    "note": ""
+   },
+   {
+    "edge_id": "E05893",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.predict",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionRequest",
+    "signal_name": "PredictionRequest",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:190 -> systems/prediction/models.py:PredictionRequest",
+    "note": ""
+   },
+   {
+    "edge_id": "E05894",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.predict",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionSeed",
+    "signal_name": "PredictionSeed",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:197 -> systems/prediction/models.py:PredictionSeed",
+    "note": ""
+   },
+   {
+    "edge_id": "E05895",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.predict",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionSystem.get_session",
+    "signal_name": "PredictionSystem.get_session",
+    "payload_or_schema": "session_id",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:211 -> systems/prediction/system.py:PredictionSystem.get_session",
+    "note": ""
+   },
+   {
+    "edge_id": "E05896",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.predict",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionSystem._build_empty_fallback_result",
+    "signal_name": "PredictionSystem._build_empty_fallback_result",
+    "payload_or_schema": "request",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/prediction/system.py:235 -> systems/prediction/system.py:PredictionSystem._build_empty_fallback_result",
+    "note": ""
+   },
+   {
+    "edge_id": "E05897",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.predict",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionSystem._build_empty_fallback_result",
+    "signal_name": "PredictionSystem._build_empty_fallback_result",
+    "payload_or_schema": "request",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/prediction/system.py:242 -> systems/prediction/system.py:PredictionSystem._build_empty_fallback_result",
+    "note": ""
+   },
+   {
+    "edge_id": "E05898",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.predict",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionSystem._build_empty_fallback_result",
+    "signal_name": "PredictionSystem._build_empty_fallback_result",
+    "payload_or_schema": "request",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/prediction/system.py:245 -> systems/prediction/system.py:PredictionSystem._build_empty_fallback_result",
+    "note": ""
+   },
+   {
+    "edge_id": "E05899",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.predict",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionConfidence",
+    "signal_name": "PredictionConfidence",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/prediction/system.py:269 -> systems/prediction/models.py:PredictionConfidence",
+    "note": ""
+   },
+   {
+    "edge_id": "E05900",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.predict",
+    "target_layer": "SG_COGNITION",
+    "target_node": "EpisodicSimulator.simulate_episode",
+    "signal_name": "EpisodicSimulator.simulate_episode",
+    "payload_or_schema": "reality,horizon_steps,step_duration_sec",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/prediction/system.py:297 -> systems/prediction/episodic_simulator.py:EpisodicSimulator.simulate_episode",
+    "note": ""
+   },
+   {
+    "edge_id": "E05901",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.predict",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionResult",
+    "signal_name": "PredictionResult",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/prediction/system.py:316 -> systems/prediction/models.py:PredictionResult",
+    "note": ""
+   },
+   {
+    "edge_id": "E05902",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.predict",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionMetadata",
+    "signal_name": "PredictionMetadata",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/prediction/system.py:322 -> systems/prediction/models.py:PredictionMetadata",
+    "note": ""
+   },
+   {
+    "edge_id": "E05903",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.predict",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionSystem.get_session",
+    "signal_name": "PredictionSystem.get_session",
+    "payload_or_schema": "session_id",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/prediction/system.py:337 -> systems/prediction/system.py:PredictionSystem.get_session",
+    "note": ""
+   },
+   {
+    "edge_id": "E05904",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.start_session",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionSession",
+    "signal_name": "PredictionSession",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:351 -> systems/prediction/models.py:PredictionSession",
+    "note": ""
+   },
+   {
+    "edge_id": "E05905",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem._build_empty_fallback_result",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictorRegistry.get_predictor",
+    "signal_name": "PredictorRegistry.get_predictor",
+    "payload_or_schema": "name",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:369 -> systems/prediction/predictors/registry.py:PredictorRegistry.get_predictor",
+    "note": ""
+   },
+   {
+    "edge_id": "E05906",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem._build_empty_fallback_result",
+    "target_layer": "SG_COGNITION",
+    "target_node": "ConfidenceEngine.calculate_confidence",
+    "signal_name": "ConfidenceEngine.calculate_confidence",
+    "payload_or_schema": "request,candidate",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/prediction/system.py:375 -> systems/prediction/confidence_engine.py:ConfidenceEngine.calculate_confidence",
+    "note": ""
+   },
+   {
+    "edge_id": "E05907",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem._build_empty_fallback_result",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionCandidate",
+    "signal_name": "PredictionCandidate",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:383 -> systems/prediction/models.py:PredictionCandidate",
+    "note": ""
+   },
+   {
+    "edge_id": "E05908",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem._build_empty_fallback_result",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionTimeline",
+    "signal_name": "PredictionTimeline",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:387 -> systems/prediction/models.py:PredictionTimeline",
+    "note": ""
+   },
+   {
+    "edge_id": "E05909",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem._build_empty_fallback_result",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionConfidence",
+    "signal_name": "PredictionConfidence",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:388 -> systems/prediction/models.py:PredictionConfidence",
+    "note": ""
+   },
+   {
+    "edge_id": "E05910",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem._build_empty_fallback_result",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionExplanation",
+    "signal_name": "PredictionExplanation",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:389 -> systems/prediction/models.py:PredictionExplanation",
+    "note": ""
+   },
+   {
+    "edge_id": "E05911",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem._build_empty_fallback_result",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionResult",
+    "signal_name": "PredictionResult",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:392 -> systems/prediction/models.py:PredictionResult",
+    "note": ""
+   },
+   {
+    "edge_id": "E05912",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.get_health_status",
+    "target_layer": "SG_COGNITION",
+    "target_node": "RSSMemoryEstimator.get_rss_bytes",
+    "signal_name": "RSSMemoryEstimator.get_rss_bytes",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/prediction/system.py:420 -> systems/common/resource_estimators.py:RSSMemoryEstimator.get_rss_bytes",
+    "note": ""
+   },
+   {
+    "edge_id": "E05913",
+    "source_layer": "SG_COGNITION",
+    "source_node": "PredictionSystem.get_health_status",
+    "target_layer": "SG_CONTRACTS",
+    "target_node": "HealthStatus",
+    "signal_name": "HealthStatus",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/system.py:424 -> models/cycle_models.py:HealthStatus",
+    "note": ""
+   }
+  ],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "systems/prediction/theory_of_mind/__init__.py",
+  "slice": "s11_systems_prediction_primitives",
+  "lines": 10,
+  "bytes": 303,
+  "doc": "Theory of Mind Module \u2014 Social Cognition & Empathy Architecture\n==============================================================",
+  "classes": [],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "HumanBeliefTracker",
+    "orig": "HumanBeliefTracker",
+    "module": "systems.prediction.theory_of_mind.belief_tracker",
+    "rel": "systems/prediction/theory_of_mind/belief_tracker.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "BeliefDiscrepancy",
+    "orig": "BeliefDiscrepancy",
+    "module": "systems.prediction.theory_of_mind.belief_tracker",
+    "rel": "systems/prediction/theory_of_mind/belief_tracker.py",
+    "is_module": false,
+    "line": 5
+   }
+  ],
+  "findings": [],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "systems/prediction/theory_of_mind/belief_tracker.py",
+  "slice": "s11_systems_prediction_primitives",
+  "lines": 60,
+  "bytes": 2539,
+  "doc": "HumanBeliefTracker \u2014 Theory of Mind Wrapper\n============================================\nWraps existing HumanPredictor belief methods for ToM interface.\nUses ZERO new logic \u2014 only exposes existing _belief_state, update_belief(), infer_false_belief().",
+  "classes": [
+   {
+    "name": "BeliefDiscrepancy",
+    "line": 12,
+    "end": 16,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "HumanBeliefTracker",
+    "line": 18,
+    "end": 60,
+    "abstract": false,
+    "attrs": [
+     [
+      "predictor",
+      22
+     ],
+     [
+      "_primary_user_id",
+      23
+     ]
+    ],
+    "bases": [],
+    "doc": "Exposes HumanPredictor's existing belief tracking as Theory of Mind interface.",
+    "methods": [
+     {
+      "name": "__init__",
+      "line": 21,
+      "end": 23,
+      "abstract": false,
+      "args": [
+       "human_predictor"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "update_observed_human_attention",
+      "line": 25,
+      "end": 34,
+      "abstract": false,
+      "args": [
+       "active_window",
+       "gaze_target"
+      ],
+      "async": false,
+      "doc": "Records what human has visibly observed."
+     },
+     {
+      "name": "identify_knowledge_asymmetries",
+      "line": 36,
+      "end": 52,
+      "abstract": false,
+      "args": [
+       "ground_truth_reality"
+      ],
+      "async": false,
+      "doc": "Detects critical differences between true world state and human beliefs."
+     },
+     {
+      "name": "infer_false_belief",
+      "line": 54,
+      "end": 60,
+      "abstract": false,
+      "args": [
+       "topic",
+       "actual_fact"
+      ],
+      "async": false,
+      "doc": "Theory of Mind check: does human believe something false?"
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "dataclass",
+    "orig": "dataclass",
+    "module": "dataclasses",
+    "rel": "",
+    "is_module": false,
+    "line": 7
+   },
+   {
+    "name": "Any",
+    "orig": "Any",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 8
+   },
+   {
+    "name": "Dict",
+    "orig": "Dict",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 8
+   },
+   {
+    "name": "List",
+    "orig": "List",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 8
+   },
+   {
+    "name": "Optional",
+    "orig": "Optional",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 8
+   },
+   {
+    "name": "UUID",
+    "orig": "UUID",
+    "module": "uuid",
+    "rel": "",
+    "is_module": false,
+    "line": 9
+   }
+  ],
+  "findings": [],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "systems/prediction/timeline_builder.py",
+  "slice": "s11_systems_prediction_primitives",
+  "lines": 24,
+  "bytes": 980,
+  "doc": "",
+  "classes": [
+   {
+    "name": "TimelineBuilder",
+    "line": 6,
+    "end": 24,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "ITimelineBuilder"
+    ],
+    "doc": "Sorts and compiles predicted events into ordered future timelines.",
+    "methods": [
+     {
+      "name": "build_timeline",
+      "line": 8,
+      "end": 24,
+      "abstract": false,
+      "args": [
+       "request",
+       "candidates"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "Tuple",
+    "orig": "Tuple",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "uuid4",
+    "orig": "uuid4",
+    "module": "uuid",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "ITimelineBuilder",
+    "orig": "ITimelineBuilder",
+    "module": "systems.prediction.interfaces",
+    "rel": "systems/prediction/interfaces.py",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "PredictionRequest",
+    "orig": "PredictionRequest",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "PredictionCandidate",
+    "orig": "PredictionCandidate",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "PredictionTimeline",
+    "orig": "PredictionTimeline",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "PredictionEvent",
+    "orig": "PredictionEvent",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 4
+   }
+  ],
+  "findings": [],
+  "edges": [
+   {
+    "edge_id": "E05914",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TimelineBuilder.build_timeline",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionTimeline",
+    "signal_name": "PredictionTimeline",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/prediction/timeline_builder.py:20 -> systems/prediction/models.py:PredictionTimeline",
+    "note": ""
+   }
+  ],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "systems/prediction/validation_engine.py",
+  "slice": "s11_systems_prediction_primitives",
+  "lines": 113,
+  "bytes": 5073,
+  "doc": "",
+  "classes": [
+   {
+    "name": "ValidationEngine",
+    "line": 7,
+    "end": 113,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "IValidationEngine"
+    ],
+    "doc": "Calculates accuracy, FP/FN rates, ECE calibration error, and spatial drift errors.",
+    "methods": [
+     {
+      "name": "validate_historical_prediction",
+      "line": 9,
+      "end": 113,
+      "abstract": false,
+      "args": [
+       "prediction",
+       "actual_reality"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "math",
+    "orig": "math",
+    "module": "math",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "Dict",
+    "orig": "Dict",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "IValidationEngine",
+    "orig": "IValidationEngine",
+    "module": "systems.prediction.interfaces",
+    "rel": "systems/prediction/interfaces.py",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "PredictionResult",
+    "orig": "PredictionResult",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "WorldModelRepresentation",
+    "orig": "WorldModelRepresentation",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   }
+  ],
+  "findings": [],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "systems/primitives/__init__.py",
+  "slice": "s11_systems_prediction_primitives",
+  "lines": 16,
+  "bytes": 463,
+  "doc": "systems.primitives \u2014 Canonical Atomic Executable Primitives package for Ultron cognitive architecture.\n\nDefines the contract-validated atomic primitive actions (ACQUIRE, LOCATE, READ, WRITE,\nTRANSFORM, COMPARE, VERIFY, COMMUNICATE, OBSERVE, CREATE, MODIFY, REMOVE, WAIT, CONDITION_CHECK).",
+  "classes": [],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "AtomicPrimitive",
+    "orig": "AtomicPrimitive",
+    "module": "systems.goal.planner.primitive_registry",
+    "rel": "systems/goal/planner/primitive_registry.py",
+    "is_module": false,
+    "line": 8
+   },
+   {
+    "name": "PrimitiveRegistry",
+    "orig": "PrimitiveRegistry",
+    "module": "systems.goal.planner.primitive_registry",
+    "rel": "systems/goal/planner/primitive_registry.py",
+    "is_module": false,
+    "line": 8
+   }
+  ],
+  "findings": [],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ }
+]

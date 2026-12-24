@@ -1,0 +1,5591 @@
+[
+ {
+  "path": "systems/attention/__init__.py",
+  "slice": "s04_systems_attention_causal_common",
+  "lines": 7,
+  "bytes": 188,
+  "doc": "Attention System package initializer.\nExports the primary AttentionSystem for external imports.",
+  "classes": [],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "AttentionSystem",
+    "orig": "AttentionSystem",
+    "module": "systems.attention.system",
+    "rel": "systems/attention/system.py",
+    "is_module": false,
+    "line": 5
+   }
+  ],
+  "findings": [],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "systems/attention/engines/biasing.py",
+  "slice": "s04_systems_attention_causal_common",
+  "lines": 72,
+  "bytes": 2576,
+  "doc": "",
+  "classes": [
+   {
+    "name": "GoalBiasEngine",
+    "line": 6,
+    "end": 38,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": [
+     {
+      "name": "score",
+      "line": 11,
+      "end": 38,
+      "abstract": false,
+      "args": [
+       "node",
+       "context",
+       "path_weights",
+       "novel_weight",
+       "novel_cap"
+      ],
+      "async": false,
+      "doc": "Amplifies goals aligned representations.\nWhen active_goals is empty, applies novelty boost (novelty_score * 0.75 capped at 0.6).\nPure function: zero state, no caching, no side effects."
+     }
+    ]
+   },
+   {
+    "name": "IdentityBiasEngine",
+    "line": 41,
+    "end": 56,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": [
+     {
+      "name": "score",
+      "line": 43,
+      "end": 56,
+      "abstract": false,
+      "args": [
+       "node",
+       "context"
+      ],
+      "async": false,
+      "doc": "Amplify representations involving Self.\nPure function: zero state, no caching, no side effects."
+     }
+    ]
+   },
+   {
+    "name": "ContextFilter",
+    "line": 59,
+    "end": 72,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": [
+     {
+      "name": "score",
+      "line": 61,
+      "end": 72,
+      "abstract": false,
+      "args": [
+       "node",
+       "context"
+      ],
+      "async": false,
+      "doc": "Relevance filter based on active Working Memory nodes.\nPure function: zero state, no caching, no side effects."
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "Optional",
+    "orig": "Optional",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "Dict",
+    "orig": "Dict",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "Tuple",
+    "orig": "Tuple",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "UUID",
+    "orig": "UUID",
+    "module": "uuid",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "KnowledgeNode",
+    "orig": "KnowledgeNode",
+    "module": "models.knowledge_rep",
+    "rel": "models/knowledge_rep.py",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "AttentionContext",
+    "orig": "AttentionContext",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 4
+   }
+  ],
+  "findings": [
+   {
+    "kind": "DEFAULT_ZERO",
+    "line": 27,
+    "text": "novelty = node.attributes.get(\"novelty_score\", 0.0)"
+   },
+   {
+    "kind": "DEFAULT_ZERO",
+    "line": 38,
+    "text": "return float(path_weights.get(node.node_id, 0.0))"
+   }
+  ],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "systems/attention/engines/novelty.py",
+  "slice": "s04_systems_attention_causal_common",
+  "lines": 28,
+  "bytes": 1020,
+  "doc": "",
+  "classes": [
+   {
+    "name": "NoveltyDetector",
+    "line": 6,
+    "end": 28,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": [
+     {
+      "name": "score",
+      "line": 10,
+      "end": 28,
+      "abstract": false,
+      "args": [
+       "node",
+       "context",
+       "last_seen_timestamp",
+       "lambda_nov"
+      ],
+      "async": false,
+      "doc": "Computes novelty score by measuring recency decay against history.\nPure function: zero state, no caching, no side effects."
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "math",
+    "orig": "math",
+    "module": "math",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "Optional",
+    "orig": "Optional",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "KnowledgeNode",
+    "orig": "KnowledgeNode",
+    "module": "models.knowledge_rep",
+    "rel": "models/knowledge_rep.py",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "AttentionContext",
+    "orig": "AttentionContext",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 4
+   }
+  ],
+  "findings": [],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "systems/attention/engines/priority.py",
+  "slice": "s04_systems_attention_causal_common",
+  "lines": 36,
+  "bytes": 1321,
+  "doc": "",
+  "classes": [
+   {
+    "name": "PriorityEngine",
+    "line": 4,
+    "end": 36,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": [
+     {
+      "name": "score",
+      "line": 8,
+      "end": 36,
+      "abstract": false,
+      "args": [
+       "node",
+       "context",
+       "current_time"
+      ],
+      "async": false,
+      "doc": "Calculates time-critical urgency metrics.\nPure function: zero state, no caching, no side effects."
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "KnowledgeNode",
+    "orig": "KnowledgeNode",
+    "module": "models.knowledge_rep",
+    "rel": "models/knowledge_rep.py",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "AttentionContext",
+    "orig": "AttentionContext",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 2
+   }
+  ],
+  "findings": [
+   {
+    "kind": "SILENT_EXCEPT_PASS",
+    "line": 24,
+    "text": "except (ValueError, TypeError): pass"
+   },
+   {
+    "kind": "SILENT_EXCEPT_PASS",
+    "line": 33,
+    "text": "except (ValueError, TypeError): pass"
+   }
+  ],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "systems/attention/engines/saliency.py",
+  "slice": "s04_systems_attention_causal_common",
+  "lines": 14,
+  "bytes": 480,
+  "doc": "",
+  "classes": [
+   {
+    "name": "SaliencyEngine",
+    "line": 4,
+    "end": 14,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": [
+     {
+      "name": "score",
+      "line": 8,
+      "end": 14,
+      "abstract": false,
+      "args": [
+       "node",
+       "context"
+      ],
+      "async": false,
+      "doc": "Calculates the intrinsic physical or semantic signal strength of the node.\nPure function: zero state, no caching, no side effects."
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "KnowledgeNode",
+    "orig": "KnowledgeNode",
+    "module": "models.knowledge_rep",
+    "rel": "models/knowledge_rep.py",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "AttentionContext",
+    "orig": "AttentionContext",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 2
+   }
+  ],
+  "findings": [],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "systems/attention/exceptions.py",
+  "slice": "s04_systems_attention_causal_common",
+  "lines": 24,
+  "bytes": 684,
+  "doc": "",
+  "classes": [
+   {
+    "name": "AttentionError",
+    "line": 1,
+    "end": 3,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "Exception"
+    ],
+    "doc": "Base exception class for all errors in the Attention System.",
+    "methods": []
+   },
+   {
+    "name": "BudgetOverflowError",
+    "line": 6,
+    "end": 8,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "AttentionError"
+    ],
+    "doc": "Raised when the budget manager cannot fit mandatory focused items within limits.",
+    "methods": []
+   },
+   {
+    "name": "InterruptConflictError",
+    "line": 11,
+    "end": 13,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "AttentionError"
+    ],
+    "doc": "Raised when nested interrupts exceed maximum recovery checkpoint stack depth limits.",
+    "methods": []
+   },
+   {
+    "name": "InvalidContextError",
+    "line": 16,
+    "end": 18,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "AttentionError"
+    ],
+    "doc": "Raised when the provided AttentionContext is malformed or invalid.",
+    "methods": []
+   },
+   {
+    "name": "AttentionPipelineError",
+    "line": 21,
+    "end": 23,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "AttentionError"
+    ],
+    "doc": "Raised when a scoring thread or pipeline step fails and requires rollback.",
+    "methods": []
+   }
+  ],
+  "funcs": [],
+  "imports": [],
+  "findings": [],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "systems/attention/pipeline/budget.py",
+  "slice": "s04_systems_attention_causal_common",
+  "lines": 56,
+  "bytes": 2018,
+  "doc": "",
+  "classes": [
+   {
+    "name": "AttentionBudgetManager",
+    "line": 5,
+    "end": 55,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": [
+     {
+      "name": "calculate_starvation_boost",
+      "line": 7,
+      "end": 9,
+      "abstract": false,
+      "args": [
+       "cycles_skipped"
+      ],
+      "async": false,
+      "doc": "SF(N) = 1.0 + (cycles_skipped * 0.02)"
+     },
+     {
+      "name": "enforce_effort_limit",
+      "line": 12,
+      "end": 55,
+      "abstract": false,
+      "args": [
+       "candidates",
+       "budget"
+      ],
+      "async": false,
+      "doc": "Enforce effort total sum <= 1.0.\nIteratively decreases focus weights of lowest ranking candidates."
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "Tuple",
+    "orig": "Tuple",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "replace",
+    "orig": "replace",
+    "module": "dataclasses",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "AttentionCandidate",
+    "orig": "AttentionCandidate",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "AttentionBudget",
+    "orig": "AttentionBudget",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 3
+   }
+  ],
+  "findings": [],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "systems/attention/pipeline/decay.py",
+  "slice": "s04_systems_attention_causal_common",
+  "lines": 10,
+  "bytes": 301,
+  "doc": "",
+  "classes": [
+   {
+    "name": "AttentionDecayEngine",
+    "line": 3,
+    "end": 10,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": [
+     {
+      "name": "decay_score",
+      "line": 5,
+      "end": 10,
+      "abstract": false,
+      "args": [
+       "score",
+       "decay_rate"
+      ],
+      "async": false,
+      "doc": "Applies exponential focus decay factor on node score.\nA^{t+1} = A^t * exp(-decay_rate)"
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "math",
+    "orig": "math",
+    "module": "math",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   }
+  ],
+  "findings": [],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "systems/attention/pipeline/interrupt.py",
+  "slice": "s04_systems_attention_causal_common",
+  "lines": 43,
+  "bytes": 1515,
+  "doc": "",
+  "classes": [
+   {
+    "name": "InterruptManager",
+    "line": 6,
+    "end": 43,
+    "abstract": false,
+    "attrs": [
+     [
+      "_lock",
+      8
+     ],
+     [
+      "_max_depth",
+      9
+     ],
+     [
+      "_checkpoint_stack",
+      10
+     ]
+    ],
+    "bases": [],
+    "doc": "",
+    "methods": [
+     {
+      "name": "__init__",
+      "line": 7,
+      "end": 10,
+      "abstract": false,
+      "args": [
+       "max_depth"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "push_checkpoint",
+      "line": 12,
+      "end": 22,
+      "abstract": false,
+      "args": [
+       "active_focus_ids"
+      ],
+      "async": false,
+      "doc": "Pushes focused nodes snapshot onto stack.\nRaises InterruptConflictError if stack limits are exceeded."
+     },
+     {
+      "name": "pop_checkpoint",
+      "line": 24,
+      "end": 29,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "Pops and returns the previous focused checkpoint."
+     },
+     {
+      "name": "clear",
+      "line": 31,
+      "end": 34,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "Flushes the interrupt stack."
+     },
+     {
+      "name": "stack_depth",
+      "line": 37,
+      "end": 39,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "get_stack_snapshot",
+      "line": 41,
+      "end": 43,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "threading",
+    "orig": "threading",
+    "module": "threading",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "List",
+    "orig": "List",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "Tuple",
+    "orig": "Tuple",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "UUID",
+    "orig": "UUID",
+    "module": "uuid",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "InterruptConflictError",
+    "orig": "InterruptConflictError",
+    "module": "systems.attention.exceptions",
+    "rel": "systems/attention/exceptions.py",
+    "is_module": false,
+    "line": 4
+   }
+  ],
+  "findings": [],
+  "edges": [
+   {
+    "edge_id": "E02462",
+    "source_layer": "SG_COGNITION",
+    "source_node": "InterruptManager.push_checkpoint",
+    "target_layer": "SG_COGNITION",
+    "target_node": "InterruptConflictError",
+    "signal_name": "InterruptConflictError",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/attention/pipeline/interrupt.py:19 -> systems/attention/exceptions.py:InterruptConflictError",
+    "note": ""
+   }
+  ],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "systems/attention/pipeline/metrics.py",
+  "slice": "s04_systems_attention_causal_common",
+  "lines": 100,
+  "bytes": 3957,
+  "doc": "",
+  "classes": [
+   {
+    "name": "MetricsCollector",
+    "line": 5,
+    "end": 99,
+    "abstract": false,
+    "attrs": [
+     [
+      "_lock",
+      7
+     ],
+     [
+      "_cycle_latencies",
+      8
+     ],
+     [
+      "_average_latency",
+      9
+     ],
+     [
+      "_peak_latency",
+      10
+     ],
+     [
+      "_budget_utilization",
+      11
+     ],
+     [
+      "_interrupt_latency",
+      12
+     ],
+     [
+      "_switch_frequency",
+      13
+     ],
+     [
+      "_starvation_incidents",
+      14
+     ],
+     [
+      "_interrupt_count",
+      15
+     ],
+     [
+      "_cycle_count",
+      16
+     ],
+     [
+      "_switch_count",
+      17
+     ],
+     [
+      "_budget_usage",
+      18
+     ],
+     [
+      "_starvation_count",
+      19
+     ]
+    ],
+    "bases": [],
+    "doc": "",
+    "methods": [
+     {
+      "name": "__init__",
+      "line": 6,
+      "end": 19,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "record_cycle",
+      "line": 21,
+      "end": 52,
+      "abstract": false,
+      "args": [
+       "latency",
+       "budget_usage",
+       "is_switch",
+       "is_interrupt",
+       "is_starvation",
+       "interrupt_lat"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "reset",
+      "line": 54,
+      "end": 67,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "get_snapshot",
+      "line": 69,
+      "end": 84,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "restore",
+      "line": 86,
+      "end": 99,
+      "abstract": false,
+      "args": [
+       "snapshot"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "threading",
+    "orig": "threading",
+    "module": "threading",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "List",
+    "orig": "List",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "Tuple",
+    "orig": "Tuple",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "AttentionMetrics",
+    "orig": "AttentionMetrics",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 3
+   }
+  ],
+  "findings": [],
+  "edges": [
+   {
+    "edge_id": "E02463",
+    "source_layer": "SG_COGNITION",
+    "source_node": "MetricsCollector.get_snapshot",
+    "target_layer": "SG_CONTRACTS",
+    "target_node": "AttentionMetrics",
+    "signal_name": "AttentionMetrics",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/attention/pipeline/metrics.py:71 -> models/cycle_models.py:AttentionMetrics",
+    "note": ""
+   }
+  ],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "systems/attention/pipeline/scheduler.py",
+  "slice": "s04_systems_attention_causal_common",
+  "lines": 25,
+  "bytes": 921,
+  "doc": "",
+  "classes": [
+   {
+    "name": "ParallelScheduler",
+    "line": 5,
+    "end": 25,
+    "abstract": false,
+    "attrs": [
+     [
+      "_executor",
+      7
+     ],
+     [
+      "_is_shutdown",
+      11
+     ]
+    ],
+    "bases": [
+     "IScheduler"
+    ],
+    "doc": "",
+    "methods": [
+     {
+      "name": "__init__",
+      "line": 6,
+      "end": 11,
+      "abstract": false,
+      "args": [
+       "max_workers"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "schedule",
+      "line": 13,
+      "end": 20,
+      "abstract": false,
+      "args": [
+       "tasks"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "shutdown",
+      "line": 22,
+      "end": 25,
+      "abstract": false,
+      "args": [
+       "wait"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "concurrent.futures",
+    "orig": "concurrent.futures",
+    "module": "concurrent.futures",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "List",
+    "orig": "List",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "Callable",
+    "orig": "Callable",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "Any",
+    "orig": "Any",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "IScheduler",
+    "orig": "IScheduler",
+    "module": "interfaces.system_interfaces",
+    "rel": "interfaces/system_interfaces.py",
+    "is_module": false,
+    "line": 3
+   }
+  ],
+  "findings": [],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "systems/attention/pipeline/strategy.py",
+  "slice": "s04_systems_attention_causal_common",
+  "lines": 36,
+  "bytes": 1356,
+  "doc": "",
+  "classes": [
+   {
+    "name": "WinnerTakeAllStrategy",
+    "line": 6,
+    "end": 36,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "IFocusSelectionStrategy"
+    ],
+    "doc": "",
+    "methods": [
+     {
+      "name": "select",
+      "line": 7,
+      "end": 36,
+      "abstract": false,
+      "args": [
+       "candidates",
+       "budget"
+      ],
+      "async": false,
+      "doc": "Winner Take All selection competition.\nSorts candidates by composite score and secondary tie-breakers.\nReturns the top candidates up to max capacity."
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "Tuple",
+    "orig": "Tuple",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "IFocusSelectionStrategy",
+    "orig": "IFocusSelectionStrategy",
+    "module": "interfaces.system_interfaces",
+    "rel": "interfaces/system_interfaces.py",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "KnowledgeNode",
+    "orig": "KnowledgeNode",
+    "module": "models.knowledge_rep",
+    "rel": "models/knowledge_rep.py",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "AttentionCandidate",
+    "orig": "AttentionCandidate",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "AttentionBudget",
+    "orig": "AttentionBudget",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 4
+   }
+  ],
+  "findings": [],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "systems/attention/system.py",
+  "slice": "s04_systems_attention_causal_common",
+  "lines": 723,
+  "bytes": 36516,
+  "doc": "",
+  "classes": [
+   {
+    "name": "AttentionSystem",
+    "line": 31,
+    "end": 723,
+    "abstract": false,
+    "attrs": [
+     [
+      "_lock",
+      38
+     ],
+     [
+      "_state",
+      39
+     ],
+     [
+      "_config",
+      40
+     ],
+     [
+      "_debug_mode",
+      43
+     ],
+     [
+      "_ltm",
+      46
+     ],
+     [
+      "_active_focus_ids",
+      48
+     ],
+     [
+      "_active_focus_scores",
+      49
+     ],
+     [
+      "_novelty_seen_history",
+      52
+     ],
+     [
+      "_starvation_counters",
+      53
+     ],
+     [
+      "_scheduler",
+      56
+     ],
+     [
+      "_metrics_collector",
+      57
+     ],
+     [
+      "_strategy",
+      58
+     ],
+     [
+      "_interrupt_manager",
+      59
+     ],
+     [
+      "_before_focus_hook",
+      62
+     ],
+     [
+      "_after_focus_hook",
+      63
+     ],
+     [
+      "_before_interrupt_hook",
+      64
+     ],
+     [
+      "_after_interrupt_hook",
+      65
+     ],
+     [
+      "_before_selection_hook",
+      66
+     ],
+     [
+      "_after_selection_hook",
+      67
+     ],
+     [
+      "_trace_logs",
+      70
+     ],
+     [
+      "_current_budget_usage",
+      71
+     ],
+     [
+      "_last_switch_timestamp",
+      72
+     ],
+     [
+      "_default_policy",
+      75
+     ],
+     [
+      "_focused_nodes_cache",
+      78
+     ],
+     [
+      "_node_checkpoint_stack",
+      79
+     ],
+     [
+      "_health_state",
+      80
+     ],
+     [
+      "_resource_state",
+      81
+     ],
+     [
+      "_last_selection_reason",
+      603
+     ]
+    ],
+    "bases": [
+     "IAttentionSystem"
+    ],
+    "doc": "Concrete implementation of the Attention System (Phase 4).\nOrchestrates filters, scoring, bias engines, decay, budgets, and interrupts.\nEnforces P0 lifecycle state machine, determinism, and boundaries.",
+    "methods": [
+     {
+      "name": "__init__",
+      "line": 37,
+      "end": 81,
+      "abstract": false,
+      "args": [
+       "config",
+       "ltm"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "name",
+      "line": 85,
+      "end": 86,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "state",
+      "line": 89,
+      "end": 91,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "_transition_to",
+      "line": 93,
+      "end": 107,
+      "abstract": false,
+      "args": [
+       "target_state"
+      ],
+      "async": false,
+      "doc": "Enforces transitions: UNINITIALIZED -> INITIALIZING -> READY -> SHUTTING_DOWN -> SHUTDOWN."
+     },
+     {
+      "name": "initialize",
+      "line": 109,
+      "end": 140,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "Initializes the Attention state machine, scheduler, and resets parameters."
+     },
+     {
+      "name": "shutdown",
+      "line": 142,
+      "end": 155,
+      "abstract": false,
+      "args": [
+       "wait"
+      ],
+      "async": false,
+      "doc": "Performs clean executor shutdown."
+     },
+     {
+      "name": "reset",
+      "line": 157,
+      "end": 184,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "Clears focus, LTM seen trace logs, metrics, checkpoints."
+     },
+     {
+      "name": "update_budget",
+      "line": 186,
+      "end": 205,
+      "abstract": false,
+      "args": [
+       "budget_config"
+      ],
+      "async": false,
+      "doc": "Adjust budget configurations."
+     },
+     {
+      "name": "get_state",
+      "line": 207,
+      "end": 214,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "register_hooks",
+      "line": 216,
+      "end": 231,
+      "abstract": false,
+      "args": [
+       "before_focus",
+       "after_focus",
+       "before_interrupt",
+       "after_interrupt",
+       "before_selection",
+       "after_selection"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "export_debug_snapshot",
+      "line": 233,
+      "end": 243,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "_execute_hook_isolated",
+      "line": 245,
+      "end": 251,
+      "abstract": false,
+      "args": [
+       "hook"
+      ],
+      "async": false,
+      "doc": "Executes hooks in isolated try-except logging block to prevent crashes."
+     },
+     {
+      "name": "focus",
+      "line": 253,
+      "end": 653,
+      "abstract": false,
+      "args": [
+       "perceived",
+       "context",
+       "policy"
+      ],
+      "async": false,
+      "doc": "Processes perceived reality against attention context and policy."
+     },
+     {
+      "name": "get_health_status",
+      "line": 655,
+      "end": 689,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "get_health",
+      "line": 691,
+      "end": 693,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "get_resource_status",
+      "line": 695,
+      "end": 700,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "perform_cleanup",
+      "line": 702,
+      "end": 708,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "enter_degraded_mode",
+      "line": 710,
+      "end": 713,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "attempt_recovery",
+      "line": 715,
+      "end": 723,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "threading",
+    "orig": "threading",
+    "module": "threading",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "time",
+    "orig": "time",
+    "module": "time",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "collections",
+    "orig": "collections",
+    "module": "collections",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "logging",
+    "orig": "logging",
+    "module": "logging",
+    "rel": "",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "Optional",
+    "orig": "Optional",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "Dict",
+    "orig": "Dict",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "Tuple",
+    "orig": "Tuple",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "List",
+    "orig": "List",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "Any",
+    "orig": "Any",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "Callable",
+    "orig": "Callable",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "UUID",
+    "orig": "UUID",
+    "module": "uuid",
+    "rel": "",
+    "is_module": false,
+    "line": 6
+   },
+   {
+    "name": "IAttentionSystem",
+    "orig": "IAttentionSystem",
+    "module": "interfaces.system_interfaces",
+    "rel": "interfaces/system_interfaces.py",
+    "is_module": false,
+    "line": 8
+   },
+   {
+    "name": "IFocusSelectionStrategy",
+    "orig": "IFocusSelectionStrategy",
+    "module": "interfaces.system_interfaces",
+    "rel": "interfaces/system_interfaces.py",
+    "is_module": false,
+    "line": 8
+   },
+   {
+    "name": "IScheduler",
+    "orig": "IScheduler",
+    "module": "interfaces.system_interfaces",
+    "rel": "interfaces/system_interfaces.py",
+    "is_module": false,
+    "line": 8
+   },
+   {
+    "name": "InvalidLifecycleTransitionError",
+    "orig": "InvalidLifecycleTransitionError",
+    "module": "interfaces.system_interfaces",
+    "rel": "interfaces/system_interfaces.py",
+    "is_module": false,
+    "line": 8
+   },
+   {
+    "name": "SystemStateEnum",
+    "orig": "SystemStateEnum",
+    "module": "models.cognitive_state",
+    "rel": "models/cognitive_state.py",
+    "is_module": false,
+    "line": 9
+   },
+   {
+    "name": "KnowledgeNode",
+    "orig": "KnowledgeNode",
+    "module": "models.knowledge_rep",
+    "rel": "models/knowledge_rep.py",
+    "is_module": false,
+    "line": 10
+   },
+   {
+    "name": "PerceivedReality",
+    "orig": "PerceivedReality",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 11
+   },
+   {
+    "name": "FocusedInformation",
+    "orig": "FocusedInformation",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 11
+   },
+   {
+    "name": "AttentionContext",
+    "orig": "AttentionContext",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 11
+   },
+   {
+    "name": "AttentionPolicy",
+    "orig": "AttentionPolicy",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 11
+   },
+   {
+    "name": "AttentionBudget",
+    "orig": "AttentionBudget",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 11
+   },
+   {
+    "name": "AttentionState",
+    "orig": "AttentionState",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 11
+   },
+   {
+    "name": "InterruptEvent",
+    "orig": "InterruptEvent",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 11
+   },
+   {
+    "name": "AttentionDecision",
+    "orig": "AttentionDecision",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 11
+   },
+   {
+    "name": "AttentionTrace",
+    "orig": "AttentionTrace",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 11
+   },
+   {
+    "name": "AttentionCandidate",
+    "orig": "AttentionCandidate",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 11
+   },
+   {
+    "name": "AttentionConfig",
+    "orig": "AttentionConfig",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 11
+   },
+   {
+    "name": "InterruptPriority",
+    "orig": "InterruptPriority",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 11
+   },
+   {
+    "name": "AttentionCheckpoint",
+    "orig": "AttentionCheckpoint",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 11
+   },
+   {
+    "name": "SensorHealthState",
+    "orig": "SensorHealthState",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 11
+   },
+   {
+    "name": "HealthStatus",
+    "orig": "HealthStatus",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 11
+   },
+   {
+    "name": "InvalidContextError",
+    "orig": "InvalidContextError",
+    "module": "systems.attention.exceptions",
+    "rel": "systems/attention/exceptions.py",
+    "is_module": false,
+    "line": 17
+   },
+   {
+    "name": "AttentionPipelineError",
+    "orig": "AttentionPipelineError",
+    "module": "systems.attention.exceptions",
+    "rel": "systems/attention/exceptions.py",
+    "is_module": false,
+    "line": 17
+   },
+   {
+    "name": "SaliencyEngine",
+    "orig": "SaliencyEngine",
+    "module": "systems.attention.engines.saliency",
+    "rel": "systems/attention/engines/saliency.py",
+    "is_module": false,
+    "line": 18
+   },
+   {
+    "name": "NoveltyDetector",
+    "orig": "NoveltyDetector",
+    "module": "systems.attention.engines.novelty",
+    "rel": "systems/attention/engines/novelty.py",
+    "is_module": false,
+    "line": 19
+   },
+   {
+    "name": "PriorityEngine",
+    "orig": "PriorityEngine",
+    "module": "systems.attention.engines.priority",
+    "rel": "systems/attention/engines/priority.py",
+    "is_module": false,
+    "line": 20
+   },
+   {
+    "name": "GoalBiasEngine",
+    "orig": "GoalBiasEngine",
+    "module": "systems.attention.engines.biasing",
+    "rel": "systems/attention/engines/biasing.py",
+    "is_module": false,
+    "line": 21
+   },
+   {
+    "name": "IdentityBiasEngine",
+    "orig": "IdentityBiasEngine",
+    "module": "systems.attention.engines.biasing",
+    "rel": "systems/attention/engines/biasing.py",
+    "is_module": false,
+    "line": 21
+   },
+   {
+    "name": "ContextFilter",
+    "orig": "ContextFilter",
+    "module": "systems.attention.engines.biasing",
+    "rel": "systems/attention/engines/biasing.py",
+    "is_module": false,
+    "line": 21
+   },
+   {
+    "name": "ParallelScheduler",
+    "orig": "ParallelScheduler",
+    "module": "systems.attention.pipeline.scheduler",
+    "rel": "systems/attention/pipeline/scheduler.py",
+    "is_module": false,
+    "line": 22
+   },
+   {
+    "name": "MetricsCollector",
+    "orig": "MetricsCollector",
+    "module": "systems.attention.pipeline.metrics",
+    "rel": "systems/attention/pipeline/metrics.py",
+    "is_module": false,
+    "line": 23
+   },
+   {
+    "name": "WinnerTakeAllStrategy",
+    "orig": "WinnerTakeAllStrategy",
+    "module": "systems.attention.pipeline.strategy",
+    "rel": "systems/attention/pipeline/strategy.py",
+    "is_module": false,
+    "line": 24
+   },
+   {
+    "name": "InterruptManager",
+    "orig": "InterruptManager",
+    "module": "systems.attention.pipeline.interrupt",
+    "rel": "systems/attention/pipeline/interrupt.py",
+    "is_module": false,
+    "line": 25
+   },
+   {
+    "name": "AttentionBudgetManager",
+    "orig": "AttentionBudgetManager",
+    "module": "systems.attention.pipeline.budget",
+    "rel": "systems/attention/pipeline/budget.py",
+    "is_module": false,
+    "line": 26
+   },
+   {
+    "name": "AttentionDecayEngine",
+    "orig": "AttentionDecayEngine",
+    "module": "systems.attention.pipeline.decay",
+    "rel": "systems/attention/pipeline/decay.py",
+    "is_module": false,
+    "line": 27
+   },
+   {
+    "name": "psutil",
+    "orig": "psutil",
+    "module": "psutil",
+    "rel": "",
+    "is_module": false,
+    "line": 671
+   },
+   {
+    "name": "os",
+    "orig": "os",
+    "module": "os",
+    "rel": "",
+    "is_module": false,
+    "line": 671
+   },
+   {
+    "name": "MappingProxyType",
+    "orig": "MappingProxyType",
+    "module": "types",
+    "rel": "",
+    "is_module": false,
+    "line": 433
+   },
+   {
+    "name": "AttentionError",
+    "orig": "AttentionError",
+    "module": "systems.attention.exceptions",
+    "rel": "systems/attention/exceptions.py",
+    "is_module": false,
+    "line": 648
+   }
+  ],
+  "findings": [
+   {
+    "kind": "DEFAULT_ZERO",
+    "line": 385,
+    "text": "fatigue = context.emotional_state.get(\"fatigue\", 0.0) if context.emotional_state else 0.0"
+   },
+   {
+    "kind": "DEFAULT_ZERO",
+    "line": 405,
+    "text": "stress = context.emotional_state.get(\"stress\", 0.0) if context.emotional_state else 0.0"
+   },
+   {
+    "kind": "DEFAULT_ZERO",
+    "line": 572,
+    "text": "self._active_focus_scores.get(node_id, 0.0)"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 121,
+    "text": "except Exception"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 250,
+    "text": "except Exception"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 637,
+    "text": "except Exception"
+   },
+   {
+    "kind": "SILENT_EXCEPT_PASS",
+    "line": 334,
+    "text": "except Exception: pass"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 334,
+    "text": "except Exception"
+   },
+   {
+    "kind": "SILENT_EXCEPT_PASS",
+    "line": 334,
+    "text": "except Exception: pass"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 334,
+    "text": "except Exception"
+   },
+   {
+    "kind": "SILENT_EXCEPT_PASS",
+    "line": 334,
+    "text": "except Exception: pass"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 334,
+    "text": "except Exception"
+   },
+   {
+    "kind": "SILENT_EXCEPT_PASS",
+    "line": 673,
+    "text": "except Exception: pass"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 673,
+    "text": "except Exception"
+   }
+  ],
+  "edges": [
+   {
+    "edge_id": "E02464",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.__init__",
+    "target_layer": "SG_CONTRACTS",
+    "target_node": "AttentionConfig",
+    "signal_name": "AttentionConfig",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/attention/system.py:40 -> models/cycle_models.py:AttentionConfig",
+    "note": ""
+   },
+   {
+    "edge_id": "E02465",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.__init__",
+    "target_layer": "SG_COGNITION",
+    "target_node": "MetricsCollector.__init__",
+    "signal_name": "MetricsCollector.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/attention/system.py:57 -> systems/attention/pipeline/metrics.py:MetricsCollector.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02466",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.__init__",
+    "target_layer": "SG_COGNITION",
+    "target_node": "MetricsCollector",
+    "signal_name": "MetricsCollector",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/attention/system.py:57 -> systems/attention/pipeline/metrics.py:MetricsCollector",
+    "note": ""
+   },
+   {
+    "edge_id": "E02467",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.__init__",
+    "target_layer": "SG_COGNITION",
+    "target_node": "WinnerTakeAllStrategy",
+    "signal_name": "WinnerTakeAllStrategy",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/attention/system.py:58 -> systems/attention/pipeline/strategy.py:WinnerTakeAllStrategy",
+    "note": ""
+   },
+   {
+    "edge_id": "E02468",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.__init__",
+    "target_layer": "SG_COGNITION",
+    "target_node": "InterruptManager.__init__",
+    "signal_name": "InterruptManager.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/attention/system.py:59 -> systems/attention/pipeline/interrupt.py:InterruptManager.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02469",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.__init__",
+    "target_layer": "SG_COGNITION",
+    "target_node": "InterruptManager",
+    "signal_name": "InterruptManager",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/attention/system.py:59 -> systems/attention/pipeline/interrupt.py:InterruptManager",
+    "note": ""
+   },
+   {
+    "edge_id": "E02470",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.__init__",
+    "target_layer": "SG_CONTRACTS",
+    "target_node": "AttentionPolicy",
+    "signal_name": "AttentionPolicy",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/attention/system.py:75 -> models/cycle_models.py:AttentionPolicy",
+    "note": ""
+   },
+   {
+    "edge_id": "E02471",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem._transition_to",
+    "target_layer": "SG_CONTRACTS",
+    "target_node": "InvalidLifecycleTransitionError",
+    "signal_name": "InvalidLifecycleTransitionError",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/attention/system.py:104 -> interfaces/system_interfaces.py:InvalidLifecycleTransitionError",
+    "note": ""
+   },
+   {
+    "edge_id": "E02472",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.initialize",
+    "target_layer": "SG_CONTRACTS",
+    "target_node": "InvalidLifecycleTransitionError",
+    "signal_name": "InvalidLifecycleTransitionError",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/attention/system.py:113 -> interfaces/system_interfaces.py:InvalidLifecycleTransitionError",
+    "note": ""
+   },
+   {
+    "edge_id": "E02473",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.initialize",
+    "target_layer": "SG_COGNITION",
+    "target_node": "AttentionSystem._transition_to",
+    "signal_name": "AttentionSystem._transition_to",
+    "payload_or_schema": "target_state",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/attention/system.py:115 -> systems/attention/system.py:AttentionSystem._transition_to",
+    "note": ""
+   },
+   {
+    "edge_id": "E02474",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.initialize",
+    "target_layer": "SG_COGNITION",
+    "target_node": "ParallelScheduler.shutdown",
+    "signal_name": "ParallelScheduler.shutdown",
+    "payload_or_schema": "wait",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/attention/system.py:120 -> systems/attention/pipeline/scheduler.py:ParallelScheduler.shutdown",
+    "note": ""
+   },
+   {
+    "edge_id": "E02475",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.initialize",
+    "target_layer": "SG_COGNITION",
+    "target_node": "MetricsCollector.reset",
+    "signal_name": "MetricsCollector.reset",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/attention/system.py:126 -> systems/attention/pipeline/metrics.py:MetricsCollector.reset",
+    "note": ""
+   },
+   {
+    "edge_id": "E02476",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.initialize",
+    "target_layer": "SG_COGNITION",
+    "target_node": "InterruptManager.clear",
+    "signal_name": "InterruptManager.clear",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/attention/system.py:127 -> systems/attention/pipeline/interrupt.py:InterruptManager.clear",
+    "note": ""
+   },
+   {
+    "edge_id": "E02477",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.initialize",
+    "target_layer": "SG_COGNITION",
+    "target_node": "ParallelScheduler.__init__",
+    "signal_name": "ParallelScheduler.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/attention/system.py:137 -> systems/attention/pipeline/scheduler.py:ParallelScheduler.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02478",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.initialize",
+    "target_layer": "SG_COGNITION",
+    "target_node": "ParallelScheduler",
+    "signal_name": "ParallelScheduler",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/attention/system.py:137 -> systems/attention/pipeline/scheduler.py:ParallelScheduler",
+    "note": ""
+   },
+   {
+    "edge_id": "E02479",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.initialize",
+    "target_layer": "SG_COGNITION",
+    "target_node": "AttentionSystem._transition_to",
+    "signal_name": "AttentionSystem._transition_to",
+    "payload_or_schema": "target_state",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/attention/system.py:139 -> systems/attention/system.py:AttentionSystem._transition_to",
+    "note": ""
+   },
+   {
+    "edge_id": "E02480",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.shutdown",
+    "target_layer": "SG_COGNITION",
+    "target_node": "AttentionSystem._transition_to",
+    "signal_name": "AttentionSystem._transition_to",
+    "payload_or_schema": "target_state",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/attention/system.py:148 -> systems/attention/system.py:AttentionSystem._transition_to",
+    "note": ""
+   },
+   {
+    "edge_id": "E02481",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.shutdown",
+    "target_layer": "SG_COGNITION",
+    "target_node": "ParallelScheduler.shutdown",
+    "signal_name": "ParallelScheduler.shutdown",
+    "payload_or_schema": "wait",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/attention/system.py:151 -> systems/attention/pipeline/scheduler.py:ParallelScheduler.shutdown",
+    "note": ""
+   },
+   {
+    "edge_id": "E02482",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.shutdown",
+    "target_layer": "SG_COGNITION",
+    "target_node": "AttentionSystem._transition_to",
+    "signal_name": "AttentionSystem._transition_to",
+    "payload_or_schema": "target_state",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/attention/system.py:154 -> systems/attention/system.py:AttentionSystem._transition_to",
+    "note": ""
+   },
+   {
+    "edge_id": "E02483",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.reset",
+    "target_layer": "SG_COGNITION",
+    "target_node": "InterruptManager.clear",
+    "signal_name": "InterruptManager.clear",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/attention/system.py:167 -> systems/attention/pipeline/interrupt.py:InterruptManager.clear",
+    "note": ""
+   },
+   {
+    "edge_id": "E02484",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.reset",
+    "target_layer": "SG_COGNITION",
+    "target_node": "MetricsCollector.reset",
+    "signal_name": "MetricsCollector.reset",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/attention/system.py:168 -> systems/attention/pipeline/metrics.py:MetricsCollector.reset",
+    "note": ""
+   },
+   {
+    "edge_id": "E02485",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.reset",
+    "target_layer": "SG_CONTRACTS",
+    "target_node": "AttentionConfig",
+    "signal_name": "AttentionConfig",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/attention/system.py:176 -> models/cycle_models.py:AttentionConfig",
+    "note": ""
+   },
+   {
+    "edge_id": "E02486",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.reset",
+    "target_layer": "SG_CONTRACTS",
+    "target_node": "AttentionBudget",
+    "signal_name": "AttentionBudget",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/attention/system.py:180 -> models/cycle_models.py:AttentionBudget",
+    "note": ""
+   },
+   {
+    "edge_id": "E02487",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.update_budget",
+    "target_layer": "SG_CONTRACTS",
+    "target_node": "AttentionConfig",
+    "signal_name": "AttentionConfig",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/attention/system.py:198 -> models/cycle_models.py:AttentionConfig",
+    "note": ""
+   },
+   {
+    "edge_id": "E02488",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.get_state",
+    "target_layer": "SG_CONTRACTS",
+    "target_node": "AttentionState",
+    "signal_name": "AttentionState",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/attention/system.py:209 -> models/cycle_models.py:AttentionState",
+    "note": ""
+   },
+   {
+    "edge_id": "E02489",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.export_debug_snapshot",
+    "target_layer": "SG_COGNITION",
+    "target_node": "MetricsCollector.get_snapshot",
+    "signal_name": "MetricsCollector.get_snapshot",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/attention/system.py:241 -> systems/attention/pipeline/metrics.py:MetricsCollector.get_snapshot",
+    "note": ""
+   },
+   {
+    "edge_id": "E02490",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.focus",
+    "target_layer": "SG_COGNITION",
+    "target_node": "AttentionSystem._execute_hook_isolated",
+    "signal_name": "AttentionSystem._execute_hook_isolated",
+    "payload_or_schema": "hook",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/attention/system.py:265 -> systems/attention/system.py:AttentionSystem._execute_hook_isolated",
+    "note": ""
+   },
+   {
+    "edge_id": "E02491",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.focus",
+    "target_layer": "SG_COGNITION",
+    "target_node": "InvalidContextError",
+    "signal_name": "InvalidContextError",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/attention/system.py:272 -> systems/attention/exceptions.py:InvalidContextError",
+    "note": ""
+   },
+   {
+    "edge_id": "E02492",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.focus",
+    "target_layer": "SG_COGNITION",
+    "target_node": "InvalidContextError",
+    "signal_name": "InvalidContextError",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/attention/system.py:274 -> systems/attention/exceptions.py:InvalidContextError",
+    "note": ""
+   },
+   {
+    "edge_id": "E02493",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.focus",
+    "target_layer": "SG_COGNITION",
+    "target_node": "InterruptManager.get_stack_snapshot",
+    "signal_name": "InterruptManager.get_stack_snapshot",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/attention/system.py:286 -> systems/attention/pipeline/interrupt.py:InterruptManager.get_stack_snapshot",
+    "note": ""
+   },
+   {
+    "edge_id": "E02494",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.focus",
+    "target_layer": "SG_COGNITION",
+    "target_node": "MetricsCollector.get_snapshot",
+    "signal_name": "MetricsCollector.get_snapshot",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/attention/system.py:287 -> systems/attention/pipeline/metrics.py:MetricsCollector.get_snapshot",
+    "note": ""
+   },
+   {
+    "edge_id": "E02495",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.task",
+    "target_layer": "SG_COGNITION",
+    "target_node": "SaliencyEngine.score",
+    "signal_name": "SaliencyEngine.score",
+    "payload_or_schema": "node,context",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/attention/system.py:320 -> systems/attention/engines/saliency.py:SaliencyEngine.score",
+    "note": ""
+   },
+   {
+    "edge_id": "E02496",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.task",
+    "target_layer": "SG_COGNITION",
+    "target_node": "NoveltyDetector.score",
+    "signal_name": "NoveltyDetector.score",
+    "payload_or_schema": "node,context,last_seen_timestamp,lambda_nov",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/attention/system.py:336 -> systems/attention/engines/novelty.py:NoveltyDetector.score",
+    "note": ""
+   },
+   {
+    "edge_id": "E02497",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.task",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PriorityEngine.score",
+    "signal_name": "PriorityEngine.score",
+    "payload_or_schema": "node,context,current_time",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/attention/system.py:338 -> systems/attention/engines/priority.py:PriorityEngine.score",
+    "note": ""
+   },
+   {
+    "edge_id": "E02498",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.task",
+    "target_layer": "SG_COGNITION",
+    "target_node": "GoalBiasEngine.score",
+    "signal_name": "GoalBiasEngine.score",
+    "payload_or_schema": "node,context,path_weights,novel_weight,novel_cap",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/attention/system.py:340 -> systems/attention/engines/biasing.py:GoalBiasEngine.score",
+    "note": ""
+   },
+   {
+    "edge_id": "E02499",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.task",
+    "target_layer": "SG_COGNITION",
+    "target_node": "IdentityBiasEngine.score",
+    "signal_name": "IdentityBiasEngine.score",
+    "payload_or_schema": "node,context",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/attention/system.py:342 -> systems/attention/engines/biasing.py:IdentityBiasEngine.score",
+    "note": ""
+   },
+   {
+    "edge_id": "E02500",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.task",
+    "target_layer": "SG_COGNITION",
+    "target_node": "ContextFilter.score",
+    "signal_name": "ContextFilter.score",
+    "payload_or_schema": "node,context",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/attention/system.py:344 -> systems/attention/engines/biasing.py:ContextFilter.score",
+    "note": ""
+   },
+   {
+    "edge_id": "E02501",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.focus",
+    "target_layer": "SG_COGNITION",
+    "target_node": "ParallelScheduler.schedule",
+    "signal_name": "ParallelScheduler.schedule",
+    "payload_or_schema": "tasks",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/attention/system.py:361 -> systems/attention/pipeline/scheduler.py:ParallelScheduler.schedule",
+    "note": ""
+   },
+   {
+    "edge_id": "E02502",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.focus",
+    "target_layer": "SG_COGNITION",
+    "target_node": "AttentionBudgetManager.calculate_starvation_boost",
+    "signal_name": "AttentionBudgetManager.calculate_starvation_boost",
+    "payload_or_schema": "cycles_skipped",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/attention/system.py:381 -> systems/attention/pipeline/budget.py:AttentionBudgetManager.calculate_starvation_boost",
+    "note": ""
+   },
+   {
+    "edge_id": "E02503",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.focus",
+    "target_layer": "SG_CONTRACTS",
+    "target_node": "AttentionCandidate",
+    "signal_name": "AttentionCandidate",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/attention/system.py:392 -> models/cycle_models.py:AttentionCandidate",
+    "note": ""
+   },
+   {
+    "edge_id": "E02504",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.focus",
+    "target_layer": "SG_CONTRACTS",
+    "target_node": "AttentionCheckpoint",
+    "signal_name": "AttentionCheckpoint",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/attention/system.py:434 -> models/cycle_models.py:AttentionCheckpoint",
+    "note": ""
+   },
+   {
+    "edge_id": "E02505",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.focus",
+    "target_layer": "SG_COGNITION",
+    "target_node": "MetricsCollector.get_snapshot",
+    "signal_name": "MetricsCollector.get_snapshot",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/attention/system.py:439 -> systems/attention/pipeline/metrics.py:MetricsCollector.get_snapshot",
+    "note": ""
+   },
+   {
+    "edge_id": "E02506",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.focus",
+    "target_layer": "SG_COGNITION",
+    "target_node": "InterruptManager.push_checkpoint",
+    "signal_name": "InterruptManager.push_checkpoint",
+    "payload_or_schema": "active_focus_ids",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/attention/system.py:442 -> systems/attention/pipeline/interrupt.py:InterruptManager.push_checkpoint",
+    "note": ""
+   },
+   {
+    "edge_id": "E02507",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.focus",
+    "target_layer": "SG_CONTRACTS",
+    "target_node": "InterruptEvent",
+    "signal_name": "InterruptEvent",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/attention/system.py:444 -> models/cycle_models.py:InterruptEvent",
+    "note": ""
+   },
+   {
+    "edge_id": "E02508",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.focus",
+    "target_layer": "SG_COGNITION",
+    "target_node": "AttentionSystem._execute_hook_isolated",
+    "signal_name": "AttentionSystem._execute_hook_isolated",
+    "payload_or_schema": "hook",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/attention/system.py:452 -> systems/attention/system.py:AttentionSystem._execute_hook_isolated",
+    "note": ""
+   },
+   {
+    "edge_id": "E02509",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.focus",
+    "target_layer": "SG_COGNITION",
+    "target_node": "AttentionSystem._execute_hook_isolated",
+    "signal_name": "AttentionSystem._execute_hook_isolated",
+    "payload_or_schema": "hook",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/attention/system.py:456 -> systems/attention/system.py:AttentionSystem._execute_hook_isolated",
+    "note": ""
+   },
+   {
+    "edge_id": "E02510",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.focus",
+    "target_layer": "SG_COGNITION",
+    "target_node": "InterruptManager.pop_checkpoint",
+    "signal_name": "InterruptManager.pop_checkpoint",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/attention/system.py:462 -> systems/attention/pipeline/interrupt.py:InterruptManager.pop_checkpoint",
+    "note": ""
+   },
+   {
+    "edge_id": "E02511",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.focus",
+    "target_layer": "SG_COGNITION",
+    "target_node": "InvalidContextError",
+    "signal_name": "InvalidContextError",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/attention/system.py:466 -> systems/attention/exceptions.py:InvalidContextError",
+    "note": ""
+   },
+   {
+    "edge_id": "E02512",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.focus",
+    "target_layer": "SG_COGNITION",
+    "target_node": "AttentionSystem._execute_hook_isolated",
+    "signal_name": "AttentionSystem._execute_hook_isolated",
+    "payload_or_schema": "hook",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/attention/system.py:479 -> systems/attention/system.py:AttentionSystem._execute_hook_isolated",
+    "note": ""
+   },
+   {
+    "edge_id": "E02513",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.focus",
+    "target_layer": "SG_COGNITION",
+    "target_node": "AttentionBudgetManager.enforce_effort_limit",
+    "signal_name": "AttentionBudgetManager.enforce_effort_limit",
+    "payload_or_schema": "candidates,budget",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/attention/system.py:483 -> systems/attention/pipeline/budget.py:AttentionBudgetManager.enforce_effort_limit",
+    "note": ""
+   },
+   {
+    "edge_id": "E02514",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.focus",
+    "target_layer": "SG_CONTRACTS",
+    "target_node": "IFocusSelectionStrategy.select",
+    "signal_name": "IFocusSelectionStrategy.select",
+    "payload_or_schema": "candidates,budget",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/attention/system.py:489 -> interfaces/system_interfaces.py:IFocusSelectionStrategy.select",
+    "note": ""
+   },
+   {
+    "edge_id": "E02515",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.focus",
+    "target_layer": "SG_COGNITION",
+    "target_node": "AttentionDecayEngine.decay_score",
+    "signal_name": "AttentionDecayEngine.decay_score",
+    "payload_or_schema": "score,decay_rate",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/attention/system.py:505 -> systems/attention/pipeline/decay.py:AttentionDecayEngine.decay_score",
+    "note": ""
+   },
+   {
+    "edge_id": "E02516",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.focus",
+    "target_layer": "SG_COGNITION",
+    "target_node": "MetricsCollector.record_cycle",
+    "signal_name": "MetricsCollector.record_cycle",
+    "payload_or_schema": "latency,budget_usage,is_switch,is_interrupt,is_starvation,interrupt_lat",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/attention/system.py:581 -> systems/attention/pipeline/metrics.py:MetricsCollector.record_cycle",
+    "note": ""
+   },
+   {
+    "edge_id": "E02517",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.focus",
+    "target_layer": "SG_COGNITION",
+    "target_node": "MetricsCollector.get_snapshot",
+    "signal_name": "MetricsCollector.get_snapshot",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/attention/system.py:590 -> systems/attention/pipeline/metrics.py:MetricsCollector.get_snapshot",
+    "note": ""
+   },
+   {
+    "edge_id": "E02518",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.focus",
+    "target_layer": "SG_CONTRACTS",
+    "target_node": "AttentionDecision",
+    "signal_name": "AttentionDecision",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/attention/system.py:593 -> models/cycle_models.py:AttentionDecision",
+    "note": ""
+   },
+   {
+    "edge_id": "E02519",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.focus",
+    "target_layer": "SG_COGNITION",
+    "target_node": "AttentionSystem._execute_hook_isolated",
+    "signal_name": "AttentionSystem._execute_hook_isolated",
+    "payload_or_schema": "hook",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/attention/system.py:606 -> systems/attention/system.py:AttentionSystem._execute_hook_isolated",
+    "note": ""
+   },
+   {
+    "edge_id": "E02520",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.focus",
+    "target_layer": "SG_CONTRACTS",
+    "target_node": "AttentionTrace",
+    "signal_name": "AttentionTrace",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/attention/system.py:610 -> models/cycle_models.py:AttentionTrace",
+    "note": ""
+   },
+   {
+    "edge_id": "E02521",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.focus",
+    "target_layer": "SG_CONTRACTS",
+    "target_node": "FocusedInformation",
+    "signal_name": "FocusedInformation",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/attention/system.py:626 -> models/cycle_models.py:FocusedInformation",
+    "note": ""
+   },
+   {
+    "edge_id": "E02522",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.focus",
+    "target_layer": "SG_COGNITION",
+    "target_node": "AttentionSystem._execute_hook_isolated",
+    "signal_name": "AttentionSystem._execute_hook_isolated",
+    "payload_or_schema": "hook",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/attention/system.py:633 -> systems/attention/system.py:AttentionSystem._execute_hook_isolated",
+    "note": ""
+   },
+   {
+    "edge_id": "E02523",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.focus",
+    "target_layer": "SG_COGNITION",
+    "target_node": "InterruptManager.clear",
+    "signal_name": "InterruptManager.clear",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/attention/system.py:644 -> systems/attention/pipeline/interrupt.py:InterruptManager.clear",
+    "note": ""
+   },
+   {
+    "edge_id": "E02524",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.focus",
+    "target_layer": "SG_COGNITION",
+    "target_node": "InterruptManager.push_checkpoint",
+    "signal_name": "InterruptManager.push_checkpoint",
+    "payload_or_schema": "active_focus_ids",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/attention/system.py:646 -> systems/attention/pipeline/interrupt.py:InterruptManager.push_checkpoint",
+    "note": ""
+   },
+   {
+    "edge_id": "E02525",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.focus",
+    "target_layer": "SG_COGNITION",
+    "target_node": "MetricsCollector.restore",
+    "signal_name": "MetricsCollector.restore",
+    "payload_or_schema": "snapshot",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/attention/system.py:647 -> systems/attention/pipeline/metrics.py:MetricsCollector.restore",
+    "note": ""
+   },
+   {
+    "edge_id": "E02526",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.focus",
+    "target_layer": "SG_COGNITION",
+    "target_node": "AttentionPipelineError",
+    "signal_name": "AttentionPipelineError",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/attention/system.py:651 -> systems/attention/exceptions.py:AttentionPipelineError",
+    "note": ""
+   },
+   {
+    "edge_id": "E02527",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.get_health_status",
+    "target_layer": "SG_COGNITION",
+    "target_node": "MetricsCollector.get_snapshot",
+    "signal_name": "MetricsCollector.get_snapshot",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/attention/system.py:665 -> systems/attention/pipeline/metrics.py:MetricsCollector.get_snapshot",
+    "note": ""
+   },
+   {
+    "edge_id": "E02528",
+    "source_layer": "SG_COGNITION",
+    "source_node": "AttentionSystem.get_health_status",
+    "target_layer": "SG_CONTRACTS",
+    "target_node": "HealthStatus",
+    "signal_name": "HealthStatus",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/attention/system.py:676 -> models/cycle_models.py:HealthStatus",
+    "note": ""
+   }
+  ],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "systems/causal_reasoning/__init__.py",
+  "slice": "s04_systems_attention_causal_common",
+  "lines": 35,
+  "bytes": 1047,
+  "doc": "Causal Reasoning System \u2014 Package Init\n\nExports:\n  CausalReasoningEngine  \u2014 Main engine (observe, predict, explain, learn)\n  CausalGraph            \u2014 Internal graph (direct access if needed)\n  CausalLink             \u2014 Single cause\u2192effect edge\n  CausalChain            \u2014 Multi-step causal path\n  CausalPrediction       \u2014 Output of predict_effects()\n  CausalQuery            \u2014 Input to predict_effects()\n  CausalRelationType     \u2014 CAUSES, ENABLES, PREVENTS, etc.\n  CausalStrengthEnum     \u2014 DEFINITE, STRONG, MODERATE, WEAK, SPECULATIVE",
+  "classes": [],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "CausalReasoningEngine",
+    "orig": "CausalReasoningEngine",
+    "module": "systems.causal_reasoning.engine",
+    "rel": "systems/causal_reasoning/engine.py",
+    "is_module": false,
+    "line": 15
+   },
+   {
+    "name": "CausalGraph",
+    "orig": "CausalGraph",
+    "module": "systems.causal_reasoning.graph",
+    "rel": "systems/causal_reasoning/graph.py",
+    "is_module": false,
+    "line": 16
+   },
+   {
+    "name": "CausalLink",
+    "orig": "CausalLink",
+    "module": "systems.causal_reasoning.models",
+    "rel": "systems/causal_reasoning/models.py",
+    "is_module": false,
+    "line": 17
+   },
+   {
+    "name": "CausalChain",
+    "orig": "CausalChain",
+    "module": "systems.causal_reasoning.models",
+    "rel": "systems/causal_reasoning/models.py",
+    "is_module": false,
+    "line": 17
+   },
+   {
+    "name": "CausalPrediction",
+    "orig": "CausalPrediction",
+    "module": "systems.causal_reasoning.models",
+    "rel": "systems/causal_reasoning/models.py",
+    "is_module": false,
+    "line": 17
+   },
+   {
+    "name": "CausalQuery",
+    "orig": "CausalQuery",
+    "module": "systems.causal_reasoning.models",
+    "rel": "systems/causal_reasoning/models.py",
+    "is_module": false,
+    "line": 17
+   },
+   {
+    "name": "CausalRelationType",
+    "orig": "CausalRelationType",
+    "module": "systems.causal_reasoning.models",
+    "rel": "systems/causal_reasoning/models.py",
+    "is_module": false,
+    "line": 17
+   },
+   {
+    "name": "CausalStrengthEnum",
+    "orig": "CausalStrengthEnum",
+    "module": "systems.causal_reasoning.models",
+    "rel": "systems/causal_reasoning/models.py",
+    "is_module": false,
+    "line": 17
+   }
+  ],
+  "findings": [],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "systems/causal_reasoning/engine.py",
+  "slice": "s04_systems_attention_causal_common",
+  "lines": 1034,
+  "bytes": 47982,
+  "doc": "engine.py \u2014 CausalReasoningEngine (The Brain's \"Agar-Toh\" Machine)\n\nHuman Analogy: Jaise ek experienced doctor sochta hai:\n\"Agar patient ko fever hai (cause) toh infection ho sakti hai (effect 1, 0.80),\nya dehydration (effect 2, 0.60), ya viral infection (effect 3, 0.55).\"\nDoctor React nahi karta \u2014 ANTICIPATE karta hai. Yahi causal reasoning hai.\n\nResponsibilities:\n  1. observe_outcome() \u2014 Har cycle ke baad cause-effect pair record karo\n  2. predict_effects()  \u2014 \"Agar A hoga, toh kya hoga?\" anticipate karo\n  3. explain_cause()    \u2014 \"Ye kyon hua?\" backward reasoning karo\n  4. learn_from_predict",
+  "classes": [
+   {
+    "name": "_CoOccurrenceTracker",
+    "line": 95,
+    "end": 183,
+    "abstract": false,
+    "attrs": [
+     [
+      "min_evidence",
+      116
+     ],
+     [
+      "lift_threshold",
+      117
+     ],
+     [
+      "_cycle_history",
+      118
+     ],
+     [
+      "_cause_counts",
+      119
+     ],
+     [
+      "_effect_counts",
+      120
+     ],
+     [
+      "_pair_counts",
+      121
+     ],
+     [
+      "_total_cycles",
+      122
+     ],
+     [
+      "_discovered_links",
+      123
+     ],
+     [
+      "_lock",
+      124
+     ]
+    ],
+    "bases": [],
+    "doc": "Tracks event co-occurrences across a rolling window of cognitive cycles\nfor automatic causal link discovery.\n\nMathematics:\n  P(B|A) = count(A \u2192 B) / count(A)\n  P(B)   = count(B) / total_cycles\n  Lift(A \u2192 B) = P(B|A) - P(B)   [conditional lift]\n\nWhen:\n  1. count(A \u2192 B) >= MIN_EVIDENCE (3)\n  2. Lift(A \u2192 B) >= LIFT_THRESHOLD (0.35)\n  3. A occurs in cycle t and B occurs in cycle t or t+1 (temporal precedence)\n\nThen a new CausalLink(A \u2192 B) is automatically discovered and added to CausalGraph.",
+    "methods": [
+     {
+      "name": "__init__",
+      "line": 115,
+      "end": 124,
+      "abstract": false,
+      "args": [
+       "min_evidence",
+       "lift_threshold"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "tune_thresholds",
+      "line": 126,
+      "end": 132,
+      "abstract": false,
+      "args": [
+       "min_evidence",
+       "lift_threshold"
+      ],
+      "async": false,
+      "doc": "Dynamically adapts observational causal discovery thresholds."
+     },
+     {
+      "name": "record_cycle_events",
+      "line": 134,
+      "end": 178,
+      "abstract": false,
+      "args": [
+       "events"
+      ],
+      "async": false,
+      "doc": "Record all events observed in the current cycle.\nReturns list of newly discovered (cause, effect, strength) tuples."
+     },
+     {
+      "name": "total_discovered",
+      "line": 181,
+      "end": 183,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "CausalReasoningEngine",
+    "line": 186,
+    "end": 1033,
+    "abstract": false,
+    "attrs": [
+     [
+      "_graph",
+      207
+     ],
+     [
+      "_discovery_tracker",
+      208
+     ],
+     [
+      "preference_threshold",
+      209
+     ],
+     [
+      "trajectory_causes_threshold",
+      210
+     ],
+     [
+      "_total_observations",
+      211
+     ],
+     [
+      "_total_predictions",
+      212
+     ],
+     [
+      "_correct_predictions",
+      213
+     ],
+     [
+      "_structural_equations",
+      214
+     ],
+     [
+      "min_lift",
+      243
+     ],
+     [
+      "causal_decay_factor",
+      246
+     ]
+    ],
+    "bases": [
+     "ICognitiveSystem"
+    ],
+    "doc": "The Brain's anticipatory causal reasoning system.\n\nWhat it does:\n  1. Maintains a live causal graph of observed cause\u2192effect relationships\n  2. Predicts downstream consequences of any action/event (anticipation)\n  3. Explains why something happened (backward causal reasoning)\n  4. Continuously learns from prediction errors (Hebbian-style reinforcement)\n  5. Automatically discovers new causal links via observational co-occurrence tracking\n  6. Bootstrapped with prior causal knowledge (no cold-start problem)\n\nHuman Analogy: Jaise ek wise person sochta hai PEHLE action se:\n\"Agar main ye kahunga t",
+    "methods": [
+     {
+      "name": "__init__",
+      "line": 206,
+      "end": 223,
+      "abstract": false,
+      "args": [
+       "bootstrap"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "tune_reasoning_thresholds",
+      "line": 225,
+      "end": 251,
+      "abstract": false,
+      "args": [
+       "preference_threshold",
+       "trajectory_causes_threshold",
+       "min_support",
+       "min_confidence",
+       "min_lift",
+       "min_evidence",
+       "lift_threshold",
+       "decay_factor"
+      ],
+      "async": false,
+      "doc": "Adapts decision preference margins, trajectory state update thresholds, and discovery parameters."
+     },
+     {
+      "name": "name",
+      "line": 254,
+      "end": 255,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "graph",
+      "line": 258,
+      "end": 259,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "initialize",
+      "line": 261,
+      "end": 264,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "shutdown",
+      "line": 266,
+      "end": 267,
+      "abstract": false,
+      "args": [
+       "wait"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "get_health_status",
+      "line": 269,
+      "end": 285,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "_seed_prior_knowledge",
+      "line": 287,
+      "end": 299,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "Load built-in causal priors \u2014 universal human-like causal patterns.\nHuman Analogy: Evolutionary instincts \u2014 \"fire is hot\" doesn't need learning."
+     },
+     {
+      "name": "observe_outcome",
+      "line": 305,
+      "end": 366,
+      "abstract": false,
+      "args": [
+       "cause",
+       "effect",
+       "observed",
+       "observed_strength",
+       "relation_type",
+       "delay_seconds",
+       "context"
+      ],
+      "async": false,
+      "doc": "Record an observed cause\u2192effect relationship after an action cycle.\nThis is the primary learning input to the causal graph.\n\nArgs:\n    cause:             The action/event that happened (\"task_failure\")\n    effect:            What happened as a result (\"reduced_confidence\")\n    observed:          Did the effect actually occur? (False = counter-evidence)\n    observed_strength: How strong was the eff"
+     },
+     {
+      "name": "infer_transitive_link",
+      "line": 368,
+      "end": 399,
+      "abstract": false,
+      "args": [
+       "cause_a",
+       "middle_b",
+       "effect_c"
+      ],
+      "async": false,
+      "doc": "Derives an inferred transitive causal link A \u2192 C from existing chain A \u2192 B and B \u2192 C.\n\nMathematical Formulation:\n  inferred_strength = strength(A \u2192 B) * strength(B \u2192 C)\n  inferred_confidence = confidence(A \u2192 B) * confidence(B \u2192 C)\n\nContract Compliance:\n  Labeled with origin=\"INFERENCE\" and never promoted to VERIFIED without sensory proof."
+     },
+     {
+      "name": "get_link",
+      "line": 401,
+      "end": 403,
+      "abstract": false,
+      "args": [
+       "cause",
+       "effect"
+      ],
+      "async": false,
+      "doc": "Returns direct link connecting cause and effect from graph if present."
+     },
+     {
+      "name": "predict_effects",
+      "line": 407,
+      "end": 477,
+      "abstract": false,
+      "args": [
+       "query"
+      ],
+      "async": false,
+      "doc": "Forward causal reasoning: \"If X happens, what will happen?\"\n\nThis is the ANTICIPATION capability \u2014 Brain thinks ahead before reacting.\n\nArgs:\n    query: CausalQuery with trigger, max_depth, min_strength\n\nReturns:\n    CausalPrediction with ranked effects and causal chains\n\nHuman Analogy: \"Agar main abhi resign karunga (trigger)...\"\n\u2192 immediate effect: \"no_income\" (strength=0.98)\n\u2192 chain: no_income "
+     },
+     {
+      "name": "explain_cause",
+      "line": 479,
+      "end": 501,
+      "abstract": false,
+      "args": [
+       "observed_effect",
+       "min_strength"
+      ],
+      "async": false,
+      "doc": "Backward causal reasoning: \"Why did X happen?\"\nReturns list of (cause, strength) sorted by strength.\n\nHuman Analogy: \"Mujhe bukhar kyun aaya?\" ->\n- kal baarish mein geela hua (strength=0.75)\n- neend kam thi (strength=0.60)\n- immunity weak thi (strength=0.50)"
+     },
+     {
+      "name": "learn_from_prediction_error",
+      "line": 503,
+      "end": 542,
+      "abstract": false,
+      "args": [
+       "predicted_cause",
+       "predicted_effect",
+       "actually_happened",
+       "actual_strength"
+      ],
+      "async": false,
+      "doc": "Update causal link strength based on whether prediction was correct.\nThis is the closed-loop learning: prediction -> outcome -> update.\n\nHuman Analogy: \"Maine socha tha ki agar main yeh kahunga toh woh agree\nkarega (predicted). Woh disagree kar gaya (actually_happened=False).\"\n-> Link strength reduced. Brain updates its model.\n\nReality Preservation: Only updates based on actual observed outcomes.\n"
+     },
+     {
+      "name": "observe_action_outcome",
+      "line": 544,
+      "end": 581,
+      "abstract": false,
+      "args": [
+       "action_type",
+       "success",
+       "side_effects",
+       "error_context"
+      ],
+      "async": false,
+      "doc": "High-level convenience method: observe an action and its outcomes.\nAutomatically derives cause\u2192effect pairs from action result.\n\nHuman Analogy: \"Maine action X liya\" \u2192 \"X ka result Y tha\" \u2192\nautomatically graph mein \"X \u2192 Y\" record ho jaata hai.\n\nCalled by LearningSystem after each cognitive cycle."
+     },
+     {
+      "name": "simulate_counterfactual",
+      "line": 587,
+      "end": 677,
+      "abstract": false,
+      "args": [
+       "action_a",
+       "action_b",
+       "min_strength",
+       "max_depth"
+      ],
+      "async": false,
+      "doc": "Head-to-head causal comparison: 'Should I do action_a or action_b?'\n\nUses existing predict_effects() for both actions \u2014 no new graph queries.\nCompares total positive causal strength of each action's effect set.\n\nReality Preservation:\n- preferred_action is None when graph has no data for both actions.\n- preferred_action is None when difference < PREFERENCE_THRESHOLD (tie zone).\n- reasoning string i"
+     },
+     {
+      "name": "simulate_trajectory",
+      "line": 679,
+      "end": 741,
+      "abstract": false,
+      "args": [
+       "action_sequence",
+       "initial_state",
+       "max_depth"
+      ],
+      "async": false,
+      "doc": "Simulates multi-step causal trajectory: A1 \u2192 A2 \u2192 A3 \u2192 ... \u2192 Outcome.\nUses existing predict_effects() chained with transitive causal inference.\n\nArgs:\n    action_sequence: List of action triggers (e.g. ['OBSERVE', 'LOCATE', 'TRANSFORM', 'VERIFY'])\n    initial_state: Known state variables and their initial values\n    max_depth: Maximum sequential planning steps\n\nReturns:\n    Dict containing step-by"
+     },
+     {
+      "name": "prediction_accuracy",
+      "line": 749,
+      "end": 753,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "Fraction of predictions that were correct (0.0 if no predictions)."
+     },
+     {
+      "name": "get_graph_stats",
+      "line": 755,
+      "end": 762,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "run_maintenance",
+      "line": 764,
+      "end": 775,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "Scheduled maintenance: time-decay weak links, prune dead knowledge.\nCalled periodically by Executive (e.g., during sleep/consolidation cycle).\n\nHuman Analogy: Brain cleaning during sleep \u2014 unused memories fade away."
+     },
+     {
+      "name": "intervene",
+      "line": 780,
+      "end": 827,
+      "abstract": false,
+      "args": [
+       "do_variable",
+       "do_value",
+       "target_effect"
+      ],
+      "async": false,
+      "doc": "Pearl's Graph Mutilation Causal Intervention do(X = value).\nCuts all incoming edges to do_variable (decoupling from confounders).\nSimulates forward interventional consequence distribution P(Y | do(X))."
+     },
+     {
+      "name": "deduce_transitive",
+      "line": 832,
+      "end": 876,
+      "abstract": false,
+      "args": [
+       "start_symbol",
+       "target_symbol",
+       "max_depth"
+      ],
+      "async": false,
+      "doc": "Performs transitive deduction across arbitrary symbolic nodes (e.g. A -> B -> C -> D).\nFinds exact deduction path, computes cumulative path certainty, and asserts reachability."
+     },
+     {
+      "name": "synthesize_compound_rule",
+      "line": 881,
+      "end": 918,
+      "abstract": false,
+      "args": [
+       "trigger_condition",
+       "desired_outcome",
+       "max_depth"
+      ],
+      "async": false,
+      "doc": "Synthesizes multiple primitive cause-effect links into a single executable compound policy."
+     },
+     {
+      "name": "register_structural_equation",
+      "line": 923,
+      "end": 925,
+      "abstract": false,
+      "args": [
+       "equation"
+      ],
+      "async": false,
+      "doc": "Register a Structural Equation V_i = f_i(PA_i, U_i) in the SCM."
+     },
+     {
+      "name": "evaluate_observation",
+      "line": 927,
+      "end": 936,
+      "abstract": false,
+      "args": [
+       "cause",
+       "effect"
+      ],
+      "async": false,
+      "doc": "Level 1: Passive Observation \u2014 P(Y | X)\nComputes conditional correlation from observational graph links."
+     },
+     {
+      "name": "evaluate_do_calculus",
+      "line": 938,
+      "end": 976,
+      "abstract": false,
+      "args": [
+       "intervention",
+       "effect",
+       "background_context"
+      ],
+      "async": false,
+      "doc": "Level 2: Active Intervention \u2014 P(Y | do(X = x))\nPerforms Pearl's Graph Surgery G_do(X) (severing incoming edges to X)\nand evaluates interventional structural equation distribution."
+     },
+     {
+      "name": "evaluate_counterfactual",
+      "line": 978,
+      "end": 1033,
+      "abstract": false,
+      "args": [
+       "observed_history",
+       "intervention",
+       "target_var"
+      ],
+      "async": false,
+      "doc": "Level 3: Counterfactual Reasoning \u2014 P(Y_{X=x'} | X=x, Y=y)\n3-Step Pearl Counterfactual Algorithm:\n  1. Abduction: Infer latent exogenous noise U from observed_history (V=v, Y=y).\n  2. Action: Apply do(X = x') via graph surgery G_do(X).\n  3. Prediction: Solve modified SCM equations F_{X=x'} with U to compute Y'.\n\nAsserts actuator_calls == 0 (no live state mutation)."
+     }
+    ]
+   }
+  ],
+  "funcs": [
+   {
+    "name": "register_bootstrap_link",
+    "line": 75,
+    "end": 86,
+    "args": [
+     "cause",
+     "effect",
+     "relation_type",
+     "strength"
+    ],
+    "async": false,
+    "doc": "Dynamically registers or updates prior bootstrap causal link."
+   }
+  ],
+  "imports": [
+   {
+    "name": "time",
+    "orig": "time",
+    "module": "time",
+    "rel": "",
+    "is_module": false,
+    "line": 21
+   },
+   {
+    "name": "logging",
+    "orig": "logging",
+    "module": "logging",
+    "rel": "",
+    "is_module": false,
+    "line": 22
+   },
+   {
+    "name": "threading",
+    "orig": "threading",
+    "module": "threading",
+    "rel": "",
+    "is_module": false,
+    "line": 23
+   },
+   {
+    "name": "deque",
+    "orig": "deque",
+    "module": "collections",
+    "rel": "",
+    "is_module": false,
+    "line": 24
+   },
+   {
+    "name": "List",
+    "orig": "List",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 25
+   },
+   {
+    "name": "Optional",
+    "orig": "Optional",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 25
+   },
+   {
+    "name": "Dict",
+    "orig": "Dict",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 25
+   },
+   {
+    "name": "Tuple",
+    "orig": "Tuple",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 25
+   },
+   {
+    "name": "Any",
+    "orig": "Any",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 25
+   },
+   {
+    "name": "ICognitiveSystem",
+    "orig": "ICognitiveSystem",
+    "module": "interfaces.system_interfaces",
+    "rel": "interfaces/system_interfaces.py",
+    "is_module": false,
+    "line": 27
+   },
+   {
+    "name": "HealthStatus",
+    "orig": "HealthStatus",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 28
+   },
+   {
+    "name": "CausalLink",
+    "orig": "CausalLink",
+    "module": "systems.causal_reasoning.models",
+    "rel": "systems/causal_reasoning/models.py",
+    "is_module": false,
+    "line": 29
+   },
+   {
+    "name": "CausalChain",
+    "orig": "CausalChain",
+    "module": "systems.causal_reasoning.models",
+    "rel": "systems/causal_reasoning/models.py",
+    "is_module": false,
+    "line": 29
+   },
+   {
+    "name": "CausalPrediction",
+    "orig": "CausalPrediction",
+    "module": "systems.causal_reasoning.models",
+    "rel": "systems/causal_reasoning/models.py",
+    "is_module": false,
+    "line": 29
+   },
+   {
+    "name": "CausalQuery",
+    "orig": "CausalQuery",
+    "module": "systems.causal_reasoning.models",
+    "rel": "systems/causal_reasoning/models.py",
+    "is_module": false,
+    "line": 29
+   },
+   {
+    "name": "CausalRelationType",
+    "orig": "CausalRelationType",
+    "module": "systems.causal_reasoning.models",
+    "rel": "systems/causal_reasoning/models.py",
+    "is_module": false,
+    "line": 29
+   },
+   {
+    "name": "CausalStrengthEnum",
+    "orig": "CausalStrengthEnum",
+    "module": "systems.causal_reasoning.models",
+    "rel": "systems/causal_reasoning/models.py",
+    "is_module": false,
+    "line": 29
+   },
+   {
+    "name": "Intervention",
+    "orig": "Intervention",
+    "module": "systems.causal_reasoning.models",
+    "rel": "systems/causal_reasoning/models.py",
+    "is_module": false,
+    "line": 29
+   },
+   {
+    "name": "StructuralEquation",
+    "orig": "StructuralEquation",
+    "module": "systems.causal_reasoning.models",
+    "rel": "systems/causal_reasoning/models.py",
+    "is_module": false,
+    "line": 29
+   },
+   {
+    "name": "ExogenousVariable",
+    "orig": "ExogenousVariable",
+    "module": "systems.causal_reasoning.models",
+    "rel": "systems/causal_reasoning/models.py",
+    "is_module": false,
+    "line": 29
+   },
+   {
+    "name": "CausalGraph",
+    "orig": "CausalGraph",
+    "module": "systems.causal_reasoning.graph",
+    "rel": "systems/causal_reasoning/graph.py",
+    "is_module": false,
+    "line": 34
+   },
+   {
+    "name": "deque",
+    "orig": "deque",
+    "module": "collections",
+    "rel": "",
+    "is_module": false,
+    "line": 92
+   },
+   {
+    "name": "defaultdict",
+    "orig": "defaultdict",
+    "module": "collections",
+    "rel": "",
+    "is_module": false,
+    "line": 92
+   },
+   {
+    "name": "Deque",
+    "orig": "Deque",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 93
+   },
+   {
+    "name": "Set",
+    "orig": "Set",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 93
+   },
+   {
+    "name": "DefaultDict",
+    "orig": "DefaultDict",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 93
+   },
+   {
+    "name": "CounterfactualResult",
+    "orig": "CounterfactualResult",
+    "module": "systems.causal_reasoning.models",
+    "rel": "systems/causal_reasoning/models.py",
+    "is_module": false,
+    "line": 608
+   },
+   {
+    "name": "psutil",
+    "orig": "psutil",
+    "module": "psutil",
+    "rel": "",
+    "is_module": false,
+    "line": 272
+   },
+   {
+    "name": "os",
+    "orig": "os",
+    "module": "os",
+    "rel": "",
+    "is_module": false,
+    "line": 272
+   }
+  ],
+  "findings": [
+   {
+    "kind": "DEFAULT_ZERO",
+    "line": 428,
+    "text": "min_strength = query.get(\"min_strength\", 0.0) if isinstance(query, dict) else getattr(query, \"min_strength\", 0.0)"
+   },
+   {
+    "kind": "DEFAULT_ZERO",
+    "line": 960,
+    "text": "parent_vals = {p: ctx.get(p, 0.0) for p in eq.parents}"
+   },
+   {
+    "kind": "DEFAULT_ZERO",
+    "line": 997,
+    "text": "parent_vals = {p: observed_history.get(p, 0.0) for p in eq.parents}"
+   },
+   {
+    "kind": "DEFAULT_ZERO",
+    "line": 1017,
+    "text": "parent_vals = {p: modified_world.get(p, 0.0) for p in eq.parents}"
+   },
+   {
+    "kind": "DEFAULT_ZERO",
+    "line": 1018,
+    "text": "u_val = abduced_u.get(var, 0.0)"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 274,
+    "text": "except Exception"
+   }
+  ],
+  "edges": [
+   {
+    "edge_id": "E02619",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalReasoningEngine.__init__",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalGraph.__init__",
+    "signal_name": "CausalGraph.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/engine.py:207 -> systems/causal_reasoning/graph.py:CausalGraph.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02620",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalReasoningEngine.__init__",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalGraph",
+    "signal_name": "CausalGraph",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/engine.py:207 -> systems/causal_reasoning/graph.py:CausalGraph",
+    "note": ""
+   },
+   {
+    "edge_id": "E02621",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalReasoningEngine.__init__",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "_CoOccurrenceTracker.__init__",
+    "signal_name": "_CoOccurrenceTracker.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/engine.py:208 -> systems/causal_reasoning/engine.py:_CoOccurrenceTracker.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02622",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalReasoningEngine.__init__",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalGraph.load_links_from_sqlite",
+    "signal_name": "CausalGraph.load_links_from_sqlite",
+    "payload_or_schema": "db_path",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/engine.py:216 -> systems/causal_reasoning/graph.py:CausalGraph.load_links_from_sqlite",
+    "note": ""
+   },
+   {
+    "edge_id": "E02623",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalReasoningEngine.__init__",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalReasoningEngine._seed_prior_knowledge",
+    "signal_name": "CausalReasoningEngine._seed_prior_knowledge",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/engine.py:218 -> systems/causal_reasoning/engine.py:CausalReasoningEngine._seed_prior_knowledge",
+    "note": ""
+   },
+   {
+    "edge_id": "E02624",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalReasoningEngine.__init__",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalGraph.total_link_count",
+    "signal_name": "CausalGraph.total_link_count",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/engine.py:222 -> systems/causal_reasoning/graph.py:CausalGraph.total_link_count",
+    "note": ""
+   },
+   {
+    "edge_id": "E02625",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalReasoningEngine.tune_reasoning_thresholds",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "_CoOccurrenceTracker.tune_thresholds",
+    "signal_name": "_CoOccurrenceTracker.tune_thresholds",
+    "payload_or_schema": "min_evidence,lift_threshold",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/causal_reasoning/engine.py:251 -> systems/causal_reasoning/engine.py:_CoOccurrenceTracker.tune_thresholds",
+    "note": ""
+   },
+   {
+    "edge_id": "E02626",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalReasoningEngine.initialize",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalGraph.load_links_from_sqlite",
+    "signal_name": "CausalGraph.load_links_from_sqlite",
+    "payload_or_schema": "db_path",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/engine.py:262 -> systems/causal_reasoning/graph.py:CausalGraph.load_links_from_sqlite",
+    "note": ""
+   },
+   {
+    "edge_id": "E02627",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalReasoningEngine.get_health_status",
+    "target_layer": "SG_CONTRACTS",
+    "target_node": "HealthStatus",
+    "signal_name": "HealthStatus",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/engine.py:277 -> models/cycle_models.py:HealthStatus",
+    "note": ""
+   },
+   {
+    "edge_id": "E02628",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalReasoningEngine.get_health_status",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalReasoningEngine.get_graph_stats",
+    "signal_name": "CausalReasoningEngine.get_graph_stats",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/engine.py:284 -> systems/causal_reasoning/engine.py:CausalReasoningEngine.get_graph_stats",
+    "note": ""
+   },
+   {
+    "edge_id": "E02629",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalReasoningEngine._seed_prior_knowledge",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalGraph.observe_causation",
+    "signal_name": "CausalGraph.observe_causation",
+    "payload_or_schema": "cause,effect,relation_type,observed_strength,delay_seconds,context_conditions",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/engine.py:293 -> systems/causal_reasoning/graph.py:CausalGraph.observe_causation",
+    "note": ""
+   },
+   {
+    "edge_id": "E02630",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalReasoningEngine.observe_outcome",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalGraph.observe_causation",
+    "signal_name": "CausalGraph.observe_causation",
+    "payload_or_schema": "cause,effect,relation_type,observed_strength,delay_seconds,context_conditions",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/engine.py:336 -> systems/causal_reasoning/graph.py:CausalGraph.observe_causation",
+    "note": ""
+   },
+   {
+    "edge_id": "E02631",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalReasoningEngine.observe_outcome",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "_CoOccurrenceTracker.record_cycle_events",
+    "signal_name": "_CoOccurrenceTracker.record_cycle_events",
+    "payload_or_schema": "events",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/engine.py:349 -> systems/causal_reasoning/engine.py:_CoOccurrenceTracker.record_cycle_events",
+    "note": ""
+   },
+   {
+    "edge_id": "E02632",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalReasoningEngine.observe_outcome",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalGraph.observe_causation",
+    "signal_name": "CausalGraph.observe_causation",
+    "payload_or_schema": "cause,effect,relation_type,observed_strength,delay_seconds,context_conditions",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/engine.py:351 -> systems/causal_reasoning/graph.py:CausalGraph.observe_causation",
+    "note": ""
+   },
+   {
+    "edge_id": "E02633",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalReasoningEngine.infer_transitive_link",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalGraph.get_link",
+    "signal_name": "CausalGraph.get_link",
+    "payload_or_schema": "cause,effect",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/engine.py:384 -> systems/causal_reasoning/graph.py:CausalGraph.get_link",
+    "note": ""
+   },
+   {
+    "edge_id": "E02634",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalReasoningEngine.infer_transitive_link",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalGraph.get_link",
+    "signal_name": "CausalGraph.get_link",
+    "payload_or_schema": "cause,effect",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/engine.py:385 -> systems/causal_reasoning/graph.py:CausalGraph.get_link",
+    "note": ""
+   },
+   {
+    "edge_id": "E02635",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalReasoningEngine.infer_transitive_link",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalLink",
+    "signal_name": "CausalLink",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/engine.py:392 -> systems/causal_reasoning/models.py:CausalLink",
+    "note": ""
+   },
+   {
+    "edge_id": "E02636",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalReasoningEngine.get_link",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalGraph.get_link",
+    "signal_name": "CausalGraph.get_link",
+    "payload_or_schema": "cause,effect",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/engine.py:403 -> systems/causal_reasoning/graph.py:CausalGraph.get_link",
+    "note": ""
+   },
+   {
+    "edge_id": "E02637",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalReasoningEngine.predict_effects",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalGraph.get_effects",
+    "signal_name": "CausalGraph.get_effects",
+    "payload_or_schema": "cause,min_strength",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/engine.py:432 -> systems/causal_reasoning/graph.py:CausalGraph.get_effects",
+    "note": ""
+   },
+   {
+    "edge_id": "E02638",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalReasoningEngine.predict_effects",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalGraph.find_causal_chains",
+    "signal_name": "CausalGraph.find_causal_chains",
+    "payload_or_schema": "start,max_depth,min_strength",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/engine.py:435 -> systems/causal_reasoning/graph.py:CausalGraph.find_causal_chains",
+    "note": ""
+   },
+   {
+    "edge_id": "E02639",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalReasoningEngine.predict_effects",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalPrediction",
+    "signal_name": "CausalPrediction",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/engine.py:469 -> systems/causal_reasoning/models.py:CausalPrediction",
+    "note": ""
+   },
+   {
+    "edge_id": "E02640",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalReasoningEngine.explain_cause",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalGraph.get_causes",
+    "signal_name": "CausalGraph.get_causes",
+    "payload_or_schema": "effect,min_strength",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/engine.py:493 -> systems/causal_reasoning/graph.py:CausalGraph.get_causes",
+    "note": ""
+   },
+   {
+    "edge_id": "E02641",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalReasoningEngine.learn_from_prediction_error",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalGraph.observe_causation",
+    "signal_name": "CausalGraph.observe_causation",
+    "payload_or_schema": "cause,effect,relation_type,observed_strength,delay_seconds,context_conditions",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/engine.py:526 -> systems/causal_reasoning/graph.py:CausalGraph.observe_causation",
+    "note": ""
+   },
+   {
+    "edge_id": "E02642",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalReasoningEngine.learn_from_prediction_error",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalGraph.observe_causation",
+    "signal_name": "CausalGraph.observe_causation",
+    "payload_or_schema": "cause,effect,relation_type,observed_strength,delay_seconds,context_conditions",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/engine.py:533 -> systems/causal_reasoning/graph.py:CausalGraph.observe_causation",
+    "note": ""
+   },
+   {
+    "edge_id": "E02643",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalReasoningEngine.observe_action_outcome",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalReasoningEngine.observe_outcome",
+    "signal_name": "CausalReasoningEngine.observe_outcome",
+    "payload_or_schema": "cause,effect,observed,observed_strength,relation_type,delay_seconds,context",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/engine.py:569 -> systems/causal_reasoning/engine.py:CausalReasoningEngine.observe_outcome",
+    "note": ""
+   },
+   {
+    "edge_id": "E02644",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalReasoningEngine.observe_action_outcome",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalReasoningEngine.observe_outcome",
+    "signal_name": "CausalReasoningEngine.observe_outcome",
+    "payload_or_schema": "cause,effect,observed,observed_strength,relation_type,delay_seconds,context",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/engine.py:570 -> systems/causal_reasoning/engine.py:CausalReasoningEngine.observe_outcome",
+    "note": ""
+   },
+   {
+    "edge_id": "E02645",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalReasoningEngine.observe_action_outcome",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalReasoningEngine.observe_outcome",
+    "signal_name": "CausalReasoningEngine.observe_outcome",
+    "payload_or_schema": "cause,effect,observed,observed_strength,relation_type,delay_seconds,context",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/engine.py:573 -> systems/causal_reasoning/engine.py:CausalReasoningEngine.observe_outcome",
+    "note": ""
+   },
+   {
+    "edge_id": "E02646",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalReasoningEngine.observe_action_outcome",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalReasoningEngine.observe_outcome",
+    "signal_name": "CausalReasoningEngine.observe_outcome",
+    "payload_or_schema": "cause,effect,observed,observed_strength,relation_type,delay_seconds,context",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/engine.py:574 -> systems/causal_reasoning/engine.py:CausalReasoningEngine.observe_outcome",
+    "note": ""
+   },
+   {
+    "edge_id": "E02647",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalReasoningEngine.observe_action_outcome",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalReasoningEngine.observe_outcome",
+    "signal_name": "CausalReasoningEngine.observe_outcome",
+    "payload_or_schema": "cause,effect,observed,observed_strength,relation_type,delay_seconds,context",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/engine.py:581 -> systems/causal_reasoning/engine.py:CausalReasoningEngine.observe_outcome",
+    "note": ""
+   },
+   {
+    "edge_id": "E02648",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalReasoningEngine.simulate_counterfactual",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalReasoningEngine.predict_effects",
+    "signal_name": "CausalReasoningEngine.predict_effects",
+    "payload_or_schema": "query",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/engine.py:616 -> systems/causal_reasoning/engine.py:CausalReasoningEngine.predict_effects",
+    "note": ""
+   },
+   {
+    "edge_id": "E02649",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalReasoningEngine.simulate_counterfactual",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalReasoningEngine.predict_effects",
+    "signal_name": "CausalReasoningEngine.predict_effects",
+    "payload_or_schema": "query",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/engine.py:617 -> systems/causal_reasoning/engine.py:CausalReasoningEngine.predict_effects",
+    "note": ""
+   },
+   {
+    "edge_id": "E02650",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalReasoningEngine.simulate_counterfactual",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CounterfactualResult",
+    "signal_name": "CounterfactualResult",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/engine.py:667 -> systems/causal_reasoning/models.py:CounterfactualResult",
+    "note": ""
+   },
+   {
+    "edge_id": "E02651",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalReasoningEngine.simulate_trajectory",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalReasoningEngine.predict_effects",
+    "signal_name": "CausalReasoningEngine.predict_effects",
+    "payload_or_schema": "query",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/engine.py:710 -> systems/causal_reasoning/engine.py:CausalReasoningEngine.predict_effects",
+    "note": ""
+   },
+   {
+    "edge_id": "E02652",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalReasoningEngine.get_graph_stats",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalGraph.stats",
+    "signal_name": "CausalGraph.stats",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/engine.py:756 -> systems/causal_reasoning/graph.py:CausalGraph.stats",
+    "note": ""
+   },
+   {
+    "edge_id": "E02653",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalReasoningEngine.run_maintenance",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalGraph.apply_time_decay",
+    "signal_name": "CausalGraph.apply_time_decay",
+    "payload_or_schema": "decay_rate",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/engine.py:771 -> systems/causal_reasoning/graph.py:CausalGraph.apply_time_decay",
+    "note": ""
+   },
+   {
+    "edge_id": "E02654",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalReasoningEngine.run_maintenance",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalReasoningEngine.get_graph_stats",
+    "signal_name": "CausalReasoningEngine.get_graph_stats",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/engine.py:772 -> systems/causal_reasoning/engine.py:CausalReasoningEngine.get_graph_stats",
+    "note": ""
+   },
+   {
+    "edge_id": "E02655",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalReasoningEngine.intervene",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalGraph.get_causes",
+    "signal_name": "CausalGraph.get_causes",
+    "payload_or_schema": "effect,min_strength",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/engine.py:792 -> systems/causal_reasoning/graph.py:CausalGraph.get_causes",
+    "note": ""
+   },
+   {
+    "edge_id": "E02656",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalReasoningEngine.intervene",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalGraph.do_surgery",
+    "signal_name": "CausalGraph.do_surgery",
+    "payload_or_schema": "target_variable",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/engine.py:795 -> systems/causal_reasoning/graph.py:CausalGraph.do_surgery",
+    "note": ""
+   },
+   {
+    "edge_id": "E02657",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalReasoningEngine.deduce_transitive",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalGraph.get_effects",
+    "signal_name": "CausalGraph.get_effects",
+    "payload_or_schema": "cause,min_strength",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/engine.py:861 -> systems/causal_reasoning/graph.py:CausalGraph.get_effects",
+    "note": ""
+   },
+   {
+    "edge_id": "E02658",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalReasoningEngine.synthesize_compound_rule",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalReasoningEngine.deduce_transitive",
+    "signal_name": "CausalReasoningEngine.deduce_transitive",
+    "payload_or_schema": "start_symbol,target_symbol,max_depth",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/engine.py:890 -> systems/causal_reasoning/engine.py:CausalReasoningEngine.deduce_transitive",
+    "note": ""
+   },
+   {
+    "edge_id": "E02659",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalReasoningEngine.evaluate_observation",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalGraph.get_effects",
+    "signal_name": "CausalGraph.get_effects",
+    "payload_or_schema": "cause,min_strength",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/engine.py:932 -> systems/causal_reasoning/graph.py:CausalGraph.get_effects",
+    "note": ""
+   },
+   {
+    "edge_id": "E02660",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalReasoningEngine.evaluate_do_calculus",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalGraph.do_surgery",
+    "signal_name": "CausalGraph.do_surgery",
+    "payload_or_schema": "target_variable",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/engine.py:953 -> systems/causal_reasoning/graph.py:CausalGraph.do_surgery",
+    "note": ""
+   }
+  ],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "systems/causal_reasoning/graph.py",
+  "slice": "s04_systems_attention_causal_common",
+  "lines": 459,
+  "bytes": 19613,
+  "doc": "graph.py \u2014 Causal Graph (The Brain's Cause-Effect Knowledge Store)\n\nHuman Analogy: Insaan ke dimag mein ek invisible network hota hai jo sab cheezon\nke cause-effect relationships track karta hai. \"Baarish \u2192 geeli sadak \u2192 traffic slow\",\n\"Exercise \u2192 endorphins \u2192 better mood \u2192 better decisions\" \u2014 ye sab causal graph mein hai.\n\nThis is a directed weighted graph where:\n  - Nodes = labels (events, states, actions, concepts)\n  - Edges = CausalLinks with strength, type, observation count",
+  "classes": [
+   {
+    "name": "CausalGraph",
+    "line": 24,
+    "end": 458,
+    "abstract": false,
+    "attrs": [
+     [
+      "decay_threshold",
+      44
+     ],
+     [
+      "_db_path",
+      45
+     ],
+     [
+      "_adjacency",
+      47
+     ],
+     [
+      "_reverse",
+      49
+     ],
+     [
+      "_link_index",
+      51
+     ],
+     [
+      "_lock",
+      52
+     ],
+     [
+      "_total_links",
+      53
+     ]
+    ],
+    "bases": [],
+    "doc": "Directed weighted graph of cause\u2192effect relationships.\n\nDesign:\n  - adjacency[cause] = [CausalLink, ...] \u2014 outgoing causal edges\n  - reverse_adjacency[effect] = [cause, ...] \u2014 for \"what caused this?\"\n  - Thread-safe: RLock on all writes\n\nHuman Analogy: Dimag ka \"cause-effect notebook\" \u2014 jab kuch hota hai,\nbrain note karta hai: \"ye iske kaaran hua\". Baar baar same pattern\n\u2192 link stronger hota hai.",
+    "methods": [
+     {
+      "name": "__init__",
+      "line": 43,
+      "end": 53,
+      "abstract": false,
+      "args": [
+       "decay_threshold",
+       "db_path"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "tune_decay_threshold",
+      "line": 55,
+      "end": 58,
+      "abstract": false,
+      "args": [
+       "threshold"
+      ],
+      "async": false,
+      "doc": "Adapts pruning decay threshold for causal links."
+     },
+     {
+      "name": "add_link",
+      "line": 64,
+      "end": 74,
+      "abstract": false,
+      "args": [
+       "link"
+      ],
+      "async": false,
+      "doc": "Add or reinforce a causal link.\nIf same cause\u2192effect+type already exists, reinforce it.\nReturns True if new link was created, False if reinforced existing.\n\nHuman Analogy: \"Ek hi baat baar baar dikh rahi hai\" \u2192\npehli baar: note karo. Baad mein: note strong karo."
+     },
+     {
+      "name": "_insert_link_unlocked",
+      "line": 76,
+      "end": 112,
+      "abstract": false,
+      "args": [
+       "link"
+      ],
+      "async": false,
+      "doc": "Internal insertion WITHOUT acquiring self._lock.\nMUST only be called while the caller already holds self._lock.\nUsed by observe_causation() to do an atomic check-create-insert\nwithout a second (deadlock-prone) lock acquisition."
+     },
+     {
+      "name": "_init_sqlite",
+      "line": 114,
+      "end": 143,
+      "abstract": false,
+      "args": [
+       "db_path"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "save_link_to_sqlite",
+      "line": 145,
+      "end": 169,
+      "abstract": false,
+      "args": [
+       "link"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "load_links_from_sqlite",
+      "line": 171,
+      "end": 213,
+      "abstract": false,
+      "args": [
+       "db_path"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "observe_causation",
+      "line": 215,
+      "end": 255,
+      "abstract": false,
+      "args": [
+       "cause",
+       "effect",
+       "relation_type",
+       "observed_strength",
+       "delay_seconds",
+       "context_conditions"
+      ],
+      "async": false,
+      "doc": "Record a new observation of cause \u2192 effect.\nIf link exists, reinforce. If new, create with observed strength.\n\nThread-safety: The entire check-create-insert sequence is held under\na single lock to prevent duplicate CausalLinks from concurrent threads.\n\nHuman Analogy: \"Yaar maine dekha ki jab main raat ko late khata hun,\nsubah neend zyaada aati hai.\" \u2014 ek observation record ho gayi."
+     },
+     {
+      "name": "get_link",
+      "line": 261,
+      "end": 268,
+      "abstract": false,
+      "args": [
+       "cause",
+       "effect"
+      ],
+      "async": false,
+      "doc": "Returns link connecting cause and effect if present."
+     },
+     {
+      "name": "get_effects",
+      "line": 270,
+      "end": 281,
+      "abstract": false,
+      "args": [
+       "cause",
+       "min_strength"
+      ],
+      "async": false,
+      "doc": "What does this cause lead to?\nHuman Analogy: \"Agar main ye karta hun, kya ho sakta hai?\""
+     },
+     {
+      "name": "get_causes",
+      "line": 283,
+      "end": 295,
+      "abstract": false,
+      "args": [
+       "effect",
+       "min_strength"
+      ],
+      "async": false,
+      "doc": "What causes this effect?\nHuman Analogy: \"Ye kyun hua? Kya karan tha iska?\""
+     },
+     {
+      "name": "find_causal_chains",
+      "line": 297,
+      "end": 346,
+      "abstract": false,
+      "args": [
+       "start",
+       "max_depth",
+       "min_strength"
+      ],
+      "async": false,
+      "doc": "BFS/DFS to find all causal chains starting from 'start'.\nReturns chains ordered by total_strength descending.\n\nHuman Analogy: \"Agar main ye karta hun, usse kya hoga, usse kya hoga,\nusse kya hoga\" \u2014 downstream consequence chain.\nMax depth limits infinite loops in circular graphs."
+     },
+     {
+      "name": "get_all_labels",
+      "line": 348,
+      "end": 350,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "total_link_count",
+      "line": 352,
+      "end": 354,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "delete_link_from_sqlite",
+      "line": 360,
+      "end": 370,
+      "abstract": false,
+      "args": [
+       "key"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "_prune_weakest",
+      "line": 372,
+      "end": 388,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "Remove weakest links to free memory."
+     },
+     {
+      "name": "apply_time_decay",
+      "line": 390,
+      "end": 414,
+      "abstract": false,
+      "args": [
+       "decay_rate"
+      ],
+      "async": false,
+      "doc": "Apply time decay to all links. Links below DECAY_THRESHOLD get pruned.\nReturns number of pruned links.\nHuman Analogy: Purani yaadein dhundali padti hain agar use na ho."
+     },
+     {
+      "name": "decay_links",
+      "line": 416,
+      "end": 421,
+      "abstract": false,
+      "args": [
+       "decay_factor"
+      ],
+      "async": false,
+      "doc": "Sleep consolidation helper: decays link strength using (1.0 - decay_factor)."
+     },
+     {
+      "name": "stats",
+      "line": 423,
+      "end": 433,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "do_surgery",
+      "line": 435,
+      "end": 458,
+      "abstract": false,
+      "args": [
+       "target_variable"
+      ],
+      "async": false,
+      "doc": "Pearl's Do-Calculus Graph Surgery: G_do(X).\nCreates an interventional causal graph clone by severing ALL incoming structural edges\nto target_variable while preserving all outgoing edges and non-target relationships."
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "threading",
+    "orig": "threading",
+    "module": "threading",
+    "rel": "",
+    "is_module": false,
+    "line": 13
+   },
+   {
+    "name": "time",
+    "orig": "time",
+    "module": "time",
+    "rel": "",
+    "is_module": false,
+    "line": 14
+   },
+   {
+    "name": "defaultdict",
+    "orig": "defaultdict",
+    "module": "collections",
+    "rel": "",
+    "is_module": false,
+    "line": 15
+   },
+   {
+    "name": "deque",
+    "orig": "deque",
+    "module": "collections",
+    "rel": "",
+    "is_module": false,
+    "line": 15
+   },
+   {
+    "name": "Dict",
+    "orig": "Dict",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 16
+   },
+   {
+    "name": "List",
+    "orig": "List",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 16
+   },
+   {
+    "name": "Set",
+    "orig": "Set",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 16
+   },
+   {
+    "name": "Optional",
+    "orig": "Optional",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 16
+   },
+   {
+    "name": "Tuple",
+    "orig": "Tuple",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 16
+   },
+   {
+    "name": "DefaultDict",
+    "orig": "DefaultDict",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 16
+   },
+   {
+    "name": "Deque",
+    "orig": "Deque",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 16
+   },
+   {
+    "name": "UUID",
+    "orig": "UUID",
+    "module": "uuid",
+    "rel": "",
+    "is_module": false,
+    "line": 17
+   },
+   {
+    "name": "CausalLink",
+    "orig": "CausalLink",
+    "module": "systems.causal_reasoning.models",
+    "rel": "systems/causal_reasoning/models.py",
+    "is_module": false,
+    "line": 19
+   },
+   {
+    "name": "CausalChain",
+    "orig": "CausalChain",
+    "module": "systems.causal_reasoning.models",
+    "rel": "systems/causal_reasoning/models.py",
+    "is_module": false,
+    "line": 19
+   },
+   {
+    "name": "CausalRelationType",
+    "orig": "CausalRelationType",
+    "module": "systems.causal_reasoning.models",
+    "rel": "systems/causal_reasoning/models.py",
+    "is_module": false,
+    "line": 19
+   },
+   {
+    "name": "CausalStrengthEnum",
+    "orig": "CausalStrengthEnum",
+    "module": "systems.causal_reasoning.models",
+    "rel": "systems/causal_reasoning/models.py",
+    "is_module": false,
+    "line": 19
+   },
+   {
+    "name": "sqlite3",
+    "orig": "sqlite3",
+    "module": "sqlite3",
+    "rel": "",
+    "is_module": false,
+    "line": 126
+   },
+   {
+    "name": "sqlite3",
+    "orig": "sqlite3",
+    "module": "sqlite3",
+    "rel": "",
+    "is_module": false,
+    "line": 150
+   },
+   {
+    "name": "sqlite3",
+    "orig": "sqlite3",
+    "module": "sqlite3",
+    "rel": "",
+    "is_module": false,
+    "line": 177
+   },
+   {
+    "name": "sqlite3",
+    "orig": "sqlite3",
+    "module": "sqlite3",
+    "rel": "",
+    "is_module": false,
+    "line": 365
+   },
+   {
+    "name": "os",
+    "orig": "os",
+    "module": "os",
+    "rel": "",
+    "is_module": false,
+    "line": 118
+   }
+  ],
+  "findings": [
+   {
+    "kind": "SQLITE_HANDLE",
+    "line": 122,
+    "text": "self._db_path = os.path.join(data_dir, \"causal_memory.db\")"
+   },
+   {
+    "kind": "SQLITE_HANDLE",
+    "line": 127,
+    "text": "with sqlite3.connect(self._db_path) as conn:"
+   },
+   {
+    "kind": "SQLITE_HANDLE",
+    "line": 151,
+    "text": "with sqlite3.connect(self._db_path) as conn:"
+   },
+   {
+    "kind": "SQLITE_HANDLE",
+    "line": 178,
+    "text": "with sqlite3.connect(self._db_path) as conn:"
+   },
+   {
+    "kind": "SQLITE_HANDLE",
+    "line": 366,
+    "text": "with sqlite3.connect(self._db_path) as conn:"
+   },
+   {
+    "kind": "SILENT_EXCEPT_PASS",
+    "line": 142,
+    "text": "except Exception: pass"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 142,
+    "text": "except Exception"
+   },
+   {
+    "kind": "SILENT_EXCEPT_PASS",
+    "line": 168,
+    "text": "except Exception: pass"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 168,
+    "text": "except Exception"
+   },
+   {
+    "kind": "SILENT_EXCEPT_PASS",
+    "line": 211,
+    "text": "except Exception: pass"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 211,
+    "text": "except Exception"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 186,
+    "text": "except Exception"
+   },
+   {
+    "kind": "SILENT_EXCEPT_PASS",
+    "line": 369,
+    "text": "except Exception: pass"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 369,
+    "text": "except Exception"
+   }
+  ],
+  "edges": [
+   {
+    "edge_id": "E02661",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalGraph.add_link",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalGraph._insert_link_unlocked",
+    "signal_name": "CausalGraph._insert_link_unlocked",
+    "payload_or_schema": "link",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/graph.py:74 -> systems/causal_reasoning/graph.py:CausalGraph._insert_link_unlocked",
+    "note": ""
+   },
+   {
+    "edge_id": "E02662",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalGraph._insert_link_unlocked",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalLink.key",
+    "signal_name": "CausalLink.key",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/graph.py:83 -> systems/causal_reasoning/models.py:CausalLink.key",
+    "note": ""
+   },
+   {
+    "edge_id": "E02663",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalGraph._insert_link_unlocked",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalGraph.save_link_to_sqlite",
+    "signal_name": "CausalGraph.save_link_to_sqlite",
+    "payload_or_schema": "link",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/graph.py:89 -> systems/causal_reasoning/graph.py:CausalGraph.save_link_to_sqlite",
+    "note": ""
+   },
+   {
+    "edge_id": "E02664",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalGraph._insert_link_unlocked",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalGraph._prune_weakest",
+    "signal_name": "CausalGraph._prune_weakest",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/graph.py:94 -> systems/causal_reasoning/graph.py:CausalGraph._prune_weakest",
+    "note": ""
+   },
+   {
+    "edge_id": "E02665",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalGraph._insert_link_unlocked",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalGraph.delete_link_from_sqlite",
+    "signal_name": "CausalGraph.delete_link_from_sqlite",
+    "payload_or_schema": "key",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/graph.py:105 -> systems/causal_reasoning/graph.py:CausalGraph.delete_link_from_sqlite",
+    "note": ""
+   },
+   {
+    "edge_id": "E02666",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalGraph._insert_link_unlocked",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalGraph.save_link_to_sqlite",
+    "signal_name": "CausalGraph.save_link_to_sqlite",
+    "payload_or_schema": "link",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/graph.py:111 -> systems/causal_reasoning/graph.py:CausalGraph.save_link_to_sqlite",
+    "note": ""
+   },
+   {
+    "edge_id": "E02667",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalGraph._init_sqlite",
+    "target_layer": "EXTERNAL",
+    "target_node": "sqlite3.connect",
+    "signal_name": "db_connect",
+    "payload_or_schema": "db_path=?",
+    "transport_type": "DB_CONNECT",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/graph.py:127 -> external:sqlite3.connect",
+    "note": ""
+   },
+   {
+    "edge_id": "E02668",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalGraph._init_sqlite",
+    "target_layer": "EXTERNAL",
+    "target_node": "sqlite3.Cursor.execute",
+    "signal_name": "SQL_WRITE",
+    "payload_or_schema": "sql=CREATE TABLE IF NOT EXISTS causal_links (                   ",
+    "transport_type": "DB_WRITE",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/graph.py:128 -> external:sqlite3.Cursor.execute",
+    "note": ""
+   },
+   {
+    "edge_id": "E02669",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalGraph._init_sqlite",
+    "target_layer": "EXTERNAL",
+    "target_node": "sqlite3.Connection.commit",
+    "signal_name": "commit",
+    "payload_or_schema": "-",
+    "transport_type": "DB_COMMIT",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/causal_reasoning/graph.py:141 -> external:sqlite3.Connection.commit",
+    "note": ""
+   },
+   {
+    "edge_id": "E02670",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalGraph.save_link_to_sqlite",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalGraph._init_sqlite",
+    "signal_name": "CausalGraph._init_sqlite",
+    "payload_or_schema": "db_path",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/graph.py:148 -> systems/causal_reasoning/graph.py:CausalGraph._init_sqlite",
+    "note": ""
+   },
+   {
+    "edge_id": "E02671",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalGraph.save_link_to_sqlite",
+    "target_layer": "EXTERNAL",
+    "target_node": "sqlite3.connect",
+    "signal_name": "db_connect",
+    "payload_or_schema": "db_path=?",
+    "transport_type": "DB_CONNECT",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/graph.py:151 -> external:sqlite3.connect",
+    "note": ""
+   },
+   {
+    "edge_id": "E02672",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalGraph.save_link_to_sqlite",
+    "target_layer": "EXTERNAL",
+    "target_node": "sqlite3.Cursor.execute",
+    "signal_name": "SQL_WRITE",
+    "payload_or_schema": "sql=INSERT INTO causal_links (                         link_key,",
+    "transport_type": "DB_WRITE",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/graph.py:152 -> external:sqlite3.Cursor.execute",
+    "note": ""
+   },
+   {
+    "edge_id": "E02673",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalGraph.save_link_to_sqlite",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalLink.key",
+    "signal_name": "CausalLink.key",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/causal_reasoning/graph.py:163 -> systems/causal_reasoning/models.py:CausalLink.key",
+    "note": ""
+   },
+   {
+    "edge_id": "E02674",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalGraph.save_link_to_sqlite",
+    "target_layer": "EXTERNAL",
+    "target_node": "sqlite3.Connection.commit",
+    "signal_name": "commit",
+    "payload_or_schema": "-",
+    "transport_type": "DB_COMMIT",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/causal_reasoning/graph.py:167 -> external:sqlite3.Connection.commit",
+    "note": ""
+   },
+   {
+    "edge_id": "E02675",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalGraph.load_links_from_sqlite",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalGraph._init_sqlite",
+    "signal_name": "CausalGraph._init_sqlite",
+    "payload_or_schema": "db_path",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/graph.py:174 -> systems/causal_reasoning/graph.py:CausalGraph._init_sqlite",
+    "note": ""
+   },
+   {
+    "edge_id": "E02676",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalGraph.load_links_from_sqlite",
+    "target_layer": "EXTERNAL",
+    "target_node": "sqlite3.connect",
+    "signal_name": "db_connect",
+    "payload_or_schema": "db_path=?",
+    "transport_type": "DB_CONNECT",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/graph.py:178 -> external:sqlite3.connect",
+    "note": ""
+   },
+   {
+    "edge_id": "E02677",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalGraph.load_links_from_sqlite",
+    "target_layer": "EXTERNAL",
+    "target_node": "sqlite3.Cursor.execute",
+    "signal_name": "SQL_READ",
+    "payload_or_schema": "sql=SELECT cause_label, effect_label, relation_type, strength, c",
+    "transport_type": "DB_READ",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/graph.py:180 -> external:sqlite3.Cursor.execute",
+    "note": ""
+   },
+   {
+    "edge_id": "E02678",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalGraph.load_links_from_sqlite",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalRelationType",
+    "signal_name": "CausalRelationType",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/causal_reasoning/graph.py:185 -> systems/causal_reasoning/models.py:CausalRelationType",
+    "note": ""
+   },
+   {
+    "edge_id": "E02679",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalGraph.load_links_from_sqlite",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalLink",
+    "signal_name": "CausalLink",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/causal_reasoning/graph.py:188 -> systems/causal_reasoning/models.py:CausalLink",
+    "note": ""
+   },
+   {
+    "edge_id": "E02680",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalGraph.load_links_from_sqlite",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalLink.key",
+    "signal_name": "CausalLink.key",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/causal_reasoning/graph.py:198 -> systems/causal_reasoning/models.py:CausalLink.key",
+    "note": ""
+   },
+   {
+    "edge_id": "E02681",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalGraph.observe_causation",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalGraph.save_link_to_sqlite",
+    "signal_name": "CausalGraph.save_link_to_sqlite",
+    "payload_or_schema": "link",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/graph.py:238 -> systems/causal_reasoning/graph.py:CausalGraph.save_link_to_sqlite",
+    "note": ""
+   },
+   {
+    "edge_id": "E02682",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalGraph.observe_causation",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalLink",
+    "signal_name": "CausalLink",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/graph.py:242 -> systems/causal_reasoning/models.py:CausalLink",
+    "note": ""
+   },
+   {
+    "edge_id": "E02683",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalGraph.observe_causation",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalGraph._insert_link_unlocked",
+    "signal_name": "CausalGraph._insert_link_unlocked",
+    "payload_or_schema": "link",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/graph.py:254 -> systems/causal_reasoning/graph.py:CausalGraph._insert_link_unlocked",
+    "note": ""
+   },
+   {
+    "edge_id": "E02684",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalGraph.find_causal_chains",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalGraph.get_effects",
+    "signal_name": "CausalGraph.get_effects",
+    "payload_or_schema": "cause,min_strength",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/graph.py:326 -> systems/causal_reasoning/graph.py:CausalGraph.get_effects",
+    "note": ""
+   },
+   {
+    "edge_id": "E02685",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalGraph.find_causal_chains",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalChain",
+    "signal_name": "CausalChain",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/graph.py:334 -> systems/causal_reasoning/models.py:CausalChain",
+    "note": ""
+   },
+   {
+    "edge_id": "E02686",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalGraph.delete_link_from_sqlite",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalGraph._init_sqlite",
+    "signal_name": "CausalGraph._init_sqlite",
+    "payload_or_schema": "db_path",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/graph.py:363 -> systems/causal_reasoning/graph.py:CausalGraph._init_sqlite",
+    "note": ""
+   },
+   {
+    "edge_id": "E02687",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalGraph.delete_link_from_sqlite",
+    "target_layer": "EXTERNAL",
+    "target_node": "sqlite3.connect",
+    "signal_name": "db_connect",
+    "payload_or_schema": "db_path=?",
+    "transport_type": "DB_CONNECT",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/graph.py:366 -> external:sqlite3.connect",
+    "note": ""
+   },
+   {
+    "edge_id": "E02688",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalGraph.delete_link_from_sqlite",
+    "target_layer": "EXTERNAL",
+    "target_node": "sqlite3.Cursor.execute",
+    "signal_name": "SQL_WRITE",
+    "payload_or_schema": "sql=DELETE FROM causal_links WHERE link_key = ?",
+    "transport_type": "DB_WRITE",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/graph.py:367 -> external:sqlite3.Cursor.execute",
+    "note": ""
+   },
+   {
+    "edge_id": "E02689",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalGraph.delete_link_from_sqlite",
+    "target_layer": "EXTERNAL",
+    "target_node": "sqlite3.Connection.commit",
+    "signal_name": "commit",
+    "payload_or_schema": "-",
+    "transport_type": "DB_COMMIT",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/causal_reasoning/graph.py:368 -> external:sqlite3.Connection.commit",
+    "note": ""
+   },
+   {
+    "edge_id": "E02690",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalGraph._prune_weakest",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalGraph.delete_link_from_sqlite",
+    "signal_name": "CausalGraph.delete_link_from_sqlite",
+    "payload_or_schema": "key",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/graph.py:388 -> systems/causal_reasoning/graph.py:CausalGraph.delete_link_from_sqlite",
+    "note": ""
+   },
+   {
+    "edge_id": "E02691",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalGraph.apply_time_decay",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalGraph.delete_link_from_sqlite",
+    "signal_name": "CausalGraph.delete_link_from_sqlite",
+    "payload_or_schema": "key",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/graph.py:411 -> systems/causal_reasoning/graph.py:CausalGraph.delete_link_from_sqlite",
+    "note": ""
+   },
+   {
+    "edge_id": "E02692",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalGraph.decay_links",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalGraph.apply_time_decay",
+    "signal_name": "CausalGraph.apply_time_decay",
+    "payload_or_schema": "decay_rate",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/graph.py:421 -> systems/causal_reasoning/graph.py:CausalGraph.apply_time_decay",
+    "note": ""
+   },
+   {
+    "edge_id": "E02693",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalGraph.do_surgery",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalGraph.__init__",
+    "signal_name": "CausalGraph.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/graph.py:442 -> systems/causal_reasoning/graph.py:CausalGraph.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02694",
+    "source_layer": "SG_MEMORY_STORES",
+    "source_node": "CausalGraph.do_surgery",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalLink",
+    "signal_name": "CausalLink",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/causal_reasoning/graph.py:448 -> systems/causal_reasoning/models.py:CausalLink",
+    "note": ""
+   }
+  ],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "systems/causal_reasoning/models.py",
+  "slice": "s04_systems_attention_causal_common",
+  "lines": 219,
+  "bytes": 8619,
+  "doc": "models.py \u2014 Causal Reasoning Data Models\n\nAll data structures for the Causal Reasoning Engine.\nHuman Analogy: Jaise log \"agar baarish hogi toh sadak geeli hogi\" kehte hain \u2014\nyahi causal structure: CAUSE (baarish) \u2192 EFFECT (geeli sadak), strength (0.95).",
+  "classes": [
+   {
+    "name": "CausalStrengthEnum",
+    "line": 17,
+    "end": 31,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "str",
+     "Enum"
+    ],
+    "doc": "How reliably does the cause produce the effect?",
+    "methods": [
+     {
+      "name": "from_strength",
+      "line": 26,
+      "end": 31,
+      "abstract": false,
+      "args": [
+       "cls",
+       "strength"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "CausalRelationType",
+    "line": 34,
+    "end": 42,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "str",
+     "Enum"
+    ],
+    "doc": "What kind of causal relationship is this?",
+    "methods": []
+   },
+   {
+    "name": "CausalLink",
+    "line": 46,
+    "end": 91,
+    "abstract": false,
+    "attrs": [
+     [
+      "last_activated",
+      76
+     ],
+     [
+      "strength",
+      79
+     ],
+     [
+      "confidence",
+      80
+     ]
+    ],
+    "bases": [],
+    "doc": "A single directed causal edge: CAUSE \u2192 EFFECT.\n\nHuman Analogy: Ek \"agar-toh\" rule insaan ke dimag mein.\n\"Agar main subah jaldi uthun (cause) toh traffic se bach jata hun (effect)\"\n\u2014 strength=0.85 (usually works), type=ENABLES.",
+    "methods": [
+     {
+      "name": "strength_enum",
+      "line": 67,
+      "end": 68,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "reinforce",
+      "line": 70,
+      "end": 80,
+      "abstract": false,
+      "args": [
+       "observed_strength"
+      ],
+      "async": false,
+      "doc": "Update link strength from new observation (Hebbian-style reinforcement).\nHuman Analogy: Baar baar wahi pattern dekhna = stronger belief."
+     },
+     {
+      "name": "decay",
+      "line": 82,
+      "end": 88,
+      "abstract": false,
+      "args": [
+       "decay_rate"
+      ],
+      "async": false,
+      "doc": "Slightly weaken rarely-activated links over time.\nHuman Analogy: Jab koi cheez baar baar nahi dekhte, dimag bhool jaata hai."
+     },
+     {
+      "name": "key",
+      "line": 90,
+      "end": 91,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "CausalChain",
+    "line": 95,
+    "end": 123,
+    "abstract": false,
+    "attrs": [
+     [
+      "total_strength",
+      111
+     ]
+    ],
+    "bases": [],
+    "doc": "A sequence of causal links forming a multi-step causal path.\nHuman Analogy: \"Agar A ho toh B, B se C, C se D\" \u2014 ek poori causal chain.\nExample: \"Meeting cancel \u2192 free time \u2192 gym jaana \u2192 better mood \u2192 productive work\"",
+    "methods": [
+     {
+      "name": "__post_init__",
+      "line": 106,
+      "end": 111,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "root_cause",
+      "line": 114,
+      "end": 115,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "final_effect",
+      "line": 118,
+      "end": 119,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "length",
+      "line": 122,
+      "end": 123,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "CausalPrediction",
+    "line": 127,
+    "end": 138,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Output of a causal reasoning query: \"If X, what will happen?\"\nHuman Analogy: Anticipation \u2014 dimag future consequences sochta hai before acting.",
+    "methods": []
+   },
+   {
+    "name": "CausalQuery",
+    "line": 142,
+    "end": 147,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Input to the causal reasoning engine.",
+    "methods": []
+   },
+   {
+    "name": "CounterfactualResult",
+    "line": 151,
+    "end": 171,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Result of a head-to-head counterfactual comparison between two candidate actions.\n\nAnswers: 'Given what I know, should I do action_a or action_b?'\nAll fields are based only on the causal graph's observed data.\n\nReality Preservation:\n- preferred_action is None when evidence is insufficient or difference is too small.\n- confidence is 0.0 when the graph has no edges for either action.\n- reasoning is computed dynamically from actual effect counts \u2014 never hardcoded.",
+    "methods": []
+   },
+   {
+    "name": "Intervention",
+    "line": 175,
+    "end": 181,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Pearl's do-calculus intervention specification: do(target = value).\nSupports arbitrary typed values (int, float, str, bool, Dict).",
+    "methods": []
+   },
+   {
+    "name": "ExogenousVariable",
+    "line": 185,
+    "end": 203,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Represents background/latent noise variable U_i in a Structural Causal Model.",
+    "methods": [
+     {
+      "name": "sample",
+      "line": 193,
+      "end": 203,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "StructuralEquation",
+    "line": 207,
+    "end": 218,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Represents a structural causal mechanism: V_i = f_i(PA_i, U_i).",
+    "methods": [
+     {
+      "name": "evaluate",
+      "line": 216,
+      "end": 218,
+      "abstract": false,
+      "args": [
+       "parent_values",
+       "exogenous_val"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "annotations",
+    "orig": "annotations",
+    "module": "__future__",
+    "rel": "",
+    "is_module": false,
+    "line": 9
+   },
+   {
+    "name": "dataclass",
+    "orig": "dataclass",
+    "module": "dataclasses",
+    "rel": "",
+    "is_module": false,
+    "line": 10
+   },
+   {
+    "name": "field",
+    "orig": "field",
+    "module": "dataclasses",
+    "rel": "",
+    "is_module": false,
+    "line": 10
+   },
+   {
+    "name": "Enum",
+    "orig": "Enum",
+    "module": "enum",
+    "rel": "",
+    "is_module": false,
+    "line": 11
+   },
+   {
+    "name": "List",
+    "orig": "List",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 12
+   },
+   {
+    "name": "Dict",
+    "orig": "Dict",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 12
+   },
+   {
+    "name": "Optional",
+    "orig": "Optional",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 12
+   },
+   {
+    "name": "Tuple",
+    "orig": "Tuple",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 12
+   },
+   {
+    "name": "Any",
+    "orig": "Any",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 12
+   },
+   {
+    "name": "UUID",
+    "orig": "UUID",
+    "module": "uuid",
+    "rel": "",
+    "is_module": false,
+    "line": 13
+   },
+   {
+    "name": "uuid4",
+    "orig": "uuid4",
+    "module": "uuid",
+    "rel": "",
+    "is_module": false,
+    "line": 13
+   },
+   {
+    "name": "time",
+    "orig": "time",
+    "module": "time",
+    "rel": "",
+    "is_module": false,
+    "line": 14
+   },
+   {
+    "name": "random",
+    "orig": "random",
+    "module": "random",
+    "rel": "",
+    "is_module": false,
+    "line": 196
+   },
+   {
+    "name": "random",
+    "orig": "random",
+    "module": "random",
+    "rel": "",
+    "is_module": false,
+    "line": 201
+   }
+  ],
+  "findings": [
+   {
+    "kind": "RANDOM_SYNTHETIC",
+    "line": 197,
+    "text": "return 1.0 if random.random() < p else 0.0"
+   },
+   {
+    "kind": "DEFAULT_ZERO",
+    "line": 199,
+    "text": "mean = self.params.get(\"mean\", 0.0)"
+   },
+   {
+    "kind": "RANDOM_SYNTHETIC",
+    "line": 202,
+    "text": "return random.gauss(mean, std)"
+   },
+   {
+    "kind": "DEFAULT_ZERO",
+    "line": 203,
+    "text": "return self.params.get(\"value\", 0.0)"
+   }
+  ],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "systems/common/__init__.py",
+  "slice": "s04_systems_attention_causal_common",
+  "lines": 7,
+  "bytes": 183,
+  "doc": "Cognitive Brain Engine \u2014 Systems Common Subsystem Package (v1.0)",
+  "classes": [],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "RSSMemoryEstimator",
+    "orig": "RSSMemoryEstimator",
+    "module": "systems.common.resource_estimators",
+    "rel": "systems/common/resource_estimators.py",
+    "is_module": false,
+    "line": 5
+   }
+  ],
+  "findings": [],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "systems/common/resource_estimators.py",
+  "slice": "s04_systems_attention_causal_common",
+  "lines": 57,
+  "bytes": 2488,
+  "doc": "Cognitive Brain Engine \u2014 Shared System Resource Estimators (v1.0)\n\nCanonical shared resource estimation utilities satisfying ADR-005 Anti-God-Folder criteria:\n1. Stable domain concept (Process RSS memory estimation & recursive object sizing).\n2. Consumed by decision, learning, and value subsystems.",
+  "classes": [
+   {
+    "name": "RSSMemoryEstimator",
+    "line": 13,
+    "end": 55,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Cross-platform process Resident Set Size (RSS) memory estimator using native Win32/Linux OS APIs.",
+    "methods": [
+     {
+      "name": "get_rss_bytes",
+      "line": 18,
+      "end": 50,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "Returns process RSS memory in bytes."
+     },
+     {
+      "name": "estimate_rss",
+      "line": 53,
+      "end": 55,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "Alias for get_rss_bytes for backward compatibility."
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "sys",
+    "orig": "sys",
+    "module": "sys",
+    "rel": "",
+    "is_module": false,
+    "line": 9
+   },
+   {
+    "name": "ctypes",
+    "orig": "ctypes",
+    "module": "ctypes",
+    "rel": "",
+    "is_module": false,
+    "line": 10
+   },
+   {
+    "name": "gc",
+    "orig": "gc",
+    "module": "gc",
+    "rel": "",
+    "is_module": false,
+    "line": 11
+   },
+   {
+    "name": "os",
+    "orig": "os",
+    "module": "os",
+    "rel": "",
+    "is_module": false,
+    "line": 44
+   }
+  ],
+  "findings": [
+   {
+    "kind": "SILENT_EXCEPT_PASS",
+    "line": 48,
+    "text": "except Exception: pass"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 48,
+    "text": "except Exception"
+   }
+  ],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ }
+]

@@ -1,0 +1,17 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/ultron-contracts",
+    "crates/ultron-core",
+    "crates/ultron-store",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "LicenseRef-Proprietary"
+
+[profile.release]
+panic = "abort"
+lto = true
+codegen-units = 1

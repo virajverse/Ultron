@@ -1,0 +1,2779 @@
+[
+ {
+  "path": "interfaces/__init__.py",
+  "slice": "s02_interfaces",
+  "lines": 1,
+  "bytes": 28,
+  "doc": "",
+  "classes": [],
+  "funcs": [],
+  "imports": [],
+  "findings": [],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "interfaces/brain_interfaces.py",
+  "slice": "s02_interfaces",
+  "lines": 80,
+  "bytes": 2453,
+  "doc": "",
+  "classes": [
+   {
+    "name": "IBrainPublicInterface",
+    "line": 16,
+    "end": 79,
+    "abstract": true,
+    "attrs": [],
+    "bases": [
+     "ABC"
+    ],
+    "doc": "Public Brain Interface as specified in Document 06.",
+    "methods": [
+     {
+      "name": "receive_information",
+      "line": 22,
+      "end": 24,
+      "abstract": true,
+      "args": [
+       "info"
+      ],
+      "async": false,
+      "doc": "Interface 1: Accept cognitive information from the Body."
+     },
+     {
+      "name": "think",
+      "line": 27,
+      "end": 29,
+      "abstract": true,
+      "args": [
+       "info"
+      ],
+      "async": false,
+      "doc": "Interface 2: Start one complete cognitive cycle."
+     },
+     {
+      "name": "request_decision",
+      "line": 32,
+      "end": 34,
+      "abstract": true,
+      "args": [
+       "situation"
+      ],
+      "async": false,
+      "doc": "Interface 3: Ask the Brain to select the best action."
+     },
+     {
+      "name": "request_understanding",
+      "line": 37,
+      "end": 39,
+      "abstract": true,
+      "args": [
+       "info"
+      ],
+      "async": false,
+      "doc": "Interface 4: Convert information into understanding."
+     },
+     {
+      "name": "request_prediction",
+      "line": 42,
+      "end": 44,
+      "abstract": true,
+      "args": [
+       "understanding"
+      ],
+      "async": false,
+      "doc": "Interface 5: Generate future possibilities."
+     },
+     {
+      "name": "request_memory",
+      "line": 47,
+      "end": 49,
+      "abstract": true,
+      "args": [
+       "query"
+      ],
+      "async": false,
+      "doc": "Interface 6: Retrieve relevant knowledge."
+     },
+     {
+      "name": "learn",
+      "line": 52,
+      "end": 54,
+      "abstract": true,
+      "args": [
+       "feedback"
+      ],
+      "async": false,
+      "doc": "Interface 7: Update the Brain after experience."
+     },
+     {
+      "name": "update_world_model",
+      "line": 57,
+      "end": 59,
+      "abstract": true,
+      "args": [
+       "learning"
+      ],
+      "async": false,
+      "doc": "Interface 8: Synchronize internal understanding of reality."
+     },
+     {
+      "name": "update_self",
+      "line": 62,
+      "end": 64,
+      "abstract": true,
+      "args": [
+       "learning"
+      ],
+      "async": false,
+      "doc": "Interface 9: Update identity when required."
+     },
+     {
+      "name": "export_decision",
+      "line": 67,
+      "end": 69,
+      "abstract": true,
+      "args": [
+       "decision"
+      ],
+      "async": false,
+      "doc": "Interface 10: Send the final decision to the Body."
+     },
+     {
+      "name": "initialize",
+      "line": 72,
+      "end": 74,
+      "abstract": true,
+      "args": [],
+      "async": false,
+      "doc": "Initialize the Brain and cascade initialization to subsystems."
+     },
+     {
+      "name": "shutdown",
+      "line": 77,
+      "end": 79,
+      "abstract": true,
+      "args": [
+       "wait"
+      ],
+      "async": false,
+      "doc": "Shutdown the Brain and cascade shutdown to subsystems."
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "ABC",
+    "orig": "ABC",
+    "module": "abc",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "abstractmethod",
+    "orig": "abstractmethod",
+    "module": "abc",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "CognitiveInfo",
+    "orig": "CognitiveInfo",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "SituationContext",
+    "orig": "SituationContext",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "ApprovedDecision",
+    "orig": "ApprovedDecision",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "ActionRequest",
+    "orig": "ActionRequest",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "UnderstandingResult",
+    "orig": "UnderstandingResult",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "MemoryResult",
+    "orig": "MemoryResult",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "LearningFeedback",
+    "orig": "LearningFeedback",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "LearningResult",
+    "orig": "LearningResult",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "WorldModelRepresentation",
+    "orig": "WorldModelRepresentation",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "SelfState",
+    "orig": "SelfState",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "PredictionResult",
+    "orig": "PredictionResult",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 14
+   }
+  ],
+  "findings": [],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "interfaces/manipulator_interfaces.py",
+  "slice": "s02_interfaces",
+  "lines": 87,
+  "bytes": 2416,
+  "doc": "Canonical interfaces for Manipulator Organ and Actuator systems.\nZero Runtime dependencies \u2014 pure abstract contracts.",
+  "classes": [
+   {
+    "name": "IManipulatorOrgan",
+    "line": 10,
+    "end": 36,
+    "abstract": true,
+    "attrs": [],
+    "bases": [
+     "ABC"
+    ],
+    "doc": "Primary control and execution interface for the Manipulator Organ.",
+    "methods": [
+     {
+      "name": "execute_decision",
+      "line": 14,
+      "end": 16,
+      "abstract": true,
+      "args": [
+       "decision"
+      ],
+      "async": false,
+      "doc": "Public Non-blocking Execution API."
+     },
+     {
+      "name": "enqueue_command",
+      "line": 19,
+      "end": 21,
+      "abstract": true,
+      "args": [
+       "command"
+      ],
+      "async": false,
+      "doc": "Enqueues a motor execution command DTO into the Priority Motor Queue."
+     },
+     {
+      "name": "verify_state",
+      "line": 24,
+      "end": 26,
+      "abstract": true,
+      "args": [
+       "target_state",
+       "context"
+      ],
+      "async": false,
+      "doc": "Idempotency check asserting if desired state is already achieved."
+     },
+     {
+      "name": "emergency_stop",
+      "line": 29,
+      "end": 31,
+      "abstract": true,
+      "args": [
+       "actuator_id"
+      ],
+      "async": false,
+      "doc": "Immediate emergency stop interrupt across active actuators."
+     },
+     {
+      "name": "get_session_journal",
+      "line": 34,
+      "end": 36,
+      "abstract": true,
+      "args": [
+       "session_id"
+      ],
+      "async": false,
+      "doc": "Retrieves audit entries from the Execution Journal."
+     }
+    ]
+   },
+   {
+    "name": "ITrajectoryEngine",
+    "line": 39,
+    "end": 51,
+    "abstract": true,
+    "attrs": [],
+    "bases": [
+     "ABC"
+    ],
+    "doc": "Abstract kinematic motion trajectory generator.",
+    "methods": [
+     {
+      "name": "generate_trajectory",
+      "line": 43,
+      "end": 51,
+      "abstract": true,
+      "args": [
+       "start",
+       "end",
+       "profile",
+       "duration_ms"
+      ],
+      "async": false,
+      "doc": "Generates kinematic waypoints."
+     }
+    ]
+   },
+   {
+    "name": "IActuatorAdapter",
+    "line": 54,
+    "end": 65,
+    "abstract": true,
+    "attrs": [],
+    "bases": [
+     "ABC"
+    ],
+    "doc": "Base interface for an individual physical hardware actuator.",
+    "methods": [
+     {
+      "name": "execute",
+      "line": 58,
+      "end": 60,
+      "abstract": true,
+      "args": [
+       "command"
+      ],
+      "async": false,
+      "doc": "Executes the specific actuator command."
+     },
+     {
+      "name": "get_health_status",
+      "line": 63,
+      "end": 65,
+      "abstract": true,
+      "args": [],
+      "async": false,
+      "doc": "Returns health status."
+     }
+    ]
+   },
+   {
+    "name": "IActuatorManager",
+    "line": 68,
+    "end": 79,
+    "abstract": true,
+    "attrs": [],
+    "bases": [
+     "ABC"
+    ],
+    "doc": "Interface for managing multiple actuator adapters.",
+    "methods": [
+     {
+      "name": "register_actuator",
+      "line": 72,
+      "end": 74,
+      "abstract": true,
+      "args": [
+       "actuator_id",
+       "adapter"
+      ],
+      "async": false,
+      "doc": "Registers a physical actuator."
+     },
+     {
+      "name": "dispatch_command",
+      "line": 77,
+      "end": 79,
+      "abstract": true,
+      "args": [
+       "command"
+      ],
+      "async": false,
+      "doc": "Dispatches command to target actuator."
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "uuid",
+    "orig": "uuid",
+    "module": "uuid",
+    "rel": "",
+    "is_module": false,
+    "line": 6
+   },
+   {
+    "name": "ABC",
+    "orig": "ABC",
+    "module": "abc",
+    "rel": "",
+    "is_module": false,
+    "line": 7
+   },
+   {
+    "name": "abstractmethod",
+    "orig": "abstractmethod",
+    "module": "abc",
+    "rel": "",
+    "is_module": false,
+    "line": 7
+   },
+   {
+    "name": "Any",
+    "orig": "Any",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 8
+   },
+   {
+    "name": "Dict",
+    "orig": "Dict",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 8
+   },
+   {
+    "name": "List",
+    "orig": "List",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 8
+   },
+   {
+    "name": "Optional",
+    "orig": "Optional",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 8
+   }
+  ],
+  "findings": [],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "interfaces/system_interfaces.py",
+  "slice": "s02_interfaces",
+  "lines": 615,
+  "bytes": 18801,
+  "doc": "",
+  "classes": [
+   {
+    "name": "InvalidLifecycleTransitionError",
+    "line": 28,
+    "end": 30,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "Exception"
+    ],
+    "doc": "Raised when a subsystem performs an illegal state transition.",
+    "methods": []
+   },
+   {
+    "name": "IClockProvider",
+    "line": 33,
+    "end": 37,
+    "abstract": true,
+    "attrs": [],
+    "bases": [
+     "ABC"
+    ],
+    "doc": "",
+    "methods": [
+     {
+      "name": "monotonic_time",
+      "line": 35,
+      "end": 37,
+      "abstract": true,
+      "args": [],
+      "async": false,
+      "doc": "Returns the uniform system monotonic time (in seconds)."
+     }
+    ]
+   },
+   {
+    "name": "ICognitiveSystem",
+    "line": 40,
+    "end": 92,
+    "abstract": true,
+    "attrs": [],
+    "bases": [
+     "ABC"
+    ],
+    "doc": "",
+    "methods": [
+     {
+      "name": "name",
+      "line": 43,
+      "end": 44,
+      "abstract": true,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "initialize",
+      "line": 47,
+      "end": 48,
+      "abstract": true,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "shutdown",
+      "line": 50,
+      "end": 52,
+      "abstract": false,
+      "args": [
+       "wait"
+      ],
+      "async": false,
+      "doc": "Optional lifecycle teardown hook. Default to no-op."
+     },
+     {
+      "name": "get_health_status",
+      "line": 55,
+      "end": 57,
+      "abstract": true,
+      "args": [],
+      "async": false,
+      "doc": "Returns the real-time health state dataclass of the subsystem."
+     },
+     {
+      "name": "perform_cleanup",
+      "line": 59,
+      "end": 61,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "Optional hook to clean up volatile memory caches."
+     },
+     {
+      "name": "enter_degraded_mode",
+      "line": 63,
+      "end": 65,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "Optional hook to enter a lower-resource sampling mode."
+     },
+     {
+      "name": "attempt_recovery",
+      "line": 67,
+      "end": 69,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "Optional hook to recover from warnings or reinitialize components."
+     },
+     {
+      "name": "get_resource_status",
+      "line": 71,
+      "end": 92,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "Returns a dict of live resource metrics for telemetry / health dashboards.\nSubsystems may override to provide richer data.\nBase implementation reads health_status and returns core telemetry fields;\nreturns UNKNOWN status on any failure so the telemetry loop never crashes."
+     }
+    ]
+   },
+   {
+    "name": "IPerceptionSystem",
+    "line": 94,
+    "end": 116,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "ICognitiveSystem"
+    ],
+    "doc": "",
+    "methods": [
+     {
+      "name": "perceive",
+      "line": 96,
+      "end": 97,
+      "abstract": true,
+      "args": [
+       "info"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "understand",
+      "line": 100,
+      "end": 101,
+      "abstract": true,
+      "args": [
+       "perceived"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "register_sensor",
+      "line": 104,
+      "end": 106,
+      "abstract": true,
+      "args": [
+       "sensor"
+      ],
+      "async": false,
+      "doc": "Dynamically registers a sensor adapter with the system's SensorRegistry."
+     },
+     {
+      "name": "unregister_sensor",
+      "line": 109,
+      "end": 111,
+      "abstract": true,
+      "args": [
+       "sensor_id"
+      ],
+      "async": false,
+      "doc": "Dynamically unregisters a sensor adapter from the system's SensorRegistry."
+     },
+     {
+      "name": "bind_clock",
+      "line": 114,
+      "end": 116,
+      "abstract": true,
+      "args": [
+       "clock"
+      ],
+      "async": false,
+      "doc": "Binds a clock provider to synchronize time domains."
+     }
+    ]
+   },
+   {
+    "name": "IAttentionSystem",
+    "line": 118,
+    "end": 154,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "ICognitiveSystem"
+    ],
+    "doc": "",
+    "methods": [
+     {
+      "name": "focus",
+      "line": 120,
+      "end": 126,
+      "abstract": true,
+      "args": [
+       "perceived",
+       "context",
+       "policy"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "update_budget",
+      "line": 129,
+      "end": 130,
+      "abstract": true,
+      "args": [
+       "budget_config"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "get_state",
+      "line": 133,
+      "end": 134,
+      "abstract": true,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "reset",
+      "line": 137,
+      "end": 138,
+      "abstract": true,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "export_debug_snapshot",
+      "line": 141,
+      "end": 142,
+      "abstract": true,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "register_hooks",
+      "line": 145,
+      "end": 154,
+      "abstract": true,
+      "args": [
+       "before_focus",
+       "after_focus",
+       "before_interrupt",
+       "after_interrupt",
+       "before_selection",
+       "after_selection"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "IFocusSelectionStrategy",
+    "line": 157,
+    "end": 164,
+    "abstract": true,
+    "attrs": [],
+    "bases": [
+     "ABC"
+    ],
+    "doc": "",
+    "methods": [
+     {
+      "name": "select",
+      "line": 159,
+      "end": 164,
+      "abstract": true,
+      "args": [
+       "candidates",
+       "budget"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "IScheduler",
+    "line": 167,
+    "end": 174,
+    "abstract": true,
+    "attrs": [],
+    "bases": [
+     "ABC"
+    ],
+    "doc": "",
+    "methods": [
+     {
+      "name": "schedule",
+      "line": 169,
+      "end": 170,
+      "abstract": true,
+      "args": [
+       "tasks"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "shutdown",
+      "line": 173,
+      "end": 174,
+      "abstract": true,
+      "args": [
+       "wait"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "IWorkingMemorySystem",
+    "line": 177,
+    "end": 195,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "ICognitiveSystem"
+    ],
+    "doc": "",
+    "methods": [
+     {
+      "name": "get_state",
+      "line": 179,
+      "end": 180,
+      "abstract": true,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "update_state",
+      "line": 183,
+      "end": 184,
+      "abstract": true,
+      "args": [
+       "info"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "get_summary",
+      "line": 186,
+      "end": 190,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "Returns a human-readable snapshot of current working memory.\nReality Preservation: returns None if no active references.\nDefault implementation returns None; concrete classes should override."
+     },
+     {
+      "name": "get_active_items",
+      "line": 192,
+      "end": 195,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "Returns list of active reference handle IDs, or None if empty.\nReality Preservation: returns None (not empty list) if no refs active."
+     }
+    ]
+   },
+   {
+    "name": "ILongTermMemorySystem",
+    "line": 197,
+    "end": 204,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "ICognitiveSystem"
+    ],
+    "doc": "",
+    "methods": [
+     {
+      "name": "retrieve",
+      "line": 199,
+      "end": 200,
+      "abstract": true,
+      "args": [
+       "query",
+       "context"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "store",
+      "line": 203,
+      "end": 204,
+      "abstract": true,
+      "args": [
+       "learning"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "IWorldModelSystem",
+    "line": 206,
+    "end": 217,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "ICognitiveSystem"
+    ],
+    "doc": "",
+    "methods": [
+     {
+      "name": "get_reality",
+      "line": 208,
+      "end": 209,
+      "abstract": true,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "synchronize",
+      "line": 212,
+      "end": 213,
+      "abstract": true,
+      "args": [
+       "understanding"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "update",
+      "line": 216,
+      "end": 217,
+      "abstract": true,
+      "args": [
+       "learning"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "IPredictionSystem",
+    "line": 219,
+    "end": 222,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "ICognitiveSystem"
+    ],
+    "doc": "",
+    "methods": [
+     {
+      "name": "predict",
+      "line": 221,
+      "end": 222,
+      "abstract": true,
+      "args": [
+       "reality",
+       "context"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "IGoalSystem",
+    "line": 224,
+    "end": 227,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "ICognitiveSystem"
+    ],
+    "doc": "",
+    "methods": [
+     {
+      "name": "evaluate_goals",
+      "line": 226,
+      "end": 227,
+      "abstract": true,
+      "args": [
+       "predictions",
+       "memory"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "IValueSystem",
+    "line": 229,
+    "end": 245,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "ICognitiveSystem"
+    ],
+    "doc": "",
+    "methods": [
+     {
+      "name": "evaluate",
+      "line": 231,
+      "end": 240,
+      "abstract": true,
+      "args": [
+       "world_snapshot",
+       "prediction_result",
+       "goal_result",
+       "identity_context",
+       "working_memory"
+      ],
+      "async": false,
+      "doc": "Generic future-proof interface to execute multi-criteria value evaluation."
+     },
+     {
+      "name": "evaluate_values",
+      "line": 243,
+      "end": 245,
+      "abstract": true,
+      "args": [
+       "goals"
+      ],
+      "async": false,
+      "doc": "Backward-compatible entrypoint mapping GoalEvaluationResult to evaluations."
+     }
+    ]
+   },
+   {
+    "name": "ILearningSystem",
+    "line": 247,
+    "end": 266,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "ICognitiveSystem"
+    ],
+    "doc": "",
+    "methods": [
+     {
+      "name": "learn",
+      "line": 249,
+      "end": 251,
+      "abstract": true,
+      "args": [
+       "input_data"
+      ],
+      "async": false,
+      "doc": "Main entry point orchestrating Stage 8 cognitive evaluation."
+     },
+     {
+      "name": "process_feedback",
+      "line": 254,
+      "end": 256,
+      "abstract": true,
+      "args": [
+       "prediction",
+       "outcome"
+      ],
+      "async": false,
+      "doc": "Backward-compatible entry point parsing prediction and outcome directly."
+     },
+     {
+      "name": "replay",
+      "line": 259,
+      "end": 261,
+      "abstract": true,
+      "args": [
+       "input_data",
+       "record_stats"
+      ],
+      "async": false,
+      "doc": "Replays a historical cognitive snapshot package."
+     },
+     {
+      "name": "replay_by_cycle",
+      "line": 264,
+      "end": 266,
+      "abstract": true,
+      "args": [
+       "cycle_id",
+       "record_stats"
+      ],
+      "async": false,
+      "doc": "Replays historical inputs by cycle id query."
+     }
+    ]
+   },
+   {
+    "name": "IIdentitySystem",
+    "line": 268,
+    "end": 271,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "ICognitiveSystem"
+    ],
+    "doc": "",
+    "methods": [
+     {
+      "name": "verify_and_update",
+      "line": 270,
+      "end": 271,
+      "abstract": true,
+      "args": [
+       "learning"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "ISocialSystem",
+    "line": 273,
+    "end": 274,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "ICognitiveSystem"
+    ],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "IDecisionEngine",
+    "line": 277,
+    "end": 284,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "ICognitiveSystem"
+    ],
+    "doc": "",
+    "methods": [
+     {
+      "name": "decide",
+      "line": 279,
+      "end": 280,
+      "abstract": true,
+      "args": [
+       "input_data",
+       "context"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "generate_candidates",
+      "line": 283,
+      "end": 284,
+      "abstract": true,
+      "args": [
+       "scheduled_actions"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "ILanguageSystem",
+    "line": 287,
+    "end": 290,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "ICognitiveSystem"
+    ],
+    "doc": "",
+    "methods": [
+     {
+      "name": "execute",
+      "line": 289,
+      "end": 290,
+      "abstract": true,
+      "args": [
+       "input_data",
+       "context"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "IExecutive",
+    "line": 292,
+    "end": 335,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "ICognitiveSystem"
+    ],
+    "doc": "",
+    "methods": [
+     {
+      "name": "orchestrate_cycle",
+      "line": 294,
+      "end": 295,
+      "abstract": true,
+      "args": [
+       "info"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "process_post_action",
+      "line": 298,
+      "end": 299,
+      "abstract": true,
+      "args": [
+       "prediction",
+       "outcome"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "receive_information",
+      "line": 302,
+      "end": 303,
+      "abstract": true,
+      "args": [
+       "info"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "request_decision",
+      "line": 306,
+      "end": 307,
+      "abstract": true,
+      "args": [
+       "situation"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "request_understanding",
+      "line": 310,
+      "end": 311,
+      "abstract": true,
+      "args": [
+       "info"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "request_prediction",
+      "line": 314,
+      "end": 315,
+      "abstract": true,
+      "args": [
+       "understanding"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "request_memory",
+      "line": 318,
+      "end": 319,
+      "abstract": true,
+      "args": [
+       "query"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "update_world_model",
+      "line": 322,
+      "end": 323,
+      "abstract": true,
+      "args": [
+       "learning"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "update_self",
+      "line": 326,
+      "end": 327,
+      "abstract": true,
+      "args": [
+       "learning"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "export_decision",
+      "line": 330,
+      "end": 331,
+      "abstract": true,
+      "args": [
+       "decision"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "shutdown",
+      "line": 334,
+      "end": 335,
+      "abstract": true,
+      "args": [
+       "wait"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "ISensorAdapter",
+    "line": 338,
+    "end": 370,
+    "abstract": true,
+    "attrs": [],
+    "bases": [
+     "ABC"
+    ],
+    "doc": "",
+    "methods": [
+     {
+      "name": "sensor_id",
+      "line": 341,
+      "end": 343,
+      "abstract": true,
+      "args": [],
+      "async": false,
+      "doc": "Unique identifier of the sensor instance."
+     },
+     {
+      "name": "health_state",
+      "line": 347,
+      "end": 349,
+      "abstract": true,
+      "args": [],
+      "async": false,
+      "doc": "Returns the real-time health state of the hardware/driver."
+     },
+     {
+      "name": "quality_score",
+      "line": 353,
+      "end": 355,
+      "abstract": true,
+      "args": [],
+      "async": false,
+      "doc": "Returns signal quality score between 0.0 and 1.0."
+     },
+     {
+      "name": "initialize",
+      "line": 358,
+      "end": 360,
+      "abstract": true,
+      "args": [],
+      "async": false,
+      "doc": "Allocates hardware interfaces, streams, or operating system hooks."
+     },
+     {
+      "name": "capture",
+      "line": 363,
+      "end": 365,
+      "abstract": true,
+      "args": [],
+      "async": false,
+      "doc": "Polls the hardware/stream for the latest reading using clock monotonic times."
+     },
+     {
+      "name": "shutdown",
+      "line": 368,
+      "end": 370,
+      "abstract": true,
+      "args": [],
+      "async": false,
+      "doc": "Releases all open descriptors, threads, and hardware resources."
+     }
+    ]
+   },
+   {
+    "name": "IVisionDetector",
+    "line": 373,
+    "end": 377,
+    "abstract": true,
+    "attrs": [],
+    "bases": [
+     "ABC"
+    ],
+    "doc": "",
+    "methods": [
+     {
+      "name": "detect_elements",
+      "line": 375,
+      "end": 377,
+      "abstract": true,
+      "args": [
+       "raw_frame",
+       "metadata"
+      ],
+      "async": false,
+      "doc": "Runs bounding box detection using localized models."
+     }
+    ]
+   },
+   {
+    "name": "IOCRProvider",
+    "line": 380,
+    "end": 384,
+    "abstract": true,
+    "attrs": [],
+    "bases": [
+     "ABC"
+    ],
+    "doc": "",
+    "methods": [
+     {
+      "name": "extract_text",
+      "line": 382,
+      "end": 384,
+      "abstract": true,
+      "args": [
+       "raw_frame",
+       "bounding_box"
+      ],
+      "async": false,
+      "doc": "Extracts characters and words from visual bounds."
+     }
+    ]
+   },
+   {
+    "name": "IAudioProcessor",
+    "line": 387,
+    "end": 391,
+    "abstract": true,
+    "attrs": [],
+    "bases": [
+     "ABC"
+    ],
+    "doc": "",
+    "methods": [
+     {
+      "name": "process_stream",
+      "line": 389,
+      "end": 391,
+      "abstract": true,
+      "args": [
+       "audio_data"
+      ],
+      "async": false,
+      "doc": "Splits audio buffers into events and transcribed speech text."
+     }
+    ]
+   },
+   {
+    "name": "ISTTAdapter",
+    "line": 394,
+    "end": 408,
+    "abstract": true,
+    "attrs": [],
+    "bases": [
+     "ABC"
+    ],
+    "doc": "Interface contract for Speech-to-Text adapters in the auditory pipeline.",
+    "methods": [
+     {
+      "name": "initialize",
+      "line": 399,
+      "end": 400,
+      "abstract": true,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "transcribe",
+      "line": 403,
+      "end": 408,
+      "abstract": true,
+      "args": [
+       "raw_pcm",
+       "sample_rate"
+      ],
+      "async": false,
+      "doc": "Accepts 16-bit mono PCM bytes and returns transcribed text.\nReturns empty string if transcription fails or produces no output."
+     }
+    ]
+   },
+   {
+    "name": "ISensorFusion",
+    "line": 411,
+    "end": 415,
+    "abstract": true,
+    "attrs": [],
+    "bases": [
+     "ABC"
+    ],
+    "doc": "",
+    "methods": [
+     {
+      "name": "fuse_readings",
+      "line": 413,
+      "end": 415,
+      "abstract": true,
+      "args": [
+       "readings"
+      ],
+      "async": false,
+      "doc": "Combines multiple independent readings into one unified frame."
+     }
+    ]
+   },
+   {
+    "name": "IObjectBuilder",
+    "line": 418,
+    "end": 422,
+    "abstract": true,
+    "attrs": [],
+    "bases": [
+     "ABC"
+    ],
+    "doc": "",
+    "methods": [
+     {
+      "name": "build_object",
+      "line": 420,
+      "end": 422,
+      "abstract": true,
+      "args": [
+       "detection",
+       "provenance"
+      ],
+      "async": false,
+      "doc": "Converts raw detection attributes into a concrete immutable ObjectNode."
+     }
+    ]
+   },
+   {
+    "name": "ISceneBuilder",
+    "line": 425,
+    "end": 429,
+    "abstract": true,
+    "attrs": [],
+    "bases": [
+     "ABC"
+    ],
+    "doc": "",
+    "methods": [
+     {
+      "name": "construct_scene",
+      "line": 427,
+      "end": 429,
+      "abstract": true,
+      "args": [
+       "frame"
+      ],
+      "async": false,
+      "doc": "Fuses ObjectNodes and coordinates them into a spatial Scene topology."
+     }
+    ]
+   },
+   {
+    "name": "ISensorRegistry",
+    "line": 432,
+    "end": 451,
+    "abstract": true,
+    "attrs": [],
+    "bases": [
+     "ABC"
+    ],
+    "doc": "",
+    "methods": [
+     {
+      "name": "register",
+      "line": 434,
+      "end": 436,
+      "abstract": true,
+      "args": [
+       "sensor"
+      ],
+      "async": false,
+      "doc": "Adds a sensor adapter to the registry."
+     },
+     {
+      "name": "unregister",
+      "line": 439,
+      "end": 441,
+      "abstract": true,
+      "args": [
+       "sensor_id"
+      ],
+      "async": false,
+      "doc": "Removes a sensor adapter from the registry by ID."
+     },
+     {
+      "name": "get_sensor",
+      "line": 444,
+      "end": 446,
+      "abstract": true,
+      "args": [
+       "sensor_id"
+      ],
+      "async": false,
+      "doc": "Retrieves a sensor adapter by ID."
+     },
+     {
+      "name": "get_all_sensors",
+      "line": 449,
+      "end": 451,
+      "abstract": true,
+      "args": [],
+      "async": false,
+      "doc": "Returns all registered sensor adapters."
+     }
+    ]
+   },
+   {
+    "name": "IDetectorRegistry",
+    "line": 454,
+    "end": 468,
+    "abstract": true,
+    "attrs": [],
+    "bases": [
+     "ABC"
+    ],
+    "doc": "",
+    "methods": [
+     {
+      "name": "register_detector",
+      "line": 456,
+      "end": 458,
+      "abstract": true,
+      "args": [
+       "detector_id",
+       "detector"
+      ],
+      "async": false,
+      "doc": "Registers a vision detector model (e.g. YOLO, OCR, Face)."
+     },
+     {
+      "name": "unregister_detector",
+      "line": 461,
+      "end": 463,
+      "abstract": true,
+      "args": [
+       "detector_id"
+      ],
+      "async": false,
+      "doc": "Unregisters a detector."
+     },
+     {
+      "name": "get_detector",
+      "line": 466,
+      "end": 468,
+      "abstract": true,
+      "args": [
+       "detector_id"
+      ],
+      "async": false,
+      "doc": "Retrieves a registered detector by ID."
+     }
+    ]
+   },
+   {
+    "name": "IResourceManager",
+    "line": 471,
+    "end": 485,
+    "abstract": true,
+    "attrs": [],
+    "bases": [
+     "ABC"
+    ],
+    "doc": "",
+    "methods": [
+     {
+      "name": "acquire",
+      "line": 473,
+      "end": 475,
+      "abstract": true,
+      "args": [
+       "key",
+       "allocator"
+      ],
+      "async": false,
+      "doc": "Acquires a resource, initializing it if not present."
+     },
+     {
+      "name": "release",
+      "line": 478,
+      "end": 480,
+      "abstract": true,
+      "args": [
+       "key"
+      ],
+      "async": false,
+      "doc": "Releases and cleans up a specific resource."
+     },
+     {
+      "name": "release_all",
+      "line": 483,
+      "end": 485,
+      "abstract": true,
+      "args": [],
+      "async": false,
+      "doc": "Releases all central resources in order."
+     }
+    ]
+   },
+   {
+    "name": "ISensorEventBus",
+    "line": 488,
+    "end": 501,
+    "abstract": true,
+    "attrs": [],
+    "bases": [
+     "ABC"
+    ],
+    "doc": "",
+    "methods": [
+     {
+      "name": "publish",
+      "line": 490,
+      "end": 492,
+      "abstract": true,
+      "args": [
+       "topic",
+       "reading"
+      ],
+      "async": false,
+      "doc": "Publishes a sensor reading event to subscribers."
+     },
+     {
+      "name": "subscribe",
+      "line": 495,
+      "end": 497,
+      "abstract": true,
+      "args": [
+       "topic",
+       "handler"
+      ],
+      "async": false,
+      "doc": "Subscribes a callable handler to a sensor reading topic."
+     },
+     {
+      "name": "unsubscribe",
+      "line": 499,
+      "end": 501,
+      "abstract": false,
+      "args": [
+       "topic",
+       "handler"
+      ],
+      "async": false,
+      "doc": "Unsubscribes a callable handler from a sensor reading topic."
+     }
+    ]
+   },
+   {
+    "name": "IPerceptionSessionRecorder",
+    "line": 504,
+    "end": 518,
+    "abstract": true,
+    "attrs": [],
+    "bases": [
+     "ABC"
+    ],
+    "doc": "",
+    "methods": [
+     {
+      "name": "start_recording",
+      "line": 506,
+      "end": 508,
+      "abstract": true,
+      "args": [
+       "file_path"
+      ],
+      "async": false,
+      "doc": "Initializes a new recording file/session stream."
+     },
+     {
+      "name": "record_cycle",
+      "line": 511,
+      "end": 513,
+      "abstract": true,
+      "args": [
+       "context",
+       "frame",
+       "scene"
+      ],
+      "async": false,
+      "doc": "Appends a single perception cycle event log."
+     },
+     {
+      "name": "stop_recording",
+      "line": 516,
+      "end": 518,
+      "abstract": true,
+      "args": [],
+      "async": false,
+      "doc": "Closes the current session recorder file."
+     }
+    ]
+   },
+   {
+    "name": "IWorldModelSystemV2",
+    "line": 521,
+    "end": 536,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "IWorldModelSystem"
+    ],
+    "doc": "",
+    "methods": [
+     {
+      "name": "query",
+      "line": 523,
+      "end": 524,
+      "abstract": true,
+      "args": [
+       "request"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "get_snapshot",
+      "line": 527,
+      "end": 528,
+      "abstract": true,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "rollback_to_version",
+      "line": 531,
+      "end": 532,
+      "abstract": true,
+      "args": [
+       "version_id"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "register_phase_hook",
+      "line": 535,
+      "end": 536,
+      "abstract": true,
+      "args": [
+       "hook"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "IQueryPlanner",
+    "line": 539,
+    "end": 542,
+    "abstract": true,
+    "attrs": [],
+    "bases": [
+     "ABC"
+    ],
+    "doc": "",
+    "methods": [
+     {
+      "name": "plan",
+      "line": 541,
+      "end": 542,
+      "abstract": true,
+      "args": [
+       "query"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "IQueryOptimizer",
+    "line": 545,
+    "end": 548,
+    "abstract": true,
+    "attrs": [],
+    "bases": [
+     "ABC"
+    ],
+    "doc": "",
+    "methods": [
+     {
+      "name": "optimize",
+      "line": 547,
+      "end": 548,
+      "abstract": true,
+      "args": [
+       "plan"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "IQueryExecutor",
+    "line": 551,
+    "end": 554,
+    "abstract": true,
+    "attrs": [],
+    "bases": [
+     "ABC"
+    ],
+    "doc": "",
+    "methods": [
+     {
+      "name": "execute",
+      "line": 553,
+      "end": 554,
+      "abstract": true,
+      "args": [
+       "plan",
+       "graph"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "ITransactionManager",
+    "line": 557,
+    "end": 568,
+    "abstract": true,
+    "attrs": [],
+    "bases": [
+     "ABC"
+    ],
+    "doc": "",
+    "methods": [
+     {
+      "name": "begin_transaction",
+      "line": 559,
+      "end": 560,
+      "abstract": true,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "commit_transaction",
+      "line": 563,
+      "end": 564,
+      "abstract": true,
+      "args": [
+       "tx_id",
+       "delta"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "rollback_transaction",
+      "line": 567,
+      "end": 568,
+      "abstract": true,
+      "args": [
+       "tx_id"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "ICognitivePhaseHook",
+    "line": 571,
+    "end": 583,
+    "abstract": true,
+    "attrs": [],
+    "bases": [
+     "ABC"
+    ],
+    "doc": "",
+    "methods": [
+     {
+      "name": "hook_name",
+      "line": 574,
+      "end": 575,
+      "abstract": true,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "pre_update_hook",
+      "line": 578,
+      "end": 579,
+      "abstract": true,
+      "args": [
+       "snapshot",
+       "delta"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "post_update_hook",
+      "line": 582,
+      "end": 583,
+      "abstract": true,
+      "args": [
+       "snapshot",
+       "delta"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "IDeviceAdapter",
+    "line": 586,
+    "end": 613,
+    "abstract": true,
+    "attrs": [],
+    "bases": [
+     "ABC"
+    ],
+    "doc": "",
+    "methods": [
+     {
+      "name": "device_id",
+      "line": 589,
+      "end": 590,
+      "abstract": true,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "device_name",
+      "line": 594,
+      "end": 595,
+      "abstract": true,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "device_type",
+      "line": 599,
+      "end": 600,
+      "abstract": true,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "capabilities",
+      "line": 604,
+      "end": 605,
+      "abstract": true,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "capture_sensor_reading",
+      "line": 608,
+      "end": 609,
+      "abstract": true,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "execute_action",
+      "line": 612,
+      "end": 613,
+      "abstract": true,
+      "args": [
+       "action"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "ABC",
+    "orig": "ABC",
+    "module": "abc",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "abstractmethod",
+    "orig": "abstractmethod",
+    "module": "abc",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "Optional",
+    "orig": "Optional",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "Tuple",
+    "orig": "Tuple",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "Dict",
+    "orig": "Dict",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "Any",
+    "orig": "Any",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "Callable",
+    "orig": "Callable",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "List",
+    "orig": "List",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "UUID",
+    "orig": "UUID",
+    "module": "uuid",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "KnowledgeNode",
+    "orig": "KnowledgeNode",
+    "module": "models.knowledge_rep",
+    "rel": "models/knowledge_rep.py",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "ObjectNode",
+    "orig": "ObjectNode",
+    "module": "models.knowledge_rep",
+    "rel": "models/knowledge_rep.py",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "RelationNode",
+    "orig": "RelationNode",
+    "module": "models.knowledge_rep",
+    "rel": "models/knowledge_rep.py",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "GoalNode",
+    "orig": "GoalNode",
+    "module": "models.knowledge_rep",
+    "rel": "models/knowledge_rep.py",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "CognitiveInfo",
+    "orig": "CognitiveInfo",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "PerceivedReality",
+    "orig": "PerceivedReality",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "FocusedInformation",
+    "orig": "FocusedInformation",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "UnderstandingResult",
+    "orig": "UnderstandingResult",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "CognitiveState",
+    "orig": "CognitiveState",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "MemoryResult",
+    "orig": "MemoryResult",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "WorldModelRepresentation",
+    "orig": "WorldModelRepresentation",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "GoalEvaluationResult",
+    "orig": "GoalEvaluationResult",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "PrioritizedIntent",
+    "orig": "PrioritizedIntent",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "ApprovedDecision",
+    "orig": "ApprovedDecision",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "ActionRequest",
+    "orig": "ActionRequest",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "ObservedOutcome",
+    "orig": "ObservedOutcome",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "LearningResult",
+    "orig": "LearningResult",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "SelfState",
+    "orig": "SelfState",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "SituationContext",
+    "orig": "SituationContext",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "RetrievalContext",
+    "orig": "RetrievalContext",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "AttentionContext",
+    "orig": "AttentionContext",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "AttentionPolicy",
+    "orig": "AttentionPolicy",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "AttentionBudget",
+    "orig": "AttentionBudget",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "AttentionState",
+    "orig": "AttentionState",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "InterruptEvent",
+    "orig": "InterruptEvent",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "AttentionDecision",
+    "orig": "AttentionDecision",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "AttentionCandidate",
+    "orig": "AttentionCandidate",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "SensorHealthState",
+    "orig": "SensorHealthState",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "SensorTimeSync",
+    "orig": "SensorTimeSync",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "SensorCapabilities",
+    "orig": "SensorCapabilities",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "PerceptionProvenance",
+    "orig": "PerceptionProvenance",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "SensorMetadata",
+    "orig": "SensorMetadata",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "SensorReading",
+    "orig": "SensorReading",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "BoundingBox",
+    "orig": "BoundingBox",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "DetectedObject",
+    "orig": "DetectedObject",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "DetectedText",
+    "orig": "DetectedText",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "AudioEvent",
+    "orig": "AudioEvent",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "WindowState",
+    "orig": "WindowState",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "ClipboardState",
+    "orig": "ClipboardState",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "BrowserState",
+    "orig": "BrowserState",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "PerceptionFrame",
+    "orig": "PerceptionFrame",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "Scene",
+    "orig": "Scene",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "PerceptionMetrics",
+    "orig": "PerceptionMetrics",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "PerceptionContext",
+    "orig": "PerceptionContext",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "PerceptionConfig",
+    "orig": "PerceptionConfig",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "RealityLayer",
+    "orig": "RealityLayer",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "EntityType",
+    "orig": "EntityType",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "RelationshipType",
+    "orig": "RelationshipType",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "SpatialState",
+    "orig": "SpatialState",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "TemporalState",
+    "orig": "TemporalState",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "BeliefState",
+    "orig": "BeliefState",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "Entity",
+    "orig": "Entity",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "Relationship",
+    "orig": "Relationship",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "WorldVersion",
+    "orig": "WorldVersion",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "WorldSnapshot",
+    "orig": "WorldSnapshot",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "WorldDelta",
+    "orig": "WorldDelta",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "WorldEventType",
+    "orig": "WorldEventType",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "WorldEvent",
+    "orig": "WorldEvent",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "BodyCapabilities",
+    "orig": "BodyCapabilities",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "DeviceRegistration",
+    "orig": "DeviceRegistration",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "WorldQuery",
+    "orig": "WorldQuery",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "WorldResult",
+    "orig": "WorldResult",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "CycleContext",
+    "orig": "CycleContext",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "DeviceSession",
+    "orig": "DeviceSession",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "HealthStatus",
+    "orig": "HealthStatus",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "TYPE_CHECKING",
+    "orig": "TYPE_CHECKING",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 22
+   },
+   {
+    "name": "PredictionResult",
+    "orig": "PredictionResult",
+    "module": "systems.prediction.models",
+    "rel": "systems/prediction/models.py",
+    "is_module": false,
+    "line": 24
+   }
+  ],
+  "findings": [
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 86,
+    "text": "except Exception"
+   }
+  ],
+  "edges": [
+   {
+    "edge_id": "E02243",
+    "source_layer": "SG_CONTRACTS",
+    "source_node": "ICognitiveSystem.get_resource_status",
+    "target_layer": "SG_CONTRACTS",
+    "target_node": "ICognitiveSystem.get_health_status",
+    "signal_name": "ICognitiveSystem.get_health_status",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "interfaces/system_interfaces.py:79 -> interfaces/system_interfaces.py:ICognitiveSystem.get_health_status",
+    "note": ""
+   }
+  ],
+  "event_pubs": [],
+  "event_subs": []
+ }
+]

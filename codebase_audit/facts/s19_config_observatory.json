@@ -1,0 +1,4091 @@
+[
+ {
+  "path": "observatory/backend/server.py",
+  "slice": "s19_config_observatory",
+  "lines": 348,
+  "bytes": 14897,
+  "doc": "================================================================================\nULTRON \u2014 VISUAL CORTEX OBSERVATORY HTTP & WEBSOCKET SERVER\n================================================================================\n\nLightweight, high-performance async server hosting the Visual Cortex Observatory UI\nand streaming live, code-derived sensory telemetry over WebSockets.\n\nZero-Assumption Rules:\n  - Read-Only Gateway: Never mutates databases.\n  - Live Camera Ingress: When launched directly, connects canonical DirectShow Camera\n    and Eye organ to drive authentic real-time visual telemetry at 3",
+  "classes": [
+   {
+    "name": "VisualObservatoryServer",
+    "line": 52,
+    "end": 341,
+    "abstract": false,
+    "attrs": [
+     [
+      "host",
+      65
+     ],
+     [
+      "port",
+      66
+     ],
+     [
+      "tap",
+      67
+     ],
+     [
+      "sample_hz",
+      68
+     ],
+     [
+      "enable_live_camera",
+      69
+     ],
+     [
+      "_cam_driver",
+      70
+     ],
+     [
+      "_cam_adapter",
+      71
+     ],
+     [
+      "_cam_eye",
+      72
+     ],
+     [
+      "app",
+      74
+     ],
+     [
+      "websockets",
+      77
+     ],
+     [
+      "_camera_stop_event",
+      127
+     ],
+     [
+      "_camera_thread",
+      128
+     ]
+    ],
+    "bases": [],
+    "doc": "Asynchronous telemetry server for the Visual Cortex Observatory.",
+    "methods": [
+     {
+      "name": "__init__",
+      "line": 57,
+      "end": 78,
+      "abstract": false,
+      "args": [
+       "host",
+       "port",
+       "tap",
+       "sample_hz",
+       "enable_live_camera"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "_on_startup",
+      "line": 80,
+      "end": 86,
+      "abstract": false,
+      "args": [
+       "app"
+      ],
+      "async": true,
+      "doc": ""
+     },
+     {
+      "name": "_start_live_camera_subsystem",
+      "line": 88,
+      "end": 135,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "_camera_thread_worker",
+      "line": 137,
+      "end": 146,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "Dedicated background thread continuously acquiring real camera frames."
+     },
+     {
+      "name": "_on_shutdown",
+      "line": 148,
+      "end": 174,
+      "abstract": false,
+      "args": [
+       "app"
+      ],
+      "async": true,
+      "doc": ""
+     },
+     {
+      "name": "_setup_routes",
+      "line": 176,
+      "end": 200,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "_handle_index",
+      "line": 202,
+      "end": 209,
+      "abstract": false,
+      "args": [
+       "request"
+      ],
+      "async": true,
+      "doc": ""
+     },
+     {
+      "name": "_handle_style",
+      "line": 211,
+      "end": 222,
+      "abstract": false,
+      "args": [
+       "request"
+      ],
+      "async": true,
+      "doc": ""
+     },
+     {
+      "name": "_handle_app_js",
+      "line": 224,
+      "end": 235,
+      "abstract": false,
+      "args": [
+       "request"
+      ],
+      "async": true,
+      "doc": ""
+     },
+     {
+      "name": "_handle_status",
+      "line": 237,
+      "end": 251,
+      "abstract": false,
+      "args": [
+       "request"
+      ],
+      "async": true,
+      "doc": ""
+     },
+     {
+      "name": "_handle_snapshot",
+      "line": 253,
+      "end": 255,
+      "abstract": false,
+      "args": [
+       "request"
+      ],
+      "async": true,
+      "doc": ""
+     },
+     {
+      "name": "_handle_eye",
+      "line": 257,
+      "end": 259,
+      "abstract": false,
+      "args": [
+       "request"
+      ],
+      "async": true,
+      "doc": ""
+     },
+     {
+      "name": "_handle_retina",
+      "line": 261,
+      "end": 263,
+      "abstract": false,
+      "args": [
+       "request"
+      ],
+      "async": true,
+      "doc": ""
+     },
+     {
+      "name": "_handle_entities",
+      "line": 265,
+      "end": 267,
+      "abstract": false,
+      "args": [
+       "request"
+      ],
+      "async": true,
+      "doc": ""
+     },
+     {
+      "name": "_handle_diagnostics",
+      "line": 269,
+      "end": 271,
+      "abstract": false,
+      "args": [
+       "request"
+      ],
+      "async": true,
+      "doc": ""
+     },
+     {
+      "name": "_handle_recordings",
+      "line": 273,
+      "end": 290,
+      "abstract": false,
+      "args": [
+       "request"
+      ],
+      "async": true,
+      "doc": ""
+     },
+     {
+      "name": "_handle_forensics_summary",
+      "line": 292,
+      "end": 294,
+      "abstract": false,
+      "args": [
+       "request"
+      ],
+      "async": true,
+      "doc": ""
+     },
+     {
+      "name": "_handle_forensics_crops",
+      "line": 296,
+      "end": 298,
+      "abstract": false,
+      "args": [
+       "request"
+      ],
+      "async": true,
+      "doc": ""
+     },
+     {
+      "name": "_handle_forensics_color",
+      "line": 300,
+      "end": 302,
+      "abstract": false,
+      "args": [
+       "request"
+      ],
+      "async": true,
+      "doc": ""
+     },
+     {
+      "name": "_handle_teach_object",
+      "line": 304,
+      "end": 317,
+      "abstract": false,
+      "args": [
+       "request"
+      ],
+      "async": true,
+      "doc": ""
+     },
+     {
+      "name": "_handle_ws_telemetry",
+      "line": 319,
+      "end": 337,
+      "abstract": false,
+      "args": [
+       "request"
+      ],
+      "async": true,
+      "doc": ""
+     },
+     {
+      "name": "run",
+      "line": 339,
+      "end": 341,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "Starts the aiohttp web application synchronously."
+     }
+    ]
+   }
+  ],
+  "funcs": [
+   {
+    "name": "_silence_windows_asyncio_reset",
+    "line": 44,
+    "end": 49,
+    "args": [
+     "loop",
+     "context"
+    ],
+    "async": false,
+    "doc": "Filters out benign Windows Proactor WinError 10054 notices when browser disconnects/refreshes."
+   }
+  ],
+  "imports": [
+   {
+    "name": "os",
+    "orig": "os",
+    "module": "os",
+    "rel": "",
+    "is_module": false,
+    "line": 17
+   },
+   {
+    "name": "sys",
+    "orig": "sys",
+    "module": "sys",
+    "rel": "",
+    "is_module": false,
+    "line": 18
+   },
+   {
+    "name": "time",
+    "orig": "time",
+    "module": "time",
+    "rel": "",
+    "is_module": false,
+    "line": 25
+   },
+   {
+    "name": "json",
+    "orig": "json",
+    "module": "json",
+    "rel": "",
+    "is_module": false,
+    "line": 26
+   },
+   {
+    "name": "asyncio",
+    "orig": "asyncio",
+    "module": "asyncio",
+    "rel": "",
+    "is_module": false,
+    "line": 27
+   },
+   {
+    "name": "threading",
+    "orig": "threading",
+    "module": "threading",
+    "rel": "",
+    "is_module": false,
+    "line": 28
+   },
+   {
+    "name": "logging",
+    "orig": "logging",
+    "module": "logging",
+    "rel": "",
+    "is_module": false,
+    "line": 29
+   },
+   {
+    "name": "Optional",
+    "orig": "Optional",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 30
+   },
+   {
+    "name": "Set",
+    "orig": "Set",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 30
+   },
+   {
+    "name": "Path",
+    "orig": "Path",
+    "module": "pathlib",
+    "rel": "",
+    "is_module": false,
+    "line": 31
+   },
+   {
+    "name": "web",
+    "orig": "web",
+    "module": "aiohttp",
+    "rel": "",
+    "is_module": false,
+    "line": 32
+   },
+   {
+    "name": "WSMsgType",
+    "orig": "WSMsgType",
+    "module": "aiohttp",
+    "rel": "",
+    "is_module": false,
+    "line": 32
+   },
+   {
+    "name": "VisualObservatoryTap",
+    "orig": "VisualObservatoryTap",
+    "module": "observatory.backend.telemetry_tap",
+    "rel": "observatory/backend/telemetry_tap.py",
+    "is_module": false,
+    "line": 38
+   },
+   {
+    "name": "cv2",
+    "orig": "cv2",
+    "module": "cv2",
+    "rel": "",
+    "is_module": false,
+    "line": 90
+   },
+   {
+    "name": "Eye",
+    "orig": "Eye",
+    "module": "Runtime.organs.eye.system",
+    "rel": "Runtime/organs/eye/system.py",
+    "is_module": false,
+    "line": 91
+   },
+   {
+    "name": "CameraAdapter",
+    "orig": "CameraAdapter",
+    "module": "Connector.adapters.camera",
+    "rel": "Connector/adapters/camera.py",
+    "is_module": false,
+    "line": 92
+   },
+   {
+    "name": "CameraDriver",
+    "orig": "CameraDriver",
+    "module": "Runtime.drivers.camera_driver",
+    "rel": "Runtime/drivers/camera_driver.py",
+    "is_module": false,
+    "line": 93
+   }
+  ],
+  "findings": [
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 107,
+    "text": "print(f\"[*] DirectShow open notice ({d_err}), trying standard index 0...\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 124,
+    "text": "print(\"[*] Physical DirectShow Camera & Canonical Eye successfully linked to Observatory.\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 135,
+    "text": "print(f\"[!] Warning: Could not initialize live camera: {e}\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 139,
+    "text": "print(\"[*] Starting live continuous camera acquisition at 30 FPS...\")"
+   },
+   {
+    "kind": "SLEEP",
+    "line": 144,
+    "text": "time.sleep(0.005)"
+   },
+   {
+    "kind": "SLEEP",
+    "line": 146,
+    "text": "time.sleep(0.05)"
+   },
+   {
+    "kind": "SLEEP",
+    "line": 329,
+    "text": "await asyncio.sleep(interval)"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 345,
+    "text": "print(f\"[*] Initializing Visual Cortex Observatory on http://127.0.0.1:8088\")"
+   },
+   {
+    "kind": "HARDCODED_PORT",
+    "line": 345,
+    "text": "print(f\"[*] Initializing Visual Cortex Observatory on http://127.0.0.1:8088\")"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 134,
+    "text": "except Exception"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 106,
+    "text": "except Exception"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 145,
+    "text": "except Exception"
+   },
+   {
+    "kind": "SILENT_EXCEPT_PASS",
+    "line": 157,
+    "text": "except Exception: pass"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 157,
+    "text": "except Exception"
+   },
+   {
+    "kind": "SILENT_EXCEPT_PASS",
+    "line": 163,
+    "text": "except Exception: pass"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 163,
+    "text": "except Exception"
+   },
+   {
+    "kind": "SILENT_EXCEPT_PASS",
+    "line": 168,
+    "text": "except Exception: pass"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 168,
+    "text": "except Exception"
+   },
+   {
+    "kind": "SILENT_EXCEPT_PASS",
+    "line": 173,
+    "text": "except Exception: pass"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 173,
+    "text": "except Exception"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 282,
+    "text": "except Exception"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 316,
+    "text": "except Exception"
+   },
+   {
+    "kind": "SILENT_EXCEPT_PASS",
+    "line": 330,
+    "text": "except (asyncio.CancelledError, ConnectionResetError): pass"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 332,
+    "text": "except Exception"
+   }
+  ],
+  "edges": [
+   {
+    "edge_id": "E02246",
+    "source_layer": "SG_COGNITION",
+    "source_node": "VisualObservatoryServer.__init__",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.__init__",
+    "signal_name": "VisualObservatoryTap.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/server.py:67 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02247",
+    "source_layer": "SG_COGNITION",
+    "source_node": "VisualObservatoryServer.__init__",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap",
+    "signal_name": "VisualObservatoryTap",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/server.py:67 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap",
+    "note": ""
+   },
+   {
+    "edge_id": "E02248",
+    "source_layer": "SG_COGNITION",
+    "source_node": "VisualObservatoryServer.__init__",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryServer._setup_routes",
+    "signal_name": "VisualObservatoryServer._setup_routes",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/server.py:78 -> observatory/backend/server.py:VisualObservatoryServer._setup_routes",
+    "note": ""
+   },
+   {
+    "edge_id": "E02249",
+    "source_layer": "SG_COGNITION",
+    "source_node": "VisualObservatoryServer._on_startup",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryServer._start_live_camera_subsystem",
+    "signal_name": "VisualObservatoryServer._start_live_camera_subsystem",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/server.py:86 -> observatory/backend/server.py:VisualObservatoryServer._start_live_camera_subsystem",
+    "note": ""
+   },
+   {
+    "edge_id": "E02250",
+    "source_layer": "SG_COGNITION",
+    "source_node": "VisualObservatoryServer._start_live_camera_subsystem",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "CameraDriver.__init__",
+    "signal_name": "CameraDriver.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "observatory/backend/server.py:103 -> Runtime/drivers/camera_driver.py:CameraDriver.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02251",
+    "source_layer": "SG_COGNITION",
+    "source_node": "VisualObservatoryServer._start_live_camera_subsystem",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "CameraDriver",
+    "signal_name": "CameraDriver",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "observatory/backend/server.py:103 -> Runtime/drivers/camera_driver.py:CameraDriver",
+    "note": ""
+   },
+   {
+    "edge_id": "E02252",
+    "source_layer": "SG_COGNITION",
+    "source_node": "VisualObservatoryServer._start_live_camera_subsystem",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "CameraDriver.open",
+    "signal_name": "CameraDriver.open",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "observatory/backend/server.py:105 -> Runtime/drivers/camera_driver.py:CameraDriver.open",
+    "note": ""
+   },
+   {
+    "edge_id": "E02253",
+    "source_layer": "SG_COGNITION",
+    "source_node": "VisualObservatoryServer._start_live_camera_subsystem",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "CameraDriver.__init__",
+    "signal_name": "CameraDriver.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "observatory/backend/server.py:109 -> Runtime/drivers/camera_driver.py:CameraDriver.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02254",
+    "source_layer": "SG_COGNITION",
+    "source_node": "VisualObservatoryServer._start_live_camera_subsystem",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "CameraDriver",
+    "signal_name": "CameraDriver",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "observatory/backend/server.py:109 -> Runtime/drivers/camera_driver.py:CameraDriver",
+    "note": ""
+   },
+   {
+    "edge_id": "E02255",
+    "source_layer": "SG_COGNITION",
+    "source_node": "VisualObservatoryServer._start_live_camera_subsystem",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "CameraDriver.open",
+    "signal_name": "CameraDriver.open",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "observatory/backend/server.py:110 -> Runtime/drivers/camera_driver.py:CameraDriver.open",
+    "note": ""
+   },
+   {
+    "edge_id": "E02256",
+    "source_layer": "SG_COGNITION",
+    "source_node": "VisualObservatoryServer._start_live_camera_subsystem",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "Eye.__init__",
+    "signal_name": "Eye.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "observatory/backend/server.py:112 -> Runtime/organs/eye/system.py:Eye.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02257",
+    "source_layer": "SG_COGNITION",
+    "source_node": "VisualObservatoryServer._start_live_camera_subsystem",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "Eye",
+    "signal_name": "Eye",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "observatory/backend/server.py:112 -> Runtime/organs/eye/system.py:Eye",
+    "note": ""
+   },
+   {
+    "edge_id": "E02258",
+    "source_layer": "SG_COGNITION",
+    "source_node": "VisualObservatoryServer._start_live_camera_subsystem",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "Eye.initialize",
+    "signal_name": "Eye.initialize",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "observatory/backend/server.py:113 -> Runtime/organs/eye/system.py:Eye.initialize",
+    "note": ""
+   },
+   {
+    "edge_id": "E02259",
+    "source_layer": "SG_COGNITION",
+    "source_node": "VisualObservatoryServer._start_live_camera_subsystem",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "CameraAdapter.__init__",
+    "signal_name": "CameraAdapter.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "observatory/backend/server.py:115 -> Connector/adapters/camera.py:CameraAdapter.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02260",
+    "source_layer": "SG_COGNITION",
+    "source_node": "VisualObservatoryServer._start_live_camera_subsystem",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "CameraAdapter",
+    "signal_name": "CameraAdapter",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "observatory/backend/server.py:115 -> Connector/adapters/camera.py:CameraAdapter",
+    "note": ""
+   },
+   {
+    "edge_id": "E02261",
+    "source_layer": "SG_COGNITION",
+    "source_node": "VisualObservatoryServer._start_live_camera_subsystem",
+    "target_layer": "EXTERNAL",
+    "target_node": "Thread.start",
+    "signal_name": "start",
+    "payload_or_schema": "-",
+    "transport_type": "THREAD_START",
+    "wire_status": "CONDITIONAL",
+    "provenance": "observatory/backend/server.py:133 -> external:Thread.start",
+    "note": ""
+   },
+   {
+    "edge_id": "E02262",
+    "source_layer": "SG_COGNITION",
+    "source_node": "VisualObservatoryServer._camera_thread_worker",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "CameraAdapter.capture",
+    "signal_name": "CameraAdapter.capture",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "observatory/backend/server.py:143 -> Runtime/core/adapters/camera_adapter.py:CameraAdapter.capture",
+    "note": ""
+   },
+   {
+    "edge_id": "E02263",
+    "source_layer": "SG_COGNITION",
+    "source_node": "VisualObservatoryServer._on_shutdown",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "Eye.shutdown",
+    "signal_name": "Eye.shutdown",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "observatory/backend/server.py:162 -> Runtime/organs/eye/system.py:Eye.shutdown",
+    "note": ""
+   },
+   {
+    "edge_id": "E02264",
+    "source_layer": "SG_COGNITION",
+    "source_node": "VisualObservatoryServer._on_shutdown",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "CameraAdapter.shutdown",
+    "signal_name": "CameraAdapter.shutdown",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "observatory/backend/server.py:167 -> Connector/adapters/camera.py:CameraAdapter.shutdown",
+    "note": ""
+   },
+   {
+    "edge_id": "E02265",
+    "source_layer": "SG_COGNITION",
+    "source_node": "VisualObservatoryServer._on_shutdown",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "CameraDriver.close",
+    "signal_name": "CameraDriver.close",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "observatory/backend/server.py:172 -> Runtime/drivers/camera_driver.py:CameraDriver.close",
+    "note": ""
+   },
+   {
+    "edge_id": "E02266",
+    "source_layer": "SG_COGNITION",
+    "source_node": "<module>",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryServer.__init__",
+    "signal_name": "VisualObservatoryServer.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/server.py:347 -> observatory/backend/server.py:VisualObservatoryServer.__init__",
+    "note": ""
+   }
+  ],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "observatory/backend/telemetry_tap.py",
+  "slice": "s19_config_observatory",
+  "lines": 1017,
+  "bytes": 56348,
+  "doc": "================================================================================\nULTRON \u2014 VISUAL CORTEX OBSERVATORY TELEMETRY TAP & FORENSIC ENGINE\n================================================================================\n\nNon-invasive, thread-safe telemetry tap providing zero-assumption, code-derived\nmathematical and sensory metrics directly from the canonical Eye organ.\n\nForensic Principles:\n  - Zero Mutation: Never modifies Eye state or databases.\n  - Granular Provenance: Explicitly distinguishes CODE_PATH_EXISTS, RUNTIME_EXECUTED,\n    DATA_OBSERVED, UI_DERIVED, NOT_OBSERVED, NOT_AVA",
+  "classes": [
+   {
+    "name": "VisualObservatoryTap",
+    "line": 43,
+    "end": 1017,
+    "abstract": false,
+    "attrs": [
+     [
+      "_lock",
+      50
+     ],
+     [
+      "eye",
+      51
+     ],
+     [
+      "last_observation_packet",
+      52
+     ],
+     [
+      "last_packet_time",
+      53
+     ],
+     [
+      "frame_count",
+      54
+     ],
+     [
+      "start_time",
+      55
+     ],
+     [
+      "is_live",
+      56
+     ],
+     [
+      "last_frame_bytes",
+      59
+     ],
+     [
+      "last_frame_stats",
+      60
+     ],
+     [
+      "last_raw_frame_rgb",
+      61
+     ],
+     [
+      "last_retina_maps",
+      62
+     ],
+     [
+      "last_retina_arrays",
+      63
+     ],
+     [
+      "last_yolo_candidates",
+      64
+     ],
+     [
+      "last_ocr_candidates",
+      65
+     ],
+     [
+      "last_hand_candidates",
+      66
+     ],
+     [
+      "last_color_analysis",
+      69
+     ],
+     [
+      "_prev_frame_gray",
+      70
+     ],
+     [
+      "last_visual_delta",
+      71
+     ],
+     [
+      "_prev_primary_pos",
+      72
+     ],
+     [
+      "_prev_primary_reid",
+      73
+     ],
+     [
+      "last_representation_delta",
+      74
+     ],
+     [
+      "last_entity_crops",
+      75
+     ],
+     [
+      "teaching_events",
+      76
+     ]
+    ],
+    "bases": [],
+    "doc": "Non-invasive, thread-safe telemetry observer that hooks into canonical Eye callbacks\nand generates mathematically derived runtime visual dossiers.",
+    "methods": [
+     {
+      "name": "__init__",
+      "line": 49,
+      "end": 79,
+      "abstract": false,
+      "args": [
+       "eye_instance"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "set_eye",
+      "line": 81,
+      "end": 97,
+      "abstract": false,
+      "args": [
+       "eye_instance"
+      ],
+      "async": false,
+      "doc": "Attaches non-invasive tap to Eye observation callbacks."
+     },
+     {
+      "name": "_ingest_packet",
+      "line": 99,
+      "end": 318,
+      "abstract": false,
+      "args": [
+       "packet"
+      ],
+      "async": false,
+      "doc": "Thread-safe ingestion of observation packet from canonical Eye."
+     },
+     {
+      "name": "_compute_color_analysis",
+      "line": 320,
+      "end": 394,
+      "abstract": false,
+      "args": [
+       "rgb_img"
+      ],
+      "async": false,
+      "doc": "Calculates dynamic RGB, HSV, and dominant color swatches (UI-derived analysis)."
+     },
+     {
+      "name": "get_world_model_stats",
+      "line": 396,
+      "end": 422,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "Reads read-only entity counts from canonical SQLite world_memory.db."
+     },
+     {
+      "name": "get_snapshot",
+      "line": 424,
+      "end": 950,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "Produces a complete, zero-assumption, code-derived telemetry state snapshot."
+     },
+     {
+      "name": "get_eye_summary",
+      "line": 952,
+      "end": 954,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "get_retina_summary",
+      "line": 956,
+      "end": 958,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "get_entities_summary",
+      "line": 960,
+      "end": 962,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "get_diagnostics_summary",
+      "line": 964,
+      "end": 966,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "get_forensic_summary",
+      "line": 968,
+      "end": 979,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "teach_object",
+      "line": 981,
+      "end": 1017,
+      "abstract": false,
+      "args": [
+       "entity_id",
+       "human_label",
+       "teacher"
+      ],
+      "async": false,
+      "doc": "Decoupled canonical teaching service.\nLogs an immutable teaching event and updates entity classification metadata in memory."
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "os",
+    "orig": "os",
+    "module": "os",
+    "rel": "",
+    "is_module": false,
+    "line": 19
+   },
+   {
+    "name": "sys",
+    "orig": "sys",
+    "module": "sys",
+    "rel": "",
+    "is_module": false,
+    "line": 20
+   },
+   {
+    "name": "time",
+    "orig": "time",
+    "module": "time",
+    "rel": "",
+    "is_module": false,
+    "line": 21
+   },
+   {
+    "name": "json",
+    "orig": "json",
+    "module": "json",
+    "rel": "",
+    "is_module": false,
+    "line": 22
+   },
+   {
+    "name": "base64",
+    "orig": "base64",
+    "module": "base64",
+    "rel": "",
+    "is_module": false,
+    "line": 23
+   },
+   {
+    "name": "hashlib",
+    "orig": "hashlib",
+    "module": "hashlib",
+    "rel": "",
+    "is_module": false,
+    "line": 24
+   },
+   {
+    "name": "sqlite3",
+    "orig": "sqlite3",
+    "module": "sqlite3",
+    "rel": "",
+    "is_module": false,
+    "line": 25
+   },
+   {
+    "name": "threading",
+    "orig": "threading",
+    "module": "threading",
+    "rel": "",
+    "is_module": false,
+    "line": 26
+   },
+   {
+    "name": "uuid",
+    "orig": "uuid",
+    "module": "uuid",
+    "rel": "",
+    "is_module": false,
+    "line": 27
+   },
+   {
+    "name": "Optional",
+    "orig": "Optional",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 28
+   },
+   {
+    "name": "Dict",
+    "orig": "Dict",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 28
+   },
+   {
+    "name": "Any",
+    "orig": "Any",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 28
+   },
+   {
+    "name": "List",
+    "orig": "List",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 28
+   },
+   {
+    "name": "Tuple",
+    "orig": "Tuple",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 28
+   },
+   {
+    "name": "Path",
+    "orig": "Path",
+    "module": "pathlib",
+    "rel": "",
+    "is_module": false,
+    "line": 29
+   },
+   {
+    "name": "cv2",
+    "orig": "cv2",
+    "module": "cv2",
+    "rel": "",
+    "is_module": false,
+    "line": 36
+   },
+   {
+    "name": "np",
+    "orig": "numpy",
+    "module": "numpy",
+    "rel": "",
+    "is_module": false,
+    "line": 37
+   }
+  ],
+  "findings": [
+   {
+    "kind": "SQLITE_HANDLE",
+    "line": 398,
+    "text": "db_path = WORKSPACE / \"systems\" / \"world_model\" / \"data\" / \"world_memory.db\""
+   },
+   {
+    "kind": "SQLITE_HANDLE",
+    "line": 407,
+    "text": "conn = sqlite3.connect(f\"file:{db_path}?mode=ro\", uri=True)"
+   },
+   {
+    "kind": "SILENT_EXCEPT_PASS",
+    "line": 94,
+    "text": "except Exception: pass"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 94,
+    "text": "except Exception"
+   },
+   {
+    "kind": "SILENT_EXCEPT_PASS",
+    "line": 94,
+    "text": "except Exception: pass"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 94,
+    "text": "except Exception"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 167,
+    "text": "except Exception"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 222,
+    "text": "except Exception"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 393,
+    "text": "except Exception"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 417,
+    "text": "except Exception"
+   }
+  ],
+  "edges": [
+   {
+    "edge_id": "E02267",
+    "source_layer": "SG_COGNITION",
+    "source_node": "VisualObservatoryTap.__init__",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.set_eye",
+    "signal_name": "VisualObservatoryTap.set_eye",
+    "payload_or_schema": "eye_instance",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/telemetry_tap.py:79 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.set_eye",
+    "note": ""
+   },
+   {
+    "edge_id": "E02268",
+    "source_layer": "SG_COGNITION",
+    "source_node": "VisualObservatoryTap._observatory_delta_tap",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap._ingest_packet",
+    "signal_name": "VisualObservatoryTap._ingest_packet",
+    "payload_or_schema": "packet",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/telemetry_tap.py:90 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap._ingest_packet",
+    "note": ""
+   },
+   {
+    "edge_id": "E02269",
+    "source_layer": "SG_COGNITION",
+    "source_node": "VisualObservatoryTap._ingest_packet",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap._compute_color_analysis",
+    "signal_name": "VisualObservatoryTap._compute_color_analysis",
+    "payload_or_schema": "rgb_img",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "observatory/backend/telemetry_tap.py:142 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap._compute_color_analysis",
+    "note": ""
+   },
+   {
+    "edge_id": "E02270",
+    "source_layer": "SG_COGNITION",
+    "source_node": "VisualObservatoryTap.get_world_model_stats",
+    "target_layer": "EXTERNAL",
+    "target_node": "sqlite3.connect",
+    "signal_name": "db_connect",
+    "payload_or_schema": "db_path=?",
+    "transport_type": "DB_CONNECT",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/telemetry_tap.py:407 -> external:sqlite3.connect",
+    "note": ""
+   },
+   {
+    "edge_id": "E02271",
+    "source_layer": "SG_COGNITION",
+    "source_node": "VisualObservatoryTap.get_world_model_stats",
+    "target_layer": "EXTERNAL",
+    "target_node": "sqlite3.Cursor.execute",
+    "signal_name": "SQL_READ",
+    "payload_or_schema": "sql=SELECT COUNT(*) FROM world_entities;",
+    "transport_type": "DB_READ",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/telemetry_tap.py:409 -> external:sqlite3.Cursor.execute",
+    "note": ""
+   },
+   {
+    "edge_id": "E02272",
+    "source_layer": "SG_COGNITION",
+    "source_node": "VisualObservatoryTap.get_snapshot",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.get_world_model_stats",
+    "signal_name": "VisualObservatoryTap.get_world_model_stats",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/telemetry_tap.py:683 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.get_world_model_stats",
+    "note": ""
+   },
+   {
+    "edge_id": "E02273",
+    "source_layer": "SG_COGNITION",
+    "source_node": "VisualObservatoryTap.get_eye_summary",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.get_snapshot",
+    "signal_name": "VisualObservatoryTap.get_snapshot",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/telemetry_tap.py:953 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.get_snapshot",
+    "note": ""
+   },
+   {
+    "edge_id": "E02274",
+    "source_layer": "SG_COGNITION",
+    "source_node": "VisualObservatoryTap.get_retina_summary",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.get_snapshot",
+    "signal_name": "VisualObservatoryTap.get_snapshot",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/telemetry_tap.py:957 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.get_snapshot",
+    "note": ""
+   },
+   {
+    "edge_id": "E02275",
+    "source_layer": "SG_COGNITION",
+    "source_node": "VisualObservatoryTap.get_entities_summary",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.get_snapshot",
+    "signal_name": "VisualObservatoryTap.get_snapshot",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/telemetry_tap.py:961 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.get_snapshot",
+    "note": ""
+   },
+   {
+    "edge_id": "E02276",
+    "source_layer": "SG_COGNITION",
+    "source_node": "VisualObservatoryTap.get_diagnostics_summary",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.get_snapshot",
+    "signal_name": "VisualObservatoryTap.get_snapshot",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/telemetry_tap.py:965 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.get_snapshot",
+    "note": ""
+   },
+   {
+    "edge_id": "E02277",
+    "source_layer": "SG_COGNITION",
+    "source_node": "VisualObservatoryTap.get_forensic_summary",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.get_snapshot",
+    "signal_name": "VisualObservatoryTap.get_snapshot",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/telemetry_tap.py:969 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.get_snapshot",
+    "note": ""
+   }
+  ],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "observatory/backend/test_observatory_backend.py",
+  "slice": "s19_config_observatory",
+  "lines": 225,
+  "bytes": 9324,
+  "doc": "================================================================================\nULTRON \u2014 VISUAL CORTEX OBSERVATORY BACKEND & TAP TEST SUITE\nZERO-ASSUMPTION / READ-ONLY TELEMETRY / DATABASE INTEGRITY\n================================================================================",
+  "classes": [
+   {
+    "name": "TestObservatoryBackend",
+    "line": 37,
+    "end": 221,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "unittest.TestCase"
+    ],
+    "doc": "Test suite validating VisualObservatoryTap and VisualObservatoryServer\nadherence to zero-fabrication, read-only telemetry, and zero-mutation rules.",
+    "methods": [
+     {
+      "name": "setUpClass",
+      "line": 44,
+      "end": 46,
+      "abstract": false,
+      "args": [
+       "cls"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "test_01_standalone_tap_zero_fabrication",
+      "line": 48,
+      "end": 64,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "Verifies tap returns authentic NOT_CONNECTED states when Eye is not attached."
+     },
+     {
+      "name": "test_02_rest_endpoints_structure",
+      "line": 66,
+      "end": 85,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "Verifies all dedicated summary query methods produce valid structures."
+     },
+     {
+      "name": "test_03_packet_ingestion_and_dynamic_metrics",
+      "line": 87,
+      "end": 160,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "Verifies authentic observation packet ingestion updates telemetry without synthetic defaults."
+     },
+     {
+      "name": "test_04_stale_data_detection",
+      "line": 162,
+      "end": 193,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "Verifies stale data is detected when packet time exceeds threshold."
+     },
+     {
+      "name": "test_05_database_integrity_zero_mutation",
+      "line": 195,
+      "end": 202,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "Verifies querying SQLite world model stats performs zero mutations."
+     },
+     {
+      "name": "test_06_teaching_service_and_delta_ledger",
+      "line": 204,
+      "end": 221,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "Verifies decoupled canonical teaching service, hand schema, and representation delta."
+     }
+    ]
+   }
+  ],
+  "funcs": [
+   {
+    "name": "get_file_sha256",
+    "line": 30,
+    "end": 34,
+    "args": [
+     "file_path"
+    ],
+    "async": false,
+    "doc": ""
+   }
+  ],
+  "imports": [
+   {
+    "name": "os",
+    "orig": "os",
+    "module": "os",
+    "rel": "",
+    "is_module": false,
+    "line": 8
+   },
+   {
+    "name": "sys",
+    "orig": "sys",
+    "module": "sys",
+    "rel": "",
+    "is_module": false,
+    "line": 9
+   },
+   {
+    "name": "time",
+    "orig": "time",
+    "module": "time",
+    "rel": "",
+    "is_module": false,
+    "line": 10
+   },
+   {
+    "name": "json",
+    "orig": "json",
+    "module": "json",
+    "rel": "",
+    "is_module": false,
+    "line": 11
+   },
+   {
+    "name": "uuid",
+    "orig": "uuid",
+    "module": "uuid",
+    "rel": "",
+    "is_module": false,
+    "line": 12
+   },
+   {
+    "name": "hashlib",
+    "orig": "hashlib",
+    "module": "hashlib",
+    "rel": "",
+    "is_module": false,
+    "line": 13
+   },
+   {
+    "name": "unittest",
+    "orig": "unittest",
+    "module": "unittest",
+    "rel": "",
+    "is_module": false,
+    "line": 14
+   },
+   {
+    "name": "Path",
+    "orig": "Path",
+    "module": "pathlib",
+    "rel": "",
+    "is_module": false,
+    "line": 15
+   },
+   {
+    "name": "VisualObservatoryTap",
+    "orig": "VisualObservatoryTap",
+    "module": "observatory.backend.telemetry_tap",
+    "rel": "observatory/backend/telemetry_tap.py",
+    "is_module": false,
+    "line": 21
+   },
+   {
+    "name": "VisualObservatoryServer",
+    "orig": "VisualObservatoryServer",
+    "module": "observatory.backend.server",
+    "rel": "observatory/backend/server.py",
+    "is_module": false,
+    "line": 22
+   },
+   {
+    "name": "ObservationPacket",
+    "orig": "ObservationPacket",
+    "module": "Runtime.organs.eye.models.eye_models",
+    "rel": "Runtime/organs/eye/models/eye_models.py",
+    "is_module": false,
+    "line": 23
+   },
+   {
+    "name": "VisualEntity",
+    "orig": "VisualEntity",
+    "module": "Runtime.organs.eye.models.eye_models",
+    "rel": "Runtime/organs/eye/models/eye_models.py",
+    "is_module": false,
+    "line": 23
+   },
+   {
+    "name": "SpatialObservation",
+    "orig": "SpatialObservation",
+    "module": "Runtime.organs.eye.models.eye_models",
+    "rel": "Runtime/organs/eye/models/eye_models.py",
+    "is_module": false,
+    "line": 23
+   },
+   {
+    "name": "MotionEstimate",
+    "orig": "MotionEstimate",
+    "module": "Runtime.organs.eye.models.eye_models",
+    "rel": "Runtime/organs/eye/models/eye_models.py",
+    "is_module": false,
+    "line": 23
+   },
+   {
+    "name": "AppearanceBundle",
+    "orig": "AppearanceBundle",
+    "module": "Runtime.organs.eye.models.eye_models",
+    "rel": "Runtime/organs/eye/models/eye_models.py",
+    "is_module": false,
+    "line": 23
+   },
+   {
+    "name": "EntityState",
+    "orig": "EntityState",
+    "module": "Runtime.organs.eye.models.eye_models",
+    "rel": "Runtime/organs/eye/models/eye_models.py",
+    "is_module": false,
+    "line": 23
+   },
+   {
+    "name": "SensoryStatus",
+    "orig": "SensoryStatus",
+    "module": "Runtime.organs.eye.models.eye_models",
+    "rel": "Runtime/organs/eye/models/eye_models.py",
+    "is_module": false,
+    "line": 23
+   },
+   {
+    "name": "LiveCameraState",
+    "orig": "LiveCameraState",
+    "module": "Runtime.organs.eye.models.eye_models",
+    "rel": "Runtime/organs/eye/models/eye_models.py",
+    "is_module": false,
+    "line": 23
+   },
+   {
+    "name": "EyeDiagnostics",
+    "orig": "EyeDiagnostics",
+    "module": "Runtime.organs.eye.models.eye_models",
+    "rel": "Runtime/organs/eye/models/eye_models.py",
+    "is_module": false,
+    "line": 23
+   },
+   {
+    "name": "ConfidenceDistribution",
+    "orig": "ConfidenceDistribution",
+    "module": "Runtime.organs.eye.models.eye_models",
+    "rel": "Runtime/organs/eye/models/eye_models.py",
+    "is_module": false,
+    "line": 23
+   },
+   {
+    "name": "ClockSync",
+    "orig": "ClockSync",
+    "module": "Runtime.organs.eye.models.eye_models",
+    "rel": "Runtime/organs/eye/models/eye_models.py",
+    "is_module": false,
+    "line": 23
+   },
+   {
+    "name": "DepthSource",
+    "orig": "DepthSource",
+    "module": "Runtime.organs.eye.models.eye_models",
+    "rel": "Runtime/organs/eye/models/eye_models.py",
+    "is_module": false,
+    "line": 23
+   },
+   {
+    "name": "RetinaPayload",
+    "orig": "RetinaPayload",
+    "module": "Runtime.organs.eye.models.eye_models",
+    "rel": "Runtime/organs/eye/models/eye_models.py",
+    "is_module": false,
+    "line": 23
+   },
+   {
+    "name": "RawObservation",
+    "orig": "RawObservation",
+    "module": "Runtime.organs.eye.models.eye_models",
+    "rel": "Runtime/organs/eye/models/eye_models.py",
+    "is_module": false,
+    "line": 23
+   }
+  ],
+  "findings": [
+   {
+    "kind": "SQLITE_HANDLE",
+    "line": 45,
+    "text": "cls.db_path = WORKSPACE / \"systems\" / \"world_model\" / \"data\" / \"world_memory.db\""
+   }
+  ],
+  "edges": [
+   {
+    "edge_id": "E02278",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestObservatoryBackend.setUpClass",
+    "target_layer": "SG_COGNITION",
+    "target_node": "get_file_sha256",
+    "signal_name": "get_file_sha256",
+    "payload_or_schema": "file_path",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_observatory_backend.py:46 -> observatory/backend/test_observatory_backend.py:get_file_sha256",
+    "note": ""
+   },
+   {
+    "edge_id": "E02279",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestObservatoryBackend.test_01_standalone_tap_zero_fabrication",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.__init__",
+    "signal_name": "VisualObservatoryTap.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_observatory_backend.py:50 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02280",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestObservatoryBackend.test_01_standalone_tap_zero_fabrication",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap",
+    "signal_name": "VisualObservatoryTap",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_observatory_backend.py:50 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap",
+    "note": ""
+   },
+   {
+    "edge_id": "E02281",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestObservatoryBackend.test_01_standalone_tap_zero_fabrication",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.get_snapshot",
+    "signal_name": "VisualObservatoryTap.get_snapshot",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_observatory_backend.py:51 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.get_snapshot",
+    "note": ""
+   },
+   {
+    "edge_id": "E02282",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestObservatoryBackend.test_02_rest_endpoints_structure",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.__init__",
+    "signal_name": "VisualObservatoryTap.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_observatory_backend.py:68 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02283",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestObservatoryBackend.test_02_rest_endpoints_structure",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap",
+    "signal_name": "VisualObservatoryTap",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_observatory_backend.py:68 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap",
+    "note": ""
+   },
+   {
+    "edge_id": "E02284",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestObservatoryBackend.test_02_rest_endpoints_structure",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.get_eye_summary",
+    "signal_name": "VisualObservatoryTap.get_eye_summary",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_observatory_backend.py:70 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.get_eye_summary",
+    "note": ""
+   },
+   {
+    "edge_id": "E02285",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestObservatoryBackend.test_02_rest_endpoints_structure",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.get_retina_summary",
+    "signal_name": "VisualObservatoryTap.get_retina_summary",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_observatory_backend.py:74 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.get_retina_summary",
+    "note": ""
+   },
+   {
+    "edge_id": "E02286",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestObservatoryBackend.test_02_rest_endpoints_structure",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.get_entities_summary",
+    "signal_name": "VisualObservatoryTap.get_entities_summary",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_observatory_backend.py:78 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.get_entities_summary",
+    "note": ""
+   },
+   {
+    "edge_id": "E02287",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestObservatoryBackend.test_02_rest_endpoints_structure",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.get_diagnostics_summary",
+    "signal_name": "VisualObservatoryTap.get_diagnostics_summary",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_observatory_backend.py:83 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.get_diagnostics_summary",
+    "note": ""
+   },
+   {
+    "edge_id": "E02288",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestObservatoryBackend.test_03_packet_ingestion_and_dynamic_metrics",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.__init__",
+    "signal_name": "VisualObservatoryTap.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_observatory_backend.py:89 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02289",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestObservatoryBackend.test_03_packet_ingestion_and_dynamic_metrics",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap",
+    "signal_name": "VisualObservatoryTap",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_observatory_backend.py:89 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap",
+    "note": ""
+   },
+   {
+    "edge_id": "E02290",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestObservatoryBackend.test_03_packet_ingestion_and_dynamic_metrics",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "ClockSync",
+    "signal_name": "ClockSync",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_observatory_backend.py:92 -> Runtime/organs/eye/models/eye_models.py:ClockSync",
+    "note": ""
+   },
+   {
+    "edge_id": "E02291",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestObservatoryBackend.test_03_packet_ingestion_and_dynamic_metrics",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "LiveCameraState",
+    "signal_name": "LiveCameraState",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_observatory_backend.py:97 -> Runtime/organs/eye/models/eye_models.py:LiveCameraState",
+    "note": ""
+   },
+   {
+    "edge_id": "E02292",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestObservatoryBackend.test_03_packet_ingestion_and_dynamic_metrics",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "EyeDiagnostics",
+    "signal_name": "EyeDiagnostics",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_observatory_backend.py:106 -> Runtime/organs/eye/models/eye_models.py:EyeDiagnostics",
+    "note": ""
+   },
+   {
+    "edge_id": "E02293",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestObservatoryBackend.test_03_packet_ingestion_and_dynamic_metrics",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "ConfidenceDistribution",
+    "signal_name": "ConfidenceDistribution",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_observatory_backend.py:107 -> Runtime/organs/eye/models/eye_models.py:ConfidenceDistribution",
+    "note": ""
+   },
+   {
+    "edge_id": "E02294",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestObservatoryBackend.test_03_packet_ingestion_and_dynamic_metrics",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "SpatialObservation",
+    "signal_name": "SpatialObservation",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_observatory_backend.py:113 -> Runtime/organs/eye/models/eye_models.py:SpatialObservation",
+    "note": ""
+   },
+   {
+    "edge_id": "E02295",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestObservatoryBackend.test_03_packet_ingestion_and_dynamic_metrics",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "MotionEstimate",
+    "signal_name": "MotionEstimate",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_observatory_backend.py:119 -> Runtime/organs/eye/models/eye_models.py:MotionEstimate",
+    "note": ""
+   },
+   {
+    "edge_id": "E02296",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestObservatoryBackend.test_03_packet_ingestion_and_dynamic_metrics",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "AppearanceBundle",
+    "signal_name": "AppearanceBundle",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_observatory_backend.py:123 -> Runtime/organs/eye/models/eye_models.py:AppearanceBundle",
+    "note": ""
+   },
+   {
+    "edge_id": "E02297",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestObservatoryBackend.test_03_packet_ingestion_and_dynamic_metrics",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "VisualEntity",
+    "signal_name": "VisualEntity",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_observatory_backend.py:127 -> Runtime/organs/eye/models/eye_models.py:VisualEntity",
+    "note": ""
+   },
+   {
+    "edge_id": "E02298",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestObservatoryBackend.test_03_packet_ingestion_and_dynamic_metrics",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "ObservationPacket",
+    "signal_name": "ObservationPacket",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_observatory_backend.py:137 -> Runtime/organs/eye/models/eye_models.py:ObservationPacket",
+    "note": ""
+   },
+   {
+    "edge_id": "E02299",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestObservatoryBackend.test_03_packet_ingestion_and_dynamic_metrics",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap._ingest_packet",
+    "signal_name": "VisualObservatoryTap._ingest_packet",
+    "payload_or_schema": "packet",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_observatory_backend.py:148 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap._ingest_packet",
+    "note": ""
+   },
+   {
+    "edge_id": "E02300",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestObservatoryBackend.test_03_packet_ingestion_and_dynamic_metrics",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.get_snapshot",
+    "signal_name": "VisualObservatoryTap.get_snapshot",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_observatory_backend.py:151 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.get_snapshot",
+    "note": ""
+   },
+   {
+    "edge_id": "E02301",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestObservatoryBackend.test_04_stale_data_detection",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.__init__",
+    "signal_name": "VisualObservatoryTap.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_observatory_backend.py:164 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02302",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestObservatoryBackend.test_04_stale_data_detection",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap",
+    "signal_name": "VisualObservatoryTap",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_observatory_backend.py:164 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap",
+    "note": ""
+   },
+   {
+    "edge_id": "E02303",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestObservatoryBackend.test_04_stale_data_detection",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "ClockSync",
+    "signal_name": "ClockSync",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_observatory_backend.py:168 -> Runtime/organs/eye/models/eye_models.py:ClockSync",
+    "note": ""
+   },
+   {
+    "edge_id": "E02304",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestObservatoryBackend.test_04_stale_data_detection",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "LiveCameraState",
+    "signal_name": "LiveCameraState",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_observatory_backend.py:169 -> Runtime/organs/eye/models/eye_models.py:LiveCameraState",
+    "note": ""
+   },
+   {
+    "edge_id": "E02305",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestObservatoryBackend.test_04_stale_data_detection",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "EyeDiagnostics",
+    "signal_name": "EyeDiagnostics",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_observatory_backend.py:173 -> Runtime/organs/eye/models/eye_models.py:EyeDiagnostics",
+    "note": ""
+   },
+   {
+    "edge_id": "E02306",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestObservatoryBackend.test_04_stale_data_detection",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "ConfidenceDistribution",
+    "signal_name": "ConfidenceDistribution",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_observatory_backend.py:174 -> Runtime/organs/eye/models/eye_models.py:ConfidenceDistribution",
+    "note": ""
+   },
+   {
+    "edge_id": "E02307",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestObservatoryBackend.test_04_stale_data_detection",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "ObservationPacket",
+    "signal_name": "ObservationPacket",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_observatory_backend.py:177 -> Runtime/organs/eye/models/eye_models.py:ObservationPacket",
+    "note": ""
+   },
+   {
+    "edge_id": "E02308",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestObservatoryBackend.test_04_stale_data_detection",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap._ingest_packet",
+    "signal_name": "VisualObservatoryTap._ingest_packet",
+    "payload_or_schema": "packet",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_observatory_backend.py:186 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap._ingest_packet",
+    "note": ""
+   },
+   {
+    "edge_id": "E02309",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestObservatoryBackend.test_04_stale_data_detection",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.get_snapshot",
+    "signal_name": "VisualObservatoryTap.get_snapshot",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_observatory_backend.py:190 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.get_snapshot",
+    "note": ""
+   },
+   {
+    "edge_id": "E02310",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestObservatoryBackend.test_05_database_integrity_zero_mutation",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.__init__",
+    "signal_name": "VisualObservatoryTap.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_observatory_backend.py:197 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02311",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestObservatoryBackend.test_05_database_integrity_zero_mutation",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap",
+    "signal_name": "VisualObservatoryTap",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_observatory_backend.py:197 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap",
+    "note": ""
+   },
+   {
+    "edge_id": "E02312",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestObservatoryBackend.test_05_database_integrity_zero_mutation",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.get_world_model_stats",
+    "signal_name": "VisualObservatoryTap.get_world_model_stats",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_observatory_backend.py:198 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.get_world_model_stats",
+    "note": ""
+   },
+   {
+    "edge_id": "E02313",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestObservatoryBackend.test_05_database_integrity_zero_mutation",
+    "target_layer": "SG_COGNITION",
+    "target_node": "get_file_sha256",
+    "signal_name": "get_file_sha256",
+    "payload_or_schema": "file_path",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_observatory_backend.py:201 -> observatory/backend/test_observatory_backend.py:get_file_sha256",
+    "note": ""
+   },
+   {
+    "edge_id": "E02314",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestObservatoryBackend.test_06_teaching_service_and_delta_ledger",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.__init__",
+    "signal_name": "VisualObservatoryTap.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_observatory_backend.py:206 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02315",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestObservatoryBackend.test_06_teaching_service_and_delta_ledger",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap",
+    "signal_name": "VisualObservatoryTap",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_observatory_backend.py:206 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap",
+    "note": ""
+   },
+   {
+    "edge_id": "E02316",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestObservatoryBackend.test_06_teaching_service_and_delta_ledger",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.teach_object",
+    "signal_name": "VisualObservatoryTap.teach_object",
+    "payload_or_schema": "entity_id,human_label,teacher",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_observatory_backend.py:209 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.teach_object",
+    "note": ""
+   },
+   {
+    "edge_id": "E02317",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestObservatoryBackend.test_06_teaching_service_and_delta_ledger",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.get_snapshot",
+    "signal_name": "VisualObservatoryTap.get_snapshot",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_observatory_backend.py:214 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.get_snapshot",
+    "note": ""
+   }
+  ],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "observatory/backend/test_observatory_performance.py",
+  "slice": "s19_config_observatory",
+  "lines": 128,
+  "bytes": 5506,
+  "doc": "================================================================================\nULTRON OBSERVATORY \u2014 PERFORMANCE & RENDERING STABILITY VERIFICATION TEST SUITE\n================================================================================\n\nAsserts:\n1. Frontend source cleanliness (0 navigation APIs, 0 meta refresh, 0 unhandled reloads).\n2. Snapshot multi-signal frame coherency (raw_frame_id, retina_frame_id, entity_frame_id).\n3. Image hash (SHA-256) presence across raw feed and retina maps for deduplication.\n4. Thread-safe read-only snapshot generation.\n5. Server rate control (10.0 Hz WebSock",
+  "classes": [
+   {
+    "name": "TestObservatoryPerformance",
+    "line": 32,
+    "end": 124,
+    "abstract": false,
+    "attrs": [
+     [
+      "tap",
+      35
+     ],
+     [
+      "frontend_dir",
+      36
+     ]
+    ],
+    "bases": [
+     "unittest.TestCase"
+    ],
+    "doc": "",
+    "methods": [
+     {
+      "name": "setUp",
+      "line": 34,
+      "end": 36,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "test_01_frontend_source_zero_navigation_apis",
+      "line": 38,
+      "end": 63,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "Asserts frontend HTML and JS contain zero navigation/reload APIs."
+     },
+     {
+      "name": "test_02_snapshot_frame_coherency_fields",
+      "line": 65,
+      "end": 75,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "Asserts get_snapshot includes explicit frame coherency tracking."
+     },
+     {
+      "name": "test_03_image_sha256_hash_presence_for_deduplication",
+      "line": 77,
+      "end": 96,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "Asserts raw feed and retina maps provide SHA-256 for client-side deduplication."
+     },
+     {
+      "name": "test_04_snapshot_idempotence_and_thread_safety",
+      "line": 98,
+      "end": 106,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "Asserts get_snapshot is strictly read-only and idempotent."
+     },
+     {
+      "name": "test_05_server_rate_control_defaults",
+      "line": 108,
+      "end": 111,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "Asserts default server sample frequency is locked at 10.0 Hz."
+     },
+     {
+      "name": "test_06_world_model_database_immutability",
+      "line": 113,
+      "end": 124,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "Asserts database is opened read-only and never mutated."
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "os",
+    "orig": "os",
+    "module": "os",
+    "rel": "",
+    "is_module": false,
+    "line": 15
+   },
+   {
+    "name": "sys",
+    "orig": "sys",
+    "module": "sys",
+    "rel": "",
+    "is_module": false,
+    "line": 16
+   },
+   {
+    "name": "unittest",
+    "orig": "unittest",
+    "module": "unittest",
+    "rel": "",
+    "is_module": false,
+    "line": 17
+   },
+   {
+    "name": "json",
+    "orig": "json",
+    "module": "json",
+    "rel": "",
+    "is_module": false,
+    "line": 18
+   },
+   {
+    "name": "hashlib",
+    "orig": "hashlib",
+    "module": "hashlib",
+    "rel": "",
+    "is_module": false,
+    "line": 19
+   },
+   {
+    "name": "np",
+    "orig": "numpy",
+    "module": "numpy",
+    "rel": "",
+    "is_module": false,
+    "line": 20
+   },
+   {
+    "name": "cv2",
+    "orig": "cv2",
+    "module": "cv2",
+    "rel": "",
+    "is_module": false,
+    "line": 21
+   },
+   {
+    "name": "Path",
+    "orig": "Path",
+    "module": "pathlib",
+    "rel": "",
+    "is_module": false,
+    "line": 22
+   },
+   {
+    "name": "VisualObservatoryTap",
+    "orig": "VisualObservatoryTap",
+    "module": "observatory.backend.telemetry_tap",
+    "rel": "observatory/backend/telemetry_tap.py",
+    "is_module": false,
+    "line": 28
+   },
+   {
+    "name": "VisualObservatoryServer",
+    "orig": "VisualObservatoryServer",
+    "module": "observatory.backend.server",
+    "rel": "observatory/backend/server.py",
+    "is_module": false,
+    "line": 29
+   },
+   {
+    "name": "base64",
+    "orig": "base64",
+    "module": "base64",
+    "rel": "",
+    "is_module": false,
+    "line": 84
+   }
+  ],
+  "findings": [
+   {
+    "kind": "SQLITE_HANDLE",
+    "line": 115,
+    "text": "db_path = WORKSPACE / \"systems\" / \"world_model\" / \"data\" / \"world_memory.db\""
+   }
+  ],
+  "edges": [
+   {
+    "edge_id": "E02318",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestObservatoryPerformance.setUp",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.__init__",
+    "signal_name": "VisualObservatoryTap.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_observatory_performance.py:35 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02319",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestObservatoryPerformance.setUp",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap",
+    "signal_name": "VisualObservatoryTap",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_observatory_performance.py:35 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap",
+    "note": ""
+   },
+   {
+    "edge_id": "E02320",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestObservatoryPerformance.test_02_snapshot_frame_coherency_fields",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.get_snapshot",
+    "signal_name": "VisualObservatoryTap.get_snapshot",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_observatory_performance.py:67 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.get_snapshot",
+    "note": ""
+   },
+   {
+    "edge_id": "E02321",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestObservatoryPerformance.test_03_image_sha256_hash_presence_for_deduplication",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.get_snapshot",
+    "signal_name": "VisualObservatoryTap.get_snapshot",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_observatory_performance.py:92 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.get_snapshot",
+    "note": ""
+   },
+   {
+    "edge_id": "E02322",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestObservatoryPerformance.test_04_snapshot_idempotence_and_thread_safety",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.get_snapshot",
+    "signal_name": "VisualObservatoryTap.get_snapshot",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_observatory_performance.py:100 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.get_snapshot",
+    "note": ""
+   },
+   {
+    "edge_id": "E02323",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestObservatoryPerformance.test_04_snapshot_idempotence_and_thread_safety",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.get_snapshot",
+    "signal_name": "VisualObservatoryTap.get_snapshot",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_observatory_performance.py:101 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.get_snapshot",
+    "note": ""
+   },
+   {
+    "edge_id": "E02324",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestObservatoryPerformance.test_05_server_rate_control_defaults",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryServer.__init__",
+    "signal_name": "VisualObservatoryServer.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_observatory_performance.py:110 -> observatory/backend/server.py:VisualObservatoryServer.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02325",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestObservatoryPerformance.test_05_server_rate_control_defaults",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryServer",
+    "signal_name": "VisualObservatoryServer",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_observatory_performance.py:110 -> observatory/backend/server.py:VisualObservatoryServer",
+    "note": ""
+   },
+   {
+    "edge_id": "E02326",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestObservatoryPerformance.test_06_world_model_database_immutability",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.get_snapshot",
+    "signal_name": "VisualObservatoryTap.get_snapshot",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_observatory_performance.py:120 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.get_snapshot",
+    "note": ""
+   },
+   {
+    "edge_id": "E02327",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestObservatoryPerformance.test_06_world_model_database_immutability",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.get_world_model_stats",
+    "signal_name": "VisualObservatoryTap.get_world_model_stats",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_observatory_performance.py:121 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.get_world_model_stats",
+    "note": ""
+   }
+  ],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "observatory/backend/test_what_ultron_sees.py",
+  "slice": "s19_config_observatory",
+  "lines": 344,
+  "bytes": 15076,
+  "doc": "================================================================================\nULTRON \u2014 \"WHAT DOES ULTRON SEE?\" FORENSIC TEST SUITE\n================================================================================\n\nComprehensive unit & forensic verification test suite validating:\n  1. Real frame pixel inspector data binding\n  2. Dynamic RGB & dominant color swatches computation\n  3. 5-Map C++ retina frame synchronization\n  4. Luminance, contrast, edge, motion, saliency dynamics\n  5. Zero-fabrication asserts (no fake gaze, no fake heatmaps, no fake labels)\n  6. Multi-signal entity crops from a",
+  "classes": [
+   {
+    "name": "TestWhatUltronSees",
+    "line": 48,
+    "end": 340,
+    "abstract": false,
+    "attrs": [
+     [
+      "eye",
+      52
+     ],
+     [
+      "tap",
+      53
+     ],
+     [
+      "frame_ref",
+      68
+     ],
+     [
+      "frame_id",
+      69
+     ],
+     [
+      "luminance_map",
+      71
+     ],
+     [
+      "contrast_map",
+      72
+     ],
+     [
+      "edge_map",
+      73
+     ],
+     [
+      "motion_map",
+      74
+     ],
+     [
+      "saliency_map",
+      75
+     ]
+    ],
+    "bases": [
+     "unittest.TestCase"
+    ],
+    "doc": "Test suite asserting the forensic accuracy and zero-fabrication of 'What Does ULTRON See?'",
+    "methods": [
+     {
+      "name": "setUp",
+      "line": 51,
+      "end": 53,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "tearDown",
+      "line": 55,
+      "end": 57,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "_create_mock_packet",
+      "line": 59,
+      "end": 117,
+      "abstract": false,
+      "args": [
+       "frame_id",
+       "r_val",
+       "g_val",
+       "b_val"
+      ],
+      "async": false,
+      "doc": "Generates a synthetic realistic raw frame + observation packet for testing."
+     },
+     {
+      "name": "test_01_pixel_inspector_actual_frame_binding",
+      "line": 119,
+      "end": 129,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "1. Pixel inspector reads actual uncompressed frame data."
+     },
+     {
+      "name": "test_02_dynamic_rgb_statistics",
+      "line": 131,
+      "end": 144,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "2. RGB statistics update dynamically with changing pixel inputs."
+     },
+     {
+      "name": "test_03_dominant_colors_swatches",
+      "line": 146,
+      "end": 156,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "3. Dominant colors produce dynamic swatches and correct classifications."
+     },
+     {
+      "name": "test_04_retina_maps_frame_synchronization",
+      "line": 158,
+      "end": 166,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "4. Retina 5-maps correspond to identical frame IDs and verified synchronization."
+     },
+     {
+      "name": "test_05_luminance_dynamics",
+      "line": 168,
+      "end": 176,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "5. Luminance statistics are dynamically derived from C++ map."
+     },
+     {
+      "name": "test_06_contrast_dynamics",
+      "line": 178,
+      "end": 186,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "6. Contrast statistics are extracted from C++ map."
+     },
+     {
+      "name": "test_07_edge_dynamics",
+      "line": 188,
+      "end": 196,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "7. Edge statistics are extracted from C++ map."
+     },
+     {
+      "name": "test_08_motion_dynamics",
+      "line": 198,
+      "end": 206,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "8. Motion statistics are extracted from C++ map."
+     },
+     {
+      "name": "test_09_saliency_dynamics",
+      "line": 208,
+      "end": 216,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "9. Saliency statistics are extracted from C++ map."
+     },
+     {
+      "name": "test_10_no_fake_gaze",
+      "line": 218,
+      "end": 224,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "10. Zero-Fabrication: Gaze state explicitly reports NOT_OBSERVED."
+     },
+     {
+      "name": "test_11_no_fake_color_claims",
+      "line": 226,
+      "end": 233,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "11. Zero-Fabrication: UI labels classify dominant ranges, never subjective claims."
+     },
+     {
+      "name": "test_12_entity_multi_signal_crops",
+      "line": 235,
+      "end": 251,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "12. Multi-signal crops generate aligned crops from actual bbox."
+     },
+     {
+      "name": "test_13_visual_delta_dynamics",
+      "line": 253,
+      "end": 264,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "13. Visual delta calculates frame-to-frame pixel change accurately."
+     },
+     {
+      "name": "test_14_proof_chain_granular_states",
+      "line": 266,
+      "end": 275,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "14. Proof chain preserves granular states without blanket PROVEN flags."
+     },
+     {
+      "name": "test_15_visual_vs_interpreted_matrix",
+      "line": 277,
+      "end": 287,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "15. Visual signal vs interpreted representation is explicitly demarcated."
+     },
+     {
+      "name": "test_16_camera_disconnect_truthfulness",
+      "line": 289,
+      "end": 294,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "16. Disconnected camera produces truthful OFFLINE state, never dummy frames."
+     },
+     {
+      "name": "test_17_non_mutation_of_eye_state",
+      "line": 296,
+      "end": 302,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "17. Observatory ingestion does not alter Eye internal queues or processing."
+     },
+     {
+      "name": "test_18_database_immutability",
+      "line": 304,
+      "end": 318,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "18. Observatory execution strictly produces zero SQLite database mutations."
+     },
+     {
+      "name": "test_19_downstream_yolo_evidence_separation",
+      "line": 320,
+      "end": 324,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "19. YOLO is documented as auxiliary evidence, not the Eye itself."
+     },
+     {
+      "name": "test_20_frame_inspector_preserves_identity",
+      "line": 326,
+      "end": 332,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "20. Frame identity, timestamp, and payload size are preserved."
+     },
+     {
+      "name": "test_21_existing_observatory_endpoints_intact",
+      "line": 334,
+      "end": 340,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "21. Backward compatibility: existing helper getters remain functional."
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "os",
+    "orig": "os",
+    "module": "os",
+    "rel": "",
+    "is_module": false,
+    "line": 18
+   },
+   {
+    "name": "sys",
+    "orig": "sys",
+    "module": "sys",
+    "rel": "",
+    "is_module": false,
+    "line": 19
+   },
+   {
+    "name": "time",
+    "orig": "time",
+    "module": "time",
+    "rel": "",
+    "is_module": false,
+    "line": 20
+   },
+   {
+    "name": "json",
+    "orig": "json",
+    "module": "json",
+    "rel": "",
+    "is_module": false,
+    "line": 21
+   },
+   {
+    "name": "uuid",
+    "orig": "uuid",
+    "module": "uuid",
+    "rel": "",
+    "is_module": false,
+    "line": 22
+   },
+   {
+    "name": "unittest",
+    "orig": "unittest",
+    "module": "unittest",
+    "rel": "",
+    "is_module": false,
+    "line": 23
+   },
+   {
+    "name": "hashlib",
+    "orig": "hashlib",
+    "module": "hashlib",
+    "rel": "",
+    "is_module": false,
+    "line": 24
+   },
+   {
+    "name": "sqlite3",
+    "orig": "sqlite3",
+    "module": "sqlite3",
+    "rel": "",
+    "is_module": false,
+    "line": 25
+   },
+   {
+    "name": "Path",
+    "orig": "Path",
+    "module": "pathlib",
+    "rel": "",
+    "is_module": false,
+    "line": 26
+   },
+   {
+    "name": "np",
+    "orig": "numpy",
+    "module": "numpy",
+    "rel": "",
+    "is_module": false,
+    "line": 32
+   },
+   {
+    "name": "VisualObservatoryTap",
+    "orig": "VisualObservatoryTap",
+    "module": "observatory.backend.telemetry_tap",
+    "rel": "observatory/backend/telemetry_tap.py",
+    "is_module": false,
+    "line": 39
+   },
+   {
+    "name": "Eye",
+    "orig": "Eye",
+    "module": "Runtime.organs.eye.system",
+    "rel": "Runtime/organs/eye/system.py",
+    "is_module": false,
+    "line": 40
+   },
+   {
+    "name": "ObservationPacket",
+    "orig": "ObservationPacket",
+    "module": "Runtime.organs.eye.models.eye_models",
+    "rel": "Runtime/organs/eye/models/eye_models.py",
+    "is_module": false,
+    "line": 41
+   },
+   {
+    "name": "VisualEntity",
+    "orig": "VisualEntity",
+    "module": "Runtime.organs.eye.models.eye_models",
+    "rel": "Runtime/organs/eye/models/eye_models.py",
+    "is_module": false,
+    "line": 41
+   },
+   {
+    "name": "SpatialObservation",
+    "orig": "SpatialObservation",
+    "module": "Runtime.organs.eye.models.eye_models",
+    "rel": "Runtime/organs/eye/models/eye_models.py",
+    "is_module": false,
+    "line": 41
+   },
+   {
+    "name": "MotionEstimate",
+    "orig": "MotionEstimate",
+    "module": "Runtime.organs.eye.models.eye_models",
+    "rel": "Runtime/organs/eye/models/eye_models.py",
+    "is_module": false,
+    "line": 41
+   },
+   {
+    "name": "AppearanceBundle",
+    "orig": "AppearanceBundle",
+    "module": "Runtime.organs.eye.models.eye_models",
+    "rel": "Runtime/organs/eye/models/eye_models.py",
+    "is_module": false,
+    "line": 41
+   },
+   {
+    "name": "EntityState",
+    "orig": "EntityState",
+    "module": "Runtime.organs.eye.models.eye_models",
+    "rel": "Runtime/organs/eye/models/eye_models.py",
+    "is_module": false,
+    "line": 41
+   },
+   {
+    "name": "SensoryStatus",
+    "orig": "SensoryStatus",
+    "module": "Runtime.organs.eye.models.eye_models",
+    "rel": "Runtime/organs/eye/models/eye_models.py",
+    "is_module": false,
+    "line": 41
+   },
+   {
+    "name": "LiveCameraState",
+    "orig": "LiveCameraState",
+    "module": "Runtime.organs.eye.models.eye_models",
+    "rel": "Runtime/organs/eye/models/eye_models.py",
+    "is_module": false,
+    "line": 41
+   },
+   {
+    "name": "EyeDiagnostics",
+    "orig": "EyeDiagnostics",
+    "module": "Runtime.organs.eye.models.eye_models",
+    "rel": "Runtime/organs/eye/models/eye_models.py",
+    "is_module": false,
+    "line": 41
+   },
+   {
+    "name": "ConfidenceDistribution",
+    "orig": "ConfidenceDistribution",
+    "module": "Runtime.organs.eye.models.eye_models",
+    "rel": "Runtime/organs/eye/models/eye_models.py",
+    "is_module": false,
+    "line": 41
+   },
+   {
+    "name": "ClockSync",
+    "orig": "ClockSync",
+    "module": "Runtime.organs.eye.models.eye_models",
+    "rel": "Runtime/organs/eye/models/eye_models.py",
+    "is_module": false,
+    "line": 41
+   },
+   {
+    "name": "DepthSource",
+    "orig": "DepthSource",
+    "module": "Runtime.organs.eye.models.eye_models",
+    "rel": "Runtime/organs/eye/models/eye_models.py",
+    "is_module": false,
+    "line": 41
+   },
+   {
+    "name": "RetinaPayload",
+    "orig": "RetinaPayload",
+    "module": "Runtime.organs.eye.models.eye_models",
+    "rel": "Runtime/organs/eye/models/eye_models.py",
+    "is_module": false,
+    "line": 41
+   },
+   {
+    "name": "RawObservation",
+    "orig": "RawObservation",
+    "module": "Runtime.organs.eye.models.eye_models",
+    "rel": "Runtime/organs/eye/models/eye_models.py",
+    "is_module": false,
+    "line": 41
+   },
+   {
+    "name": "cv2",
+    "orig": "cv2",
+    "module": "cv2",
+    "rel": "",
+    "is_module": false,
+    "line": 35
+   }
+  ],
+  "findings": [
+   {
+    "kind": "SQLITE_HANDLE",
+    "line": 306,
+    "text": "db_path = WORKSPACE / \"systems\" / \"world_model\" / \"data\" / \"world_memory.db\""
+   }
+  ],
+  "edges": [
+   {
+    "edge_id": "E02328",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.setUp",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "Eye.__init__",
+    "signal_name": "Eye.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:52 -> Runtime/organs/eye/system.py:Eye.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02329",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.setUp",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "Eye",
+    "signal_name": "Eye",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:52 -> Runtime/organs/eye/system.py:Eye",
+    "note": ""
+   },
+   {
+    "edge_id": "E02330",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.setUp",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.__init__",
+    "signal_name": "VisualObservatoryTap.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:53 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02331",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.setUp",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap",
+    "signal_name": "VisualObservatoryTap",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:53 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap",
+    "note": ""
+   },
+   {
+    "edge_id": "E02332",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.tearDown",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "Eye.shutdown",
+    "signal_name": "Eye.shutdown",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:57 -> Runtime/organs/eye/system.py:Eye.shutdown",
+    "note": ""
+   },
+   {
+    "edge_id": "E02333",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees._create_mock_packet",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "VisualEntity",
+    "signal_name": "VisualEntity",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:81 -> Runtime/organs/eye/models/eye_models.py:VisualEntity",
+    "note": ""
+   },
+   {
+    "edge_id": "E02334",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees._create_mock_packet",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "SpatialObservation",
+    "signal_name": "SpatialObservation",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:83 -> Runtime/organs/eye/models/eye_models.py:SpatialObservation",
+    "note": ""
+   },
+   {
+    "edge_id": "E02335",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees._create_mock_packet",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "MotionEstimate",
+    "signal_name": "MotionEstimate",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:89 -> Runtime/organs/eye/models/eye_models.py:MotionEstimate",
+    "note": ""
+   },
+   {
+    "edge_id": "E02336",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees._create_mock_packet",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "AppearanceBundle",
+    "signal_name": "AppearanceBundle",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:90 -> Runtime/organs/eye/models/eye_models.py:AppearanceBundle",
+    "note": ""
+   },
+   {
+    "edge_id": "E02337",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees._create_mock_packet",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "ObservationPacket",
+    "signal_name": "ObservationPacket",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:97 -> Runtime/organs/eye/models/eye_models.py:ObservationPacket",
+    "note": ""
+   },
+   {
+    "edge_id": "E02338",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees._create_mock_packet",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "ClockSync",
+    "signal_name": "ClockSync",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:100 -> Runtime/organs/eye/models/eye_models.py:ClockSync",
+    "note": ""
+   },
+   {
+    "edge_id": "E02339",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees._create_mock_packet",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "LiveCameraState",
+    "signal_name": "LiveCameraState",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:102 -> Runtime/organs/eye/models/eye_models.py:LiveCameraState",
+    "note": ""
+   },
+   {
+    "edge_id": "E02340",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees._create_mock_packet",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "EyeDiagnostics",
+    "signal_name": "EyeDiagnostics",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:111 -> Runtime/organs/eye/models/eye_models.py:EyeDiagnostics",
+    "note": ""
+   },
+   {
+    "edge_id": "E02341",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees._create_mock_packet",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "ConfidenceDistribution",
+    "signal_name": "ConfidenceDistribution",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:112 -> Runtime/organs/eye/models/eye_models.py:ConfidenceDistribution",
+    "note": ""
+   },
+   {
+    "edge_id": "E02342",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_01_pixel_inspector_actual_frame_binding",
+    "target_layer": "SG_COGNITION",
+    "target_node": "TestWhatUltronSees._create_mock_packet",
+    "signal_name": "TestWhatUltronSees._create_mock_packet",
+    "payload_or_schema": "frame_id,r_val,g_val,b_val",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:121 -> observatory/backend/test_what_ultron_sees.py:TestWhatUltronSees._create_mock_packet",
+    "note": ""
+   },
+   {
+    "edge_id": "E02343",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_01_pixel_inspector_actual_frame_binding",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap._ingest_packet",
+    "signal_name": "VisualObservatoryTap._ingest_packet",
+    "payload_or_schema": "packet",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:122 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap._ingest_packet",
+    "note": ""
+   },
+   {
+    "edge_id": "E02344",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_01_pixel_inspector_actual_frame_binding",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.get_snapshot",
+    "signal_name": "VisualObservatoryTap.get_snapshot",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:123 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.get_snapshot",
+    "note": ""
+   },
+   {
+    "edge_id": "E02345",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_02_dynamic_rgb_statistics",
+    "target_layer": "SG_COGNITION",
+    "target_node": "TestWhatUltronSees._create_mock_packet",
+    "signal_name": "TestWhatUltronSees._create_mock_packet",
+    "payload_or_schema": "frame_id,r_val,g_val,b_val",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:133 -> observatory/backend/test_what_ultron_sees.py:TestWhatUltronSees._create_mock_packet",
+    "note": ""
+   },
+   {
+    "edge_id": "E02346",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_02_dynamic_rgb_statistics",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap._ingest_packet",
+    "signal_name": "VisualObservatoryTap._ingest_packet",
+    "payload_or_schema": "packet",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:134 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap._ingest_packet",
+    "note": ""
+   },
+   {
+    "edge_id": "E02347",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_02_dynamic_rgb_statistics",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.get_snapshot",
+    "signal_name": "VisualObservatoryTap.get_snapshot",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:135 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.get_snapshot",
+    "note": ""
+   },
+   {
+    "edge_id": "E02348",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_02_dynamic_rgb_statistics",
+    "target_layer": "SG_COGNITION",
+    "target_node": "TestWhatUltronSees._create_mock_packet",
+    "signal_name": "TestWhatUltronSees._create_mock_packet",
+    "payload_or_schema": "frame_id,r_val,g_val,b_val",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:138 -> observatory/backend/test_what_ultron_sees.py:TestWhatUltronSees._create_mock_packet",
+    "note": ""
+   },
+   {
+    "edge_id": "E02349",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_02_dynamic_rgb_statistics",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap._ingest_packet",
+    "signal_name": "VisualObservatoryTap._ingest_packet",
+    "payload_or_schema": "packet",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:139 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap._ingest_packet",
+    "note": ""
+   },
+   {
+    "edge_id": "E02350",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_02_dynamic_rgb_statistics",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.get_snapshot",
+    "signal_name": "VisualObservatoryTap.get_snapshot",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:140 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.get_snapshot",
+    "note": ""
+   },
+   {
+    "edge_id": "E02351",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_03_dominant_colors_swatches",
+    "target_layer": "SG_COGNITION",
+    "target_node": "TestWhatUltronSees._create_mock_packet",
+    "signal_name": "TestWhatUltronSees._create_mock_packet",
+    "payload_or_schema": "frame_id,r_val,g_val,b_val",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:148 -> observatory/backend/test_what_ultron_sees.py:TestWhatUltronSees._create_mock_packet",
+    "note": ""
+   },
+   {
+    "edge_id": "E02352",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_03_dominant_colors_swatches",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap._ingest_packet",
+    "signal_name": "VisualObservatoryTap._ingest_packet",
+    "payload_or_schema": "packet",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:149 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap._ingest_packet",
+    "note": ""
+   },
+   {
+    "edge_id": "E02353",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_03_dominant_colors_swatches",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.get_snapshot",
+    "signal_name": "VisualObservatoryTap.get_snapshot",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:150 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.get_snapshot",
+    "note": ""
+   },
+   {
+    "edge_id": "E02354",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_04_retina_maps_frame_synchronization",
+    "target_layer": "SG_COGNITION",
+    "target_node": "TestWhatUltronSees._create_mock_packet",
+    "signal_name": "TestWhatUltronSees._create_mock_packet",
+    "payload_or_schema": "frame_id,r_val,g_val,b_val",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:160 -> observatory/backend/test_what_ultron_sees.py:TestWhatUltronSees._create_mock_packet",
+    "note": ""
+   },
+   {
+    "edge_id": "E02355",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_04_retina_maps_frame_synchronization",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap._ingest_packet",
+    "signal_name": "VisualObservatoryTap._ingest_packet",
+    "payload_or_schema": "packet",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:161 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap._ingest_packet",
+    "note": ""
+   },
+   {
+    "edge_id": "E02356",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_04_retina_maps_frame_synchronization",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.get_snapshot",
+    "signal_name": "VisualObservatoryTap.get_snapshot",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:162 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.get_snapshot",
+    "note": ""
+   },
+   {
+    "edge_id": "E02357",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_05_luminance_dynamics",
+    "target_layer": "SG_COGNITION",
+    "target_node": "TestWhatUltronSees._create_mock_packet",
+    "signal_name": "TestWhatUltronSees._create_mock_packet",
+    "payload_or_schema": "frame_id,r_val,g_val,b_val",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:170 -> observatory/backend/test_what_ultron_sees.py:TestWhatUltronSees._create_mock_packet",
+    "note": ""
+   },
+   {
+    "edge_id": "E02358",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_05_luminance_dynamics",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap._ingest_packet",
+    "signal_name": "VisualObservatoryTap._ingest_packet",
+    "payload_or_schema": "packet",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:171 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap._ingest_packet",
+    "note": ""
+   },
+   {
+    "edge_id": "E02359",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_05_luminance_dynamics",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.get_snapshot",
+    "signal_name": "VisualObservatoryTap.get_snapshot",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:172 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.get_snapshot",
+    "note": ""
+   },
+   {
+    "edge_id": "E02360",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_06_contrast_dynamics",
+    "target_layer": "SG_COGNITION",
+    "target_node": "TestWhatUltronSees._create_mock_packet",
+    "signal_name": "TestWhatUltronSees._create_mock_packet",
+    "payload_or_schema": "frame_id,r_val,g_val,b_val",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:180 -> observatory/backend/test_what_ultron_sees.py:TestWhatUltronSees._create_mock_packet",
+    "note": ""
+   },
+   {
+    "edge_id": "E02361",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_06_contrast_dynamics",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap._ingest_packet",
+    "signal_name": "VisualObservatoryTap._ingest_packet",
+    "payload_or_schema": "packet",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:181 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap._ingest_packet",
+    "note": ""
+   },
+   {
+    "edge_id": "E02362",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_06_contrast_dynamics",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.get_snapshot",
+    "signal_name": "VisualObservatoryTap.get_snapshot",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:182 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.get_snapshot",
+    "note": ""
+   },
+   {
+    "edge_id": "E02363",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_07_edge_dynamics",
+    "target_layer": "SG_COGNITION",
+    "target_node": "TestWhatUltronSees._create_mock_packet",
+    "signal_name": "TestWhatUltronSees._create_mock_packet",
+    "payload_or_schema": "frame_id,r_val,g_val,b_val",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:190 -> observatory/backend/test_what_ultron_sees.py:TestWhatUltronSees._create_mock_packet",
+    "note": ""
+   },
+   {
+    "edge_id": "E02364",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_07_edge_dynamics",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap._ingest_packet",
+    "signal_name": "VisualObservatoryTap._ingest_packet",
+    "payload_or_schema": "packet",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:191 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap._ingest_packet",
+    "note": ""
+   },
+   {
+    "edge_id": "E02365",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_07_edge_dynamics",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.get_snapshot",
+    "signal_name": "VisualObservatoryTap.get_snapshot",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:192 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.get_snapshot",
+    "note": ""
+   },
+   {
+    "edge_id": "E02366",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_08_motion_dynamics",
+    "target_layer": "SG_COGNITION",
+    "target_node": "TestWhatUltronSees._create_mock_packet",
+    "signal_name": "TestWhatUltronSees._create_mock_packet",
+    "payload_or_schema": "frame_id,r_val,g_val,b_val",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:200 -> observatory/backend/test_what_ultron_sees.py:TestWhatUltronSees._create_mock_packet",
+    "note": ""
+   },
+   {
+    "edge_id": "E02367",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_08_motion_dynamics",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap._ingest_packet",
+    "signal_name": "VisualObservatoryTap._ingest_packet",
+    "payload_or_schema": "packet",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:201 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap._ingest_packet",
+    "note": ""
+   },
+   {
+    "edge_id": "E02368",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_08_motion_dynamics",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.get_snapshot",
+    "signal_name": "VisualObservatoryTap.get_snapshot",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:202 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.get_snapshot",
+    "note": ""
+   },
+   {
+    "edge_id": "E02369",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_09_saliency_dynamics",
+    "target_layer": "SG_COGNITION",
+    "target_node": "TestWhatUltronSees._create_mock_packet",
+    "signal_name": "TestWhatUltronSees._create_mock_packet",
+    "payload_or_schema": "frame_id,r_val,g_val,b_val",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:210 -> observatory/backend/test_what_ultron_sees.py:TestWhatUltronSees._create_mock_packet",
+    "note": ""
+   },
+   {
+    "edge_id": "E02370",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_09_saliency_dynamics",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap._ingest_packet",
+    "signal_name": "VisualObservatoryTap._ingest_packet",
+    "payload_or_schema": "packet",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:211 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap._ingest_packet",
+    "note": ""
+   },
+   {
+    "edge_id": "E02371",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_09_saliency_dynamics",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.get_snapshot",
+    "signal_name": "VisualObservatoryTap.get_snapshot",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:212 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.get_snapshot",
+    "note": ""
+   },
+   {
+    "edge_id": "E02372",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_10_no_fake_gaze",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.get_snapshot",
+    "signal_name": "VisualObservatoryTap.get_snapshot",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:220 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.get_snapshot",
+    "note": ""
+   },
+   {
+    "edge_id": "E02373",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_11_no_fake_color_claims",
+    "target_layer": "SG_COGNITION",
+    "target_node": "TestWhatUltronSees._create_mock_packet",
+    "signal_name": "TestWhatUltronSees._create_mock_packet",
+    "payload_or_schema": "frame_id,r_val,g_val,b_val",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:228 -> observatory/backend/test_what_ultron_sees.py:TestWhatUltronSees._create_mock_packet",
+    "note": ""
+   },
+   {
+    "edge_id": "E02374",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_11_no_fake_color_claims",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap._ingest_packet",
+    "signal_name": "VisualObservatoryTap._ingest_packet",
+    "payload_or_schema": "packet",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:229 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap._ingest_packet",
+    "note": ""
+   },
+   {
+    "edge_id": "E02375",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_11_no_fake_color_claims",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.get_snapshot",
+    "signal_name": "VisualObservatoryTap.get_snapshot",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:230 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.get_snapshot",
+    "note": ""
+   },
+   {
+    "edge_id": "E02376",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_12_entity_multi_signal_crops",
+    "target_layer": "SG_COGNITION",
+    "target_node": "TestWhatUltronSees._create_mock_packet",
+    "signal_name": "TestWhatUltronSees._create_mock_packet",
+    "payload_or_schema": "frame_id,r_val,g_val,b_val",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:237 -> observatory/backend/test_what_ultron_sees.py:TestWhatUltronSees._create_mock_packet",
+    "note": ""
+   },
+   {
+    "edge_id": "E02377",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_12_entity_multi_signal_crops",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap._ingest_packet",
+    "signal_name": "VisualObservatoryTap._ingest_packet",
+    "payload_or_schema": "packet",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:238 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap._ingest_packet",
+    "note": ""
+   },
+   {
+    "edge_id": "E02378",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_12_entity_multi_signal_crops",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.get_snapshot",
+    "signal_name": "VisualObservatoryTap.get_snapshot",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:239 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.get_snapshot",
+    "note": ""
+   },
+   {
+    "edge_id": "E02379",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_13_visual_delta_dynamics",
+    "target_layer": "SG_COGNITION",
+    "target_node": "TestWhatUltronSees._create_mock_packet",
+    "signal_name": "TestWhatUltronSees._create_mock_packet",
+    "payload_or_schema": "frame_id,r_val,g_val,b_val",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:255 -> observatory/backend/test_what_ultron_sees.py:TestWhatUltronSees._create_mock_packet",
+    "note": ""
+   },
+   {
+    "edge_id": "E02380",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_13_visual_delta_dynamics",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap._ingest_packet",
+    "signal_name": "VisualObservatoryTap._ingest_packet",
+    "payload_or_schema": "packet",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:256 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap._ingest_packet",
+    "note": ""
+   },
+   {
+    "edge_id": "E02381",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_13_visual_delta_dynamics",
+    "target_layer": "SG_COGNITION",
+    "target_node": "TestWhatUltronSees._create_mock_packet",
+    "signal_name": "TestWhatUltronSees._create_mock_packet",
+    "payload_or_schema": "frame_id,r_val,g_val,b_val",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:257 -> observatory/backend/test_what_ultron_sees.py:TestWhatUltronSees._create_mock_packet",
+    "note": ""
+   },
+   {
+    "edge_id": "E02382",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_13_visual_delta_dynamics",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap._ingest_packet",
+    "signal_name": "VisualObservatoryTap._ingest_packet",
+    "payload_or_schema": "packet",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:258 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap._ingest_packet",
+    "note": ""
+   },
+   {
+    "edge_id": "E02383",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_13_visual_delta_dynamics",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.get_snapshot",
+    "signal_name": "VisualObservatoryTap.get_snapshot",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:260 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.get_snapshot",
+    "note": ""
+   },
+   {
+    "edge_id": "E02384",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_14_proof_chain_granular_states",
+    "target_layer": "SG_COGNITION",
+    "target_node": "TestWhatUltronSees._create_mock_packet",
+    "signal_name": "TestWhatUltronSees._create_mock_packet",
+    "payload_or_schema": "frame_id,r_val,g_val,b_val",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:268 -> observatory/backend/test_what_ultron_sees.py:TestWhatUltronSees._create_mock_packet",
+    "note": ""
+   },
+   {
+    "edge_id": "E02385",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_14_proof_chain_granular_states",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap._ingest_packet",
+    "signal_name": "VisualObservatoryTap._ingest_packet",
+    "payload_or_schema": "packet",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:269 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap._ingest_packet",
+    "note": ""
+   },
+   {
+    "edge_id": "E02386",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_14_proof_chain_granular_states",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.get_snapshot",
+    "signal_name": "VisualObservatoryTap.get_snapshot",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:270 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.get_snapshot",
+    "note": ""
+   },
+   {
+    "edge_id": "E02387",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_15_visual_vs_interpreted_matrix",
+    "target_layer": "SG_COGNITION",
+    "target_node": "TestWhatUltronSees._create_mock_packet",
+    "signal_name": "TestWhatUltronSees._create_mock_packet",
+    "payload_or_schema": "frame_id,r_val,g_val,b_val",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:279 -> observatory/backend/test_what_ultron_sees.py:TestWhatUltronSees._create_mock_packet",
+    "note": ""
+   },
+   {
+    "edge_id": "E02388",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_15_visual_vs_interpreted_matrix",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap._ingest_packet",
+    "signal_name": "VisualObservatoryTap._ingest_packet",
+    "payload_or_schema": "packet",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:280 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap._ingest_packet",
+    "note": ""
+   },
+   {
+    "edge_id": "E02389",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_15_visual_vs_interpreted_matrix",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.get_snapshot",
+    "signal_name": "VisualObservatoryTap.get_snapshot",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:281 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.get_snapshot",
+    "note": ""
+   },
+   {
+    "edge_id": "E02390",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_16_camera_disconnect_truthfulness",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.__init__",
+    "signal_name": "VisualObservatoryTap.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:291 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02391",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_16_camera_disconnect_truthfulness",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap",
+    "signal_name": "VisualObservatoryTap",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:291 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap",
+    "note": ""
+   },
+   {
+    "edge_id": "E02392",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_16_camera_disconnect_truthfulness",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.get_snapshot",
+    "signal_name": "VisualObservatoryTap.get_snapshot",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:292 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.get_snapshot",
+    "note": ""
+   },
+   {
+    "edge_id": "E02393",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_17_non_mutation_of_eye_state",
+    "target_layer": "SG_COGNITION",
+    "target_node": "TestWhatUltronSees._create_mock_packet",
+    "signal_name": "TestWhatUltronSees._create_mock_packet",
+    "payload_or_schema": "frame_id,r_val,g_val,b_val",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:299 -> observatory/backend/test_what_ultron_sees.py:TestWhatUltronSees._create_mock_packet",
+    "note": ""
+   },
+   {
+    "edge_id": "E02394",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_17_non_mutation_of_eye_state",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap._ingest_packet",
+    "signal_name": "VisualObservatoryTap._ingest_packet",
+    "payload_or_schema": "packet",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:300 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap._ingest_packet",
+    "note": ""
+   },
+   {
+    "edge_id": "E02395",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_18_database_immutability",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.get_world_model_stats",
+    "signal_name": "VisualObservatoryTap.get_world_model_stats",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:313 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.get_world_model_stats",
+    "note": ""
+   },
+   {
+    "edge_id": "E02396",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_19_downstream_yolo_evidence_separation",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.get_snapshot",
+    "signal_name": "VisualObservatoryTap.get_snapshot",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:322 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.get_snapshot",
+    "note": ""
+   },
+   {
+    "edge_id": "E02397",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_20_frame_inspector_preserves_identity",
+    "target_layer": "SG_COGNITION",
+    "target_node": "TestWhatUltronSees._create_mock_packet",
+    "signal_name": "TestWhatUltronSees._create_mock_packet",
+    "payload_or_schema": "frame_id,r_val,g_val,b_val",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:328 -> observatory/backend/test_what_ultron_sees.py:TestWhatUltronSees._create_mock_packet",
+    "note": ""
+   },
+   {
+    "edge_id": "E02398",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_20_frame_inspector_preserves_identity",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap._ingest_packet",
+    "signal_name": "VisualObservatoryTap._ingest_packet",
+    "payload_or_schema": "packet",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:329 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap._ingest_packet",
+    "note": ""
+   },
+   {
+    "edge_id": "E02399",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_20_frame_inspector_preserves_identity",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.get_snapshot",
+    "signal_name": "VisualObservatoryTap.get_snapshot",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:330 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.get_snapshot",
+    "note": ""
+   },
+   {
+    "edge_id": "E02400",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_21_existing_observatory_endpoints_intact",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.get_eye_summary",
+    "signal_name": "VisualObservatoryTap.get_eye_summary",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:336 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.get_eye_summary",
+    "note": ""
+   },
+   {
+    "edge_id": "E02401",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_21_existing_observatory_endpoints_intact",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.get_retina_summary",
+    "signal_name": "VisualObservatoryTap.get_retina_summary",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:337 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.get_retina_summary",
+    "note": ""
+   },
+   {
+    "edge_id": "E02402",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_21_existing_observatory_endpoints_intact",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.get_entities_summary",
+    "signal_name": "VisualObservatoryTap.get_entities_summary",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:338 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.get_entities_summary",
+    "note": ""
+   },
+   {
+    "edge_id": "E02403",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_21_existing_observatory_endpoints_intact",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.get_diagnostics_summary",
+    "signal_name": "VisualObservatoryTap.get_diagnostics_summary",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:339 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.get_diagnostics_summary",
+    "note": ""
+   },
+   {
+    "edge_id": "E02404",
+    "source_layer": "SG_COGNITION",
+    "source_node": "TestWhatUltronSees.test_21_existing_observatory_endpoints_intact",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisualObservatoryTap.get_forensic_summary",
+    "signal_name": "VisualObservatoryTap.get_forensic_summary",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "observatory/backend/test_what_ultron_sees.py:340 -> observatory/backend/telemetry_tap.py:VisualObservatoryTap.get_forensic_summary",
+    "note": ""
+   }
+  ],
+  "event_pubs": [],
+  "event_subs": []
+ }
+]

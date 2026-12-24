@@ -1,0 +1,9 @@
+{
+ "dropped_total": 7,
+ "per_slice": {
+  "s00_root_entrypoints": 1,
+  "s08_systems_language_learning": 4,
+  "s12_systems_self_modification_value": 1,
+  "s18_connector_body_adapters": 1
+ }
+}

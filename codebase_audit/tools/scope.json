@@ -1,0 +1,5826 @@
+[
+ {
+  "path": "Connector/__init__.py",
+  "lines": 6,
+  "bytes": 131,
+  "ext": ".py",
+  "slice": "s17_connector_core"
+ },
+ {
+  "path": "Connector/actuators/__init__.py",
+  "lines": 34,
+  "bytes": 1933,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/actuators/actuator_manager.py",
+  "lines": 3,
+  "bytes": 113,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/actuators/base.py",
+  "lines": 3,
+  "bytes": 109,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/actuators/capability_registry.py",
+  "lines": 3,
+  "bytes": 122,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/actuators/execution_journal.py",
+  "lines": 3,
+  "bytes": 106,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/actuators/interfaces.py",
+  "lines": 3,
+  "bytes": 147,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/actuators/keyboard.py",
+  "lines": 3,
+  "bytes": 121,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/actuators/motor_queue.py",
+  "lines": 3,
+  "bytes": 98,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/actuators/mouse.py",
+  "lines": 3,
+  "bytes": 115,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/actuators/screen.py",
+  "lines": 3,
+  "bytes": 101,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/actuators/session.py",
+  "lines": 3,
+  "bytes": 160,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/actuators/speaker.py",
+  "lines": 3,
+  "bytes": 104,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/actuators/touch.py",
+  "lines": 3,
+  "bytes": 98,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/actuators/trajectory_engine.py",
+  "lines": 3,
+  "bytes": 106,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/actuators/verification_engine.py",
+  "lines": 94,
+  "bytes": 3204,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/adapters/__init__.py",
+  "lines": 19,
+  "bytes": 666,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/adapters/android_connector_adapter.py",
+  "lines": 204,
+  "bytes": 8868,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/adapters/audio.py",
+  "lines": 397,
+  "bytes": 16012,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/adapters/audio_connector_adapter.py",
+  "lines": 95,
+  "bytes": 4387,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/adapters/base.py",
+  "lines": 303,
+  "bytes": 12411,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/adapters/camera.py",
+  "lines": 318,
+  "bytes": 13563,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/adapters/clipboard.py",
+  "lines": 119,
+  "bytes": 3938,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/adapters/cpp/include/input_hooks.h",
+  "lines": 13,
+  "bytes": 332,
+  "ext": ".h",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/adapters/cpp/src/input_hooks.cpp",
+  "lines": 147,
+  "bytes": 4679,
+  "ext": ".cpp",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/adapters/dispatcher.py",
+  "lines": 60,
+  "bytes": 2763,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/adapters/file_system.py",
+  "lines": 128,
+  "bytes": 4664,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/adapters/input_hooks.py",
+  "lines": 130,
+  "bytes": 4644,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/adapters/screen.py",
+  "lines": 471,
+  "bytes": 17450,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/adapters/window_state.py",
+  "lines": 135,
+  "bytes": 4778,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/android_companion_project/assets/behavior-report.json",
+  "lines": 5,
+  "bytes": 155,
+  "ext": ".json",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/android_companion_project/assets/permissions.json",
+  "lines": 7,
+  "bytes": 308,
+  "ext": ".json",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/body_manager.py",
+  "lines": 90,
+  "bytes": 3387,
+  "ext": ".py",
+  "slice": "s17_connector_core"
+ },
+ {
+  "path": "Connector/bridge_guard.py",
+  "lines": 60,
+  "bytes": 2467,
+  "ext": ".py",
+  "slice": "s17_connector_core"
+ },
+ {
+  "path": "Connector/capability_negotiation.py",
+  "lines": 59,
+  "bytes": 2708,
+  "ext": ".py",
+  "slice": "s17_connector_core"
+ },
+ {
+  "path": "Connector/command_router.py",
+  "lines": 157,
+  "bytes": 6585,
+  "ext": ".py",
+  "slice": "s17_connector_core"
+ },
+ {
+  "path": "Connector/compatibility.py",
+  "lines": 62,
+  "bytes": 2771,
+  "ext": ".py",
+  "slice": "s17_connector_core"
+ },
+ {
+  "path": "Connector/config_manager.py",
+  "lines": 29,
+  "bytes": 1225,
+  "ext": ".py",
+  "slice": "s17_connector_core"
+ },
+ {
+  "path": "Connector/connector_event_bus.py",
+  "lines": 178,
+  "bytes": 7959,
+  "ext": ".py",
+  "slice": "s17_connector_core"
+ },
+ {
+  "path": "Connector/diagnostics/crash_report.py",
+  "lines": 25,
+  "bytes": 842,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/diagnostics/health_report.py",
+  "lines": 24,
+  "bytes": 848,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/diagnostics/latency_report.py",
+  "lines": 21,
+  "bytes": 789,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/diagnostics/performance_report.py",
+  "lines": 23,
+  "bytes": 864,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/discovery_manager.py",
+  "lines": 68,
+  "bytes": 2678,
+  "ext": ".py",
+  "slice": "s17_connector_core"
+ },
+ {
+  "path": "Connector/drivers/base.py",
+  "lines": 44,
+  "bytes": 1160,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/health_manager.py",
+  "lines": 115,
+  "bytes": 4320,
+  "ext": ".py",
+  "slice": "s17_connector_core"
+ },
+ {
+  "path": "Connector/identity_system.py",
+  "lines": 27,
+  "bytes": 944,
+  "ext": ".py",
+  "slice": "s17_connector_core"
+ },
+ {
+  "path": "Connector/organ_memory.py",
+  "lines": 68,
+  "bytes": 2927,
+  "ext": ".py",
+  "slice": "s17_connector_core"
+ },
+ {
+  "path": "Connector/organ_registry.py",
+  "lines": 86,
+  "bytes": 3567,
+  "ext": ".py",
+  "slice": "s17_connector_core"
+ },
+ {
+  "path": "Connector/plugin_loader.py",
+  "lines": 25,
+  "bytes": 1094,
+  "ext": ".py",
+  "slice": "s17_connector_core"
+ },
+ {
+  "path": "Connector/sandbox_body_agent.py",
+  "lines": 529,
+  "bytes": 21567,
+  "ext": ".py",
+  "slice": "s17_connector_core"
+ },
+ {
+  "path": "Connector/security.py",
+  "lines": 165,
+  "bytes": 6737,
+  "ext": ".py",
+  "slice": "s17_connector_core"
+ },
+ {
+  "path": "Connector/telemetry_manager.py",
+  "lines": 40,
+  "bytes": 1243,
+  "ext": ".py",
+  "slice": "s17_connector_core"
+ },
+ {
+  "path": "Connector/time_sync_manager.py",
+  "lines": 39,
+  "bytes": 1612,
+  "ext": ".py",
+  "slice": "s17_connector_core"
+ },
+ {
+  "path": "Connector/verification/__init__.py",
+  "lines": 3,
+  "bytes": 42,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/verification/connector_actuator_validation.py",
+  "lines": 60,
+  "bytes": 2443,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/verification/connector_adapter_validation.py",
+  "lines": 67,
+  "bytes": 3314,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/verification/connector_api_validation.py",
+  "lines": 63,
+  "bytes": 2953,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/verification/connector_architecture_validation.py",
+  "lines": 95,
+  "bytes": 4176,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/verification/connector_boundary_validation.py",
+  "lines": 93,
+  "bytes": 4500,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/verification/connector_capability_validation.py",
+  "lines": 80,
+  "bytes": 3882,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/verification/connector_command_router_validation.py",
+  "lines": 85,
+  "bytes": 3962,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/verification/connector_compatibility_validation.py",
+  "lines": 61,
+  "bytes": 2873,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/verification/connector_constitution_validation.py",
+  "lines": 68,
+  "bytes": 3346,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/verification/connector_device_validation.py",
+  "lines": 74,
+  "bytes": 2876,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/verification/connector_driver_validation.py",
+  "lines": 63,
+  "bytes": 3095,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/verification/connector_event_bus_validation.py",
+  "lines": 94,
+  "bytes": 3745,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/verification/connector_freeze_validation.py",
+  "lines": 103,
+  "bytes": 5231,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/verification/connector_multi_body_validation.py",
+  "lines": 79,
+  "bytes": 2689,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/verification/connector_organ_memory_validation.py",
+  "lines": 82,
+  "bytes": 3477,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/verification/connector_performance_validation.py",
+  "lines": 99,
+  "bytes": 4262,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/verification/connector_recovery_validation.py",
+  "lines": 71,
+  "bytes": 2778,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/verification/connector_release_certification.py",
+  "lines": 43,
+  "bytes": 2615,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/verification/connector_security_validation.py",
+  "lines": 64,
+  "bytes": 2565,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/verification/connector_sensor_validation.py",
+  "lines": 120,
+  "bytes": 4830,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/verification/connector_stress_validation.py",
+  "lines": 78,
+  "bytes": 3013,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/verification/connector_thread_safety_validation.py",
+  "lines": 141,
+  "bytes": 5664,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/verification/connector_time_sync_validation.py",
+  "lines": 71,
+  "bytes": 3274,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/verification/connector_watchdog_validation.py",
+  "lines": 79,
+  "bytes": 3489,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/verification/core/__init__.py",
+  "lines": 3,
+  "bytes": 63,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/verification/core/base_test.py",
+  "lines": 114,
+  "bytes": 3455,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/verification/core/registry.py",
+  "lines": 16,
+  "bytes": 498,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/verification/core/result.py",
+  "lines": 14,
+  "bytes": 517,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/verification/core/runner.py",
+  "lines": 275,
+  "bytes": 11251,
+  "ext": ".py",
+  "slice": "s18_connector_body_adapters"
+ },
+ {
+  "path": "Connector/version_manager.py",
+  "lines": 27,
+  "bytes": 1161,
+  "ext": ".py",
+  "slice": "s17_connector_core"
+ },
+ {
+  "path": "Connector/watchdog.py",
+  "lines": 112,
+  "bytes": 5333,
+  "ext": ".py",
+  "slice": "s17_connector_core"
+ },
+ {
+  "path": "Runtime/__init__.py",
+  "lines": 1,
+  "bytes": 37,
+  "ext": ".py",
+  "slice": "s14_runtime_core"
+ },
+ {
+  "path": "Runtime/api.py",
+  "lines": 225,
+  "bytes": 8570,
+  "ext": ".py",
+  "slice": "s14_runtime_core"
+ },
+ {
+  "path": "Runtime/bodies/__init__.py",
+  "lines": 6,
+  "bytes": 202,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/bodies/android_body.py",
+  "lines": 75,
+  "bytes": 3672,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/bodies/base_body.py",
+  "lines": 118,
+  "bytes": 3990,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/bodies/laptop_body.py",
+  "lines": 18,
+  "bytes": 849,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/config.json",
+  "lines": 12,
+  "bytes": 348,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/connector/__init__.py",
+  "lines": 17,
+  "bytes": 658,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/connector/runtime_connector_bridge.py",
+  "lines": 233,
+  "bytes": 9392,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/core/adapters/__init__.py",
+  "lines": 7,
+  "bytes": 507,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/adapters/adapter.py",
+  "lines": 82,
+  "bytes": 2365,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/adapters/adapter_builder.py",
+  "lines": 120,
+  "bytes": 4594,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/adapters/adapter_factory.py",
+  "lines": 44,
+  "bytes": 2052,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/adapters/adapter_manager.py",
+  "lines": 117,
+  "bytes": 5366,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/adapters/adapter_registry.py",
+  "lines": 73,
+  "bytes": 3211,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/adapters/adapter_resolver.py",
+  "lines": 72,
+  "bytes": 3729,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/adapters/base_adapter.py",
+  "lines": 141,
+  "bytes": 5685,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/adapters/battery_adapter.py",
+  "lines": 26,
+  "bytes": 901,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/adapters/bluetooth_adapter.py",
+  "lines": 14,
+  "bytes": 585,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/adapters/camera_adapter.py",
+  "lines": 37,
+  "bytes": 1381,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/adapters/display_adapter.py",
+  "lines": 14,
+  "bytes": 556,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/adapters/ethernet_adapter.py",
+  "lines": 14,
+  "bytes": 534,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/adapters/gpio_adapter.py",
+  "lines": 20,
+  "bytes": 785,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/adapters/gps_adapter.py",
+  "lines": 14,
+  "bytes": 584,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/adapters/gpu_adapter.py",
+  "lines": 26,
+  "bytes": 931,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/adapters/keyboard_adapter.py",
+  "lines": 14,
+  "bytes": 520,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/adapters/microphone_adapter.py",
+  "lines": 31,
+  "bytes": 1206,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/adapters/mouse_adapter.py",
+  "lines": 14,
+  "bytes": 534,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/adapters/network_adapter.py",
+  "lines": 14,
+  "bytes": 626,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/adapters/serial_adapter.py",
+  "lines": 29,
+  "bytes": 1108,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/adapters/speaker_adapter.py",
+  "lines": 14,
+  "bytes": 519,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/adapters/storage_adapter.py",
+  "lines": 14,
+  "bytes": 555,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/adapters/touchscreen_adapter.py",
+  "lines": 14,
+  "bytes": 568,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/adapters/usb_adapter.py",
+  "lines": 14,
+  "bytes": 537,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/adapters/wifi_adapter.py",
+  "lines": 14,
+  "bytes": 519,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/bootstrap.py",
+  "lines": 677,
+  "bytes": 35551,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/capability_registry.py",
+  "lines": 7,
+  "bytes": 240,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/checksum_manifest.json",
+  "lines": 67,
+  "bytes": 11448,
+  "ext": ".json",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/config.py",
+  "lines": 107,
+  "bytes": 4050,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/context.py",
+  "lines": 329,
+  "bytes": 11161,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/device.py",
+  "lines": 81,
+  "bytes": 2316,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/device_builder.py",
+  "lines": 81,
+  "bytes": 3368,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/device_discovery.py",
+  "lines": 46,
+  "bytes": 1557,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/device_manager.py",
+  "lines": 149,
+  "bytes": 6698,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/device_watcher.py",
+  "lines": 116,
+  "bytes": 4896,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/driver.py",
+  "lines": 33,
+  "bytes": 979,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/driver_inspector.py",
+  "lines": 66,
+  "bytes": 2997,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/driver_manager.py",
+  "lines": 148,
+  "bytes": 6743,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/driver_resolver.py",
+  "lines": 95,
+  "bytes": 4010,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/environment_scanner.py",
+  "lines": 131,
+  "bytes": 4357,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/events/__init__.py",
+  "lines": 2,
+  "bytes": 100,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/events/dispatcher.py",
+  "lines": 3,
+  "bytes": 80,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/events/models.py",
+  "lines": 22,
+  "bytes": 687,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/events/publisher.py",
+  "lines": 3,
+  "bytes": 75,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/events/subscriber.py",
+  "lines": 3,
+  "bytes": 94,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/exceptions.py",
+  "lines": 27,
+  "bytes": 819,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/hardware_discovery/__init__.py",
+  "lines": 123,
+  "bytes": 4660,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/hardware_discovery/android.py",
+  "lines": 197,
+  "bytes": 7511,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/hardware_discovery/docker.py",
+  "lines": 53,
+  "bytes": 2157,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/hardware_discovery/linux.py",
+  "lines": 263,
+  "bytes": 10704,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/hardware_discovery/macos.py",
+  "lines": 176,
+  "bytes": 6521,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/hardware_discovery/ros.py",
+  "lines": 223,
+  "bytes": 8119,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/hardware_discovery/windows.py",
+  "lines": 321,
+  "bytes": 13033,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/identity.py",
+  "lines": 366,
+  "bytes": 13680,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/identity_store.json",
+  "lines": 8,
+  "bytes": 218,
+  "ext": ".json",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/models.py",
+  "lines": 125,
+  "bytes": 3880,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/profile_resolver.py",
+  "lines": 91,
+  "bytes": 3815,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/registry/__init__.py",
+  "lines": 1,
+  "bytes": 29,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/registry/base_registry.py",
+  "lines": 103,
+  "bytes": 4018,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/registry/capability_registry.py",
+  "lines": 454,
+  "bytes": 16820,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/registry/device_registry.py",
+  "lines": 67,
+  "bytes": 2692,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/registry/driver_registry.py",
+  "lines": 42,
+  "bytes": 1698,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/registry/profile_registry.py",
+  "lines": 13,
+  "bytes": 464,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/resource_monitor.py",
+  "lines": 124,
+  "bytes": 4706,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/service.py",
+  "lines": 337,
+  "bytes": 12834,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/core/state_machine.py",
+  "lines": 34,
+  "bytes": 1128,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/diagnostics_reports/report_1790722470622.json",
+  "lines": 8,
+  "bytes": 397,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/diagnostics_reports/report_1790722470636.json",
+  "lines": 8,
+  "bytes": 397,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/diagnostics_reports/report_1790722470649.json",
+  "lines": 8,
+  "bytes": 397,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/diagnostics_reports/report_1790722470662.json",
+  "lines": 8,
+  "bytes": 397,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/diagnostics_reports/report_1790722470675.json",
+  "lines": 8,
+  "bytes": 398,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/diagnostics_reports/report_1790722470688.json",
+  "lines": 8,
+  "bytes": 398,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/diagnostics_reports/report_1790722470701.json",
+  "lines": 8,
+  "bytes": 398,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/diagnostics_reports/report_1790722470715.json",
+  "lines": 8,
+  "bytes": 398,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/diagnostics_reports/report_1790722470728.json",
+  "lines": 8,
+  "bytes": 398,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/diagnostics_reports/report_1790722470741.json",
+  "lines": 8,
+  "bytes": 398,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/diagnostics_reports/report_1790722470755.json",
+  "lines": 8,
+  "bytes": 398,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/diagnostics_reports/report_1790722470768.json",
+  "lines": 8,
+  "bytes": 398,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/diagnostics_reports/report_1790722470782.json",
+  "lines": 8,
+  "bytes": 398,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/diagnostics_reports/report_1790722470796.json",
+  "lines": 8,
+  "bytes": 398,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/diagnostics_reports/report_1790722470809.json",
+  "lines": 8,
+  "bytes": 398,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/diagnostics_reports/report_1790722470823.json",
+  "lines": 8,
+  "bytes": 398,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/diagnostics_reports/report_1790722470836.json",
+  "lines": 8,
+  "bytes": 398,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/diagnostics_reports/report_1790722470849.json",
+  "lines": 8,
+  "bytes": 395,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/diagnostics_reports/report_1790722470862.json",
+  "lines": 8,
+  "bytes": 398,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/diagnostics_reports/report_1790722470876.json",
+  "lines": 8,
+  "bytes": 398,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/drivers/__init__.py",
+  "lines": 17,
+  "bytes": 571,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/drivers/android_driver.py",
+  "lines": 150,
+  "bytes": 6290,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/drivers/audio_driver.py",
+  "lines": 327,
+  "bytes": 13306,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/drivers/base.py",
+  "lines": 39,
+  "bytes": 1147,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/drivers/camera_driver.py",
+  "lines": 71,
+  "bytes": 2804,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/drivers/input_driver.py",
+  "lines": 31,
+  "bytes": 1042,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/drivers/screen/__init__.py",
+  "lines": 3,
+  "bytes": 159,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/drivers/screen/pil_driver.py",
+  "lines": 275,
+  "bytes": 10405,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/lifecycle/recovery_sequence.py",
+  "lines": 256,
+  "bytes": 10532,
+  "ext": ".py",
+  "slice": "s14_runtime_core"
+ },
+ {
+  "path": "Runtime/lifecycle/shutdown_sequence.py",
+  "lines": 34,
+  "bytes": 1432,
+  "ext": ".py",
+  "slice": "s14_runtime_core"
+ },
+ {
+  "path": "Runtime/lifecycle/sleep_models.py",
+  "lines": 20,
+  "bytes": 378,
+  "ext": ".py",
+  "slice": "s14_runtime_core"
+ },
+ {
+  "path": "Runtime/lifecycle/state.py",
+  "lines": 10,
+  "bytes": 339,
+  "ext": ".py",
+  "slice": "s14_runtime_core"
+ },
+ {
+  "path": "Runtime/lifecycle/state_enums.py",
+  "lines": 8,
+  "bytes": 226,
+  "ext": ".py",
+  "slice": "s14_runtime_core"
+ },
+ {
+  "path": "Runtime/maintenance/__init__.py",
+  "lines": 26,
+  "bytes": 1038,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/maintenance/background_queue.py",
+  "lines": 41,
+  "bytes": 1456,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/maintenance/device_sleep.py",
+  "lines": 44,
+  "bytes": 1908,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/maintenance/organ_sleep.py",
+  "lines": 69,
+  "bytes": 2934,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/maintenance/report.py",
+  "lines": 76,
+  "bytes": 3145,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/maintenance/scheduler.py",
+  "lines": 88,
+  "bytes": 3356,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/maintenance/state_machine.py",
+  "lines": 78,
+  "bytes": 3387,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/maintenance/supervisor.py",
+  "lines": 84,
+  "bytes": 3393,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/maintenance/wake_protocol.py",
+  "lines": 85,
+  "bytes": 3680,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/managers/adapter_manager.py",
+  "lines": 26,
+  "bytes": 1059,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/managers/body_manager.py",
+  "lines": 81,
+  "bytes": 3652,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/managers/organ_manager.py",
+  "lines": 62,
+  "bytes": 2579,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/network/ws_server.py",
+  "lines": 1219,
+  "bytes": 52815,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/organs/__init__.py",
+  "lines": 1,
+  "bytes": 49,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/ear/__init__.py",
+  "lines": 12,
+  "bytes": 298,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/ear/acoustic_entity_tracker.py",
+  "lines": 285,
+  "bytes": 14958,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/ear/auditory_recorder.py",
+  "lines": 140,
+  "bytes": 6787,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/ear/calibration.py",
+  "lines": 50,
+  "bytes": 2093,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/ear/cochlea.py",
+  "lines": 123,
+  "bytes": 5332,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/ear/ear_interfaces.py",
+  "lines": 159,
+  "bytes": 4519,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/ear/ear_models.py",
+  "lines": 42,
+  "bytes": 883,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/ear/localization.py",
+  "lines": 125,
+  "bytes": 5662,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/ear/physics.py",
+  "lines": 73,
+  "bytes": 3386,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/ear/stt_adapter.py",
+  "lines": 136,
+  "bytes": 5280,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/ear/system.py",
+  "lines": 388,
+  "bytes": 19361,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/eye/__init__.py",
+  "lines": 34,
+  "bytes": 860,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/eye/cortex.py",
+  "lines": 65,
+  "bytes": 2829,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/eye/cpp/bindings/python_bindings.cpp",
+  "lines": 381,
+  "bytes": 22033,
+  "ext": ".cpp",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/eye/cpp/include/estimation.h",
+  "lines": 97,
+  "bytes": 2795,
+  "ext": ".h",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/eye/cpp/include/optics.h",
+  "lines": 26,
+  "bytes": 594,
+  "ext": ".h",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/eye/cpp/include/retina.h",
+  "lines": 186,
+  "bytes": 5260,
+  "ext": ".h",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/eye/cpp/src/estimation.cpp",
+  "lines": 294,
+  "bytes": 12308,
+  "ext": ".cpp",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/eye/cpp/src/optics.cpp",
+  "lines": 57,
+  "bytes": 1662,
+  "ext": ".cpp",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/eye/cpp/src/retina.cpp",
+  "lines": 744,
+  "bytes": 28537,
+  "ext": ".cpp",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/eye/depth_adapter.py",
+  "lines": 102,
+  "bytes": 3896,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/eye/detection_adapter.py",
+  "lines": 711,
+  "bytes": 29120,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/eye/estimation.py",
+  "lines": 235,
+  "bytes": 10100,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/eye/evidence.py",
+  "lines": 92,
+  "bytes": 3646,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/eye/eye_interfaces.py",
+  "lines": 90,
+  "bytes": 2881,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/eye/interface_organ.py",
+  "lines": 109,
+  "bytes": 4954,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/eye/models/confidence_vector.py",
+  "lines": 12,
+  "bytes": 593,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/eye/models/eye_models.py",
+  "lines": 401,
+  "bytes": 15478,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/eye/optics.py",
+  "lines": 91,
+  "bytes": 3730,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/eye/representation.py",
+  "lines": 333,
+  "bytes": 14239,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/eye/retina.py",
+  "lines": 863,
+  "bytes": 38630,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/eye/sensory_recorder.py",
+  "lines": 153,
+  "bytes": 6144,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/eye/system.py",
+  "lines": 757,
+  "bytes": 40671,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/eye/tracking_adapter.py",
+  "lines": 179,
+  "bytes": 8480,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/manipulator/action_mapper.py",
+  "lines": 121,
+  "bytes": 4622,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/manipulator/actuators/__init__.py",
+  "lines": 4,
+  "bytes": 268,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/manipulator/actuators/actuator_manager.py",
+  "lines": 218,
+  "bytes": 9555,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/manipulator/actuators/base.py",
+  "lines": 32,
+  "bytes": 1017,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/manipulator/actuators/capability_registry.py",
+  "lines": 48,
+  "bytes": 2104,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/manipulator/actuators/interfaces.py",
+  "lines": 48,
+  "bytes": 1514,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/manipulator/actuators/keyboard.py",
+  "lines": 191,
+  "bytes": 8474,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/manipulator/actuators/motor_queue.py",
+  "lines": 152,
+  "bytes": 6136,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/manipulator/actuators/mouse.py",
+  "lines": 242,
+  "bytes": 11027,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/manipulator/actuators/screen.py",
+  "lines": 28,
+  "bytes": 1115,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/manipulator/actuators/session.py",
+  "lines": 88,
+  "bytes": 3230,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/manipulator/actuators/speaker.py",
+  "lines": 29,
+  "bytes": 1151,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/manipulator/actuators/touch.py",
+  "lines": 58,
+  "bytes": 2312,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/manipulator/execution_journal.py",
+  "lines": 87,
+  "bytes": 3369,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/manipulator/interfaces.py",
+  "lines": 69,
+  "bytes": 2217,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/manipulator/manipulator_models.py",
+  "lines": 30,
+  "bytes": 653,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/manipulator/organ.py",
+  "lines": 8,
+  "bytes": 223,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/manipulator/system.py",
+  "lines": 269,
+  "bytes": 12926,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/manipulator/trajectory_engine.py",
+  "lines": 75,
+  "bytes": 2753,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/manipulator/verification_engine.py",
+  "lines": 93,
+  "bytes": 3225,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/mouth/__init__.py",
+  "lines": 34,
+  "bytes": 1027,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/mouth/communication_memory.py",
+  "lines": 45,
+  "bytes": 1991,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/mouth/mouth_interfaces.py",
+  "lines": 111,
+  "bytes": 3296,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/mouth/mouth_models.py",
+  "lines": 94,
+  "bytes": 3487,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/mouth/speaker_dispatcher.py",
+  "lines": 140,
+  "bytes": 5504,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/mouth/system.py",
+  "lines": 248,
+  "bytes": 10612,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/organs/mouth/vocalizer.py",
+  "lines": 159,
+  "bytes": 6356,
+  "ext": ".py",
+  "slice": "s15_runtime_organs"
+ },
+ {
+  "path": "Runtime/platform/android_api.py",
+  "lines": 121,
+  "bytes": 5856,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/platform/cpp/include/device_listener.h",
+  "lines": 13,
+  "bytes": 313,
+  "ext": ".h",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/platform/cpp/src/device_listener.cpp",
+  "lines": 94,
+  "bytes": 2661,
+  "ext": ".cpp",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/platform/docker_api.py",
+  "lines": 28,
+  "bytes": 1031,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/platform/ios_api.py",
+  "lines": 17,
+  "bytes": 513,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/platform/linux_api.py",
+  "lines": 31,
+  "bytes": 1169,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/platform/macos_api.py",
+  "lines": 26,
+  "bytes": 844,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/platform/ros_api.py",
+  "lines": 19,
+  "bytes": 641,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/platform/windows_api.py",
+  "lines": 56,
+  "bytes": 2161,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/plugins/adapters/plugin.json",
+  "lines": 13,
+  "bytes": 402,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/profiles/android_phone.json",
+  "lines": 14,
+  "bytes": 281,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/profiles/android_tablet.json",
+  "lines": 14,
+  "bytes": 283,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/profiles/cloud_vm.json",
+  "lines": 10,
+  "bytes": 230,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/profiles/docker.json",
+  "lines": 12,
+  "bytes": 245,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/profiles/drone.json",
+  "lines": 12,
+  "bytes": 239,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/profiles/gaming_laptop.json",
+  "lines": 15,
+  "bytes": 307,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/profiles/jetson.json",
+  "lines": 13,
+  "bytes": 265,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/profiles/mini_pc.json",
+  "lines": 12,
+  "bytes": 244,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/profiles/raspberry_pi.json",
+  "lines": 13,
+  "bytes": 268,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/profiles/robot.json",
+  "lines": 13,
+  "bytes": 257,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/profiles/windows_laptop.json",
+  "lines": 17,
+  "bytes": 333,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/protocol/protocol_handler.py",
+  "lines": 145,
+  "bytes": 5958,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/runtime_verification/__init__.py",
+  "lines": 7,
+  "bytes": 423,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/runtime_verification/base_test.py",
+  "lines": 110,
+  "bytes": 3412,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/runtime_verification/docs_verification.py",
+  "lines": 85,
+  "bytes": 3083,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/runtime_verification/registry.py",
+  "lines": 15,
+  "bytes": 440,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/runtime_verification/reports/report_2026-08-24_08-06-29.json",
+  "lines": 8,
+  "bytes": 190,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/runtime_verification/reports/report_2026-08-24_09-53-05.json",
+  "lines": 8,
+  "bytes": 191,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/runtime_verification/reports/report_2026-08-24_09-53-26.json",
+  "lines": 403,
+  "bytes": 17136,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/runtime_verification/reports/report_2026-08-24_09-56-10.json",
+  "lines": 385,
+  "bytes": 15610,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/runtime_verification/reports/report_2026-08-24_10-29-14.json",
+  "lines": 387,
+  "bytes": 15803,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/runtime_verification/reports/report_2026-08-24_10-30-19.json",
+  "lines": 387,
+  "bytes": 15807,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/runtime_verification/reports/report_2026-08-24_10-43-19.json",
+  "lines": 387,
+  "bytes": 15804,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/runtime_verification/reports/report_2026-08-24_10-50-10.json",
+  "lines": 387,
+  "bytes": 15807,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/runtime_verification/reports/report_2026-08-24_11-01-14.json",
+  "lines": 372,
+  "bytes": 15638,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/runtime_verification/reports/report_2026-08-24_11-02-15.json",
+  "lines": 388,
+  "bytes": 15888,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/runtime_verification/reports/report_2026-08-24_11-07-43.json",
+  "lines": 388,
+  "bytes": 15888,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/runtime_verification/reports/report_2026-08-24_11-14-43.json",
+  "lines": 388,
+  "bytes": 15885,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/runtime_verification/reports/report_2026-08-24_11-21-11.json",
+  "lines": 388,
+  "bytes": 15884,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/runtime_verification/reports/report_2026-12-12_02-19-51.json",
+  "lines": 395,
+  "bytes": 16510,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/runtime_verification/reports/summary.json",
+  "lines": 7,
+  "bytes": 150,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/runtime_verification/runner.py",
+  "lines": 242,
+  "bytes": 10840,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/runtime_verification/runtime_freeze_validation.py",
+  "lines": 101,
+  "bytes": 4606,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/runtime_verification/test_adapter_manager.py",
+  "lines": 277,
+  "bytes": 11205,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/runtime_verification/test_device_discovery.py",
+  "lines": 158,
+  "bytes": 8513,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/runtime_verification/test_device_manager.py",
+  "lines": 427,
+  "bytes": 16051,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/runtime_verification/test_eye_organ_forensics.py",
+  "lines": 711,
+  "bytes": 34185,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/runtime_verification/test_foundation.py",
+  "lines": 386,
+  "bytes": 16601,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/runtime_verification/test_identity.py",
+  "lines": 281,
+  "bytes": 12102,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/runtime_verification/test_reality_preservation.py",
+  "lines": 244,
+  "bytes": 10550,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/schemas/ack.json",
+  "lines": 16,
+  "bytes": 265,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/schemas/body_info.json",
+  "lines": 16,
+  "bytes": 259,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/schemas/capability_info.json",
+  "lines": 16,
+  "bytes": 269,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/schemas/command.json",
+  "lines": 16,
+  "bytes": 265,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/schemas/device_info.json",
+  "lines": 20,
+  "bytes": 336,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/schemas/health.json",
+  "lines": 16,
+  "bytes": 273,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/schemas/heartbeat.json",
+  "lines": 28,
+  "bytes": 471,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/schemas/runtime_registration.json",
+  "lines": 28,
+  "bytes": 490,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/schemas/telemetry.json",
+  "lines": 20,
+  "bytes": 356,
+  "ext": ".json",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/services/diagnostics.py",
+  "lines": 114,
+  "bytes": 4893,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/services/telemetry.py",
+  "lines": 33,
+  "bytes": 1424,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/services/update_manager.py",
+  "lines": 33,
+  "bytes": 1442,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/tools/boundary_concurrency_forensic_engine.py",
+  "lines": 388,
+  "bytes": 17959,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/tools/build_checksum_manifest.py",
+  "lines": 58,
+  "bytes": 2359,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/tools/ear_forensic_engine.py",
+  "lines": 565,
+  "bytes": 29648,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/tools/eye_forensic_engine.py",
+  "lines": 574,
+  "bytes": 29372,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/tools/manipulator_all_actions_proof.py",
+  "lines": 282,
+  "bytes": 15919,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/tools/manipulator_forensic_engine.py",
+  "lines": 694,
+  "bytes": 30924,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/tools/motor_action_proof.py",
+  "lines": 130,
+  "bytes": 4445,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/tools/mouth_forensic_engine.py",
+  "lines": 472,
+  "bytes": 21746,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "Runtime/tools/runtime_forensic_engine.py",
+  "lines": 661,
+  "bytes": 32772,
+  "ext": ".py",
+  "slice": "s16_runtime_services_supervisors"
+ },
+ {
+  "path": "boot_manager.py",
+  "lines": 840,
+  "bytes": 42255,
+  "ext": ".py",
+  "slice": "s00_root_entrypoints"
+ },
+ {
+  "path": "brain.py",
+  "lines": 511,
+  "bytes": 23042,
+  "ext": ".py",
+  "slice": "s00_root_entrypoints"
+ },
+ {
+  "path": "cli_chat.py",
+  "lines": 84,
+  "bytes": 3367,
+  "ext": ".py",
+  "slice": "s00_root_entrypoints"
+ },
+ {
+  "path": "config/api_keys.json",
+  "lines": 26,
+  "bytes": 861,
+  "ext": ".json",
+  "slice": "s19_config_observatory"
+ },
+ {
+  "path": "config/ultron_constitution/cognition.yaml",
+  "lines": 47,
+  "bytes": 1715,
+  "ext": ".yaml",
+  "slice": "s19_config_observatory"
+ },
+ {
+  "path": "config/ultron_constitution/epistemology.yaml",
+  "lines": 134,
+  "bytes": 3506,
+  "ext": ".yaml",
+  "slice": "s19_config_observatory"
+ },
+ {
+  "path": "config/ultron_constitution/human_goals.yaml",
+  "lines": 105,
+  "bytes": 3244,
+  "ext": ".yaml",
+  "slice": "s19_config_observatory"
+ },
+ {
+  "path": "config/ultron_constitution/learning_constitution.yaml",
+  "lines": 42,
+  "bytes": 2914,
+  "ext": ".yaml",
+  "slice": "s19_config_observatory"
+ },
+ {
+  "path": "config/ultron_constitution/manifest.yaml",
+  "lines": 24,
+  "bytes": 449,
+  "ext": ".yaml",
+  "slice": "s19_config_observatory"
+ },
+ {
+  "path": "config/ultron_constitution/ontology.yaml",
+  "lines": 633,
+  "bytes": 11239,
+  "ext": ".yaml",
+  "slice": "s19_config_observatory"
+ },
+ {
+  "path": "config/ultron_constitution/physical_priors.yaml",
+  "lines": 80,
+  "bytes": 1959,
+  "ext": ".yaml",
+  "slice": "s19_config_observatory"
+ },
+ {
+  "path": "config/ultron_constitution/self_model.yaml",
+  "lines": 99,
+  "bytes": 2491,
+  "ext": ".yaml",
+  "slice": "s19_config_observatory"
+ },
+ {
+  "path": "debug_goal.py",
+  "lines": 45,
+  "bytes": 1303,
+  "ext": ".py",
+  "slice": "s00_root_entrypoints"
+ },
+ {
+  "path": "forensic_report.json",
+  "lines": 82,
+  "bytes": 2075,
+  "ext": ".json",
+  "slice": "s19_config_observatory"
+ },
+ {
+  "path": "interfaces/__init__.py",
+  "lines": 1,
+  "bytes": 28,
+  "ext": ".py",
+  "slice": "s02_interfaces"
+ },
+ {
+  "path": "interfaces/brain_interfaces.py",
+  "lines": 80,
+  "bytes": 2453,
+  "ext": ".py",
+  "slice": "s02_interfaces"
+ },
+ {
+  "path": "interfaces/manipulator_interfaces.py",
+  "lines": 87,
+  "bytes": 2416,
+  "ext": ".py",
+  "slice": "s02_interfaces"
+ },
+ {
+  "path": "interfaces/system_interfaces.py",
+  "lines": 615,
+  "bytes": 18801,
+  "ext": ".py",
+  "slice": "s02_interfaces"
+ },
+ {
+  "path": "mind.py",
+  "lines": 59,
+  "bytes": 2254,
+  "ext": ".py",
+  "slice": "s00_root_entrypoints"
+ },
+ {
+  "path": "models/__init__.py",
+  "lines": 55,
+  "bytes": 1115,
+  "ext": ".py",
+  "slice": "s01_models"
+ },
+ {
+  "path": "models/cognitive_state.py",
+  "lines": 43,
+  "bytes": 950,
+  "ext": ".py",
+  "slice": "s01_models"
+ },
+ {
+  "path": "models/continuity_models.py",
+  "lines": 71,
+  "bytes": 3069,
+  "ext": ".py",
+  "slice": "s01_models"
+ },
+ {
+  "path": "models/cycle_models.py",
+  "lines": 1073,
+  "bytes": 34584,
+  "ext": ".py",
+  "slice": "s01_models"
+ },
+ {
+  "path": "models/ear_models.py",
+  "lines": 221,
+  "bytes": 6744,
+  "ext": ".py",
+  "slice": "s01_models"
+ },
+ {
+  "path": "models/knowledge_rep.py",
+  "lines": 361,
+  "bytes": 13093,
+  "ext": ".py",
+  "slice": "s01_models"
+ },
+ {
+  "path": "models/manipulator_models.py",
+  "lines": 145,
+  "bytes": 4682,
+  "ext": ".py",
+  "slice": "s01_models"
+ },
+ {
+  "path": "models/model_registry.py",
+  "lines": 166,
+  "bytes": 6562,
+  "ext": ".py",
+  "slice": "s01_models"
+ },
+ {
+  "path": "models/telemetry_models.py",
+  "lines": 202,
+  "bytes": 6054,
+  "ext": ".py",
+  "slice": "s01_models"
+ },
+ {
+  "path": "observatory/backend/server.py",
+  "lines": 348,
+  "bytes": 14897,
+  "ext": ".py",
+  "slice": "s19_config_observatory"
+ },
+ {
+  "path": "observatory/backend/telemetry_tap.py",
+  "lines": 1017,
+  "bytes": 56348,
+  "ext": ".py",
+  "slice": "s19_config_observatory"
+ },
+ {
+  "path": "observatory/backend/test_observatory_backend.py",
+  "lines": 225,
+  "bytes": 9324,
+  "ext": ".py",
+  "slice": "s19_config_observatory"
+ },
+ {
+  "path": "observatory/backend/test_observatory_performance.py",
+  "lines": 128,
+  "bytes": 5506,
+  "ext": ".py",
+  "slice": "s19_config_observatory"
+ },
+ {
+  "path": "observatory/backend/test_what_ultron_sees.py",
+  "lines": 344,
+  "bytes": 15076,
+  "ext": ".py",
+  "slice": "s19_config_observatory"
+ },
+ {
+  "path": "restore_db.py",
+  "lines": 32,
+  "bytes": 1336,
+  "ext": ".py",
+  "slice": "s00_root_entrypoints"
+ },
+ {
+  "path": "result.json",
+  "lines": 6,
+  "bytes": 184,
+  "ext": ".json",
+  "slice": "s19_config_observatory"
+ },
+ {
+  "path": "run_recon.py",
+  "lines": 98,
+  "bytes": 3610,
+  "ext": ".py",
+  "slice": "s00_root_entrypoints"
+ },
+ {
+  "path": "run_ultron.py",
+  "lines": 708,
+  "bytes": 34218,
+  "ext": ".py",
+  "slice": "s00_root_entrypoints"
+ },
+ {
+  "path": "self.py",
+  "lines": 224,
+  "bytes": 10252,
+  "ext": ".py",
+  "slice": "s00_root_entrypoints"
+ },
+ {
+  "path": "systems/__init__.py",
+  "lines": 26,
+  "bytes": 976,
+  "ext": ".py",
+  "slice": "s03_brain_builder"
+ },
+ {
+  "path": "systems/attention/__init__.py",
+  "lines": 7,
+  "bytes": 188,
+  "ext": ".py",
+  "slice": "s04_systems_attention_causal_common"
+ },
+ {
+  "path": "systems/attention/engines/biasing.py",
+  "lines": 72,
+  "bytes": 2576,
+  "ext": ".py",
+  "slice": "s04_systems_attention_causal_common"
+ },
+ {
+  "path": "systems/attention/engines/novelty.py",
+  "lines": 28,
+  "bytes": 1020,
+  "ext": ".py",
+  "slice": "s04_systems_attention_causal_common"
+ },
+ {
+  "path": "systems/attention/engines/priority.py",
+  "lines": 36,
+  "bytes": 1321,
+  "ext": ".py",
+  "slice": "s04_systems_attention_causal_common"
+ },
+ {
+  "path": "systems/attention/engines/saliency.py",
+  "lines": 14,
+  "bytes": 480,
+  "ext": ".py",
+  "slice": "s04_systems_attention_causal_common"
+ },
+ {
+  "path": "systems/attention/exceptions.py",
+  "lines": 24,
+  "bytes": 684,
+  "ext": ".py",
+  "slice": "s04_systems_attention_causal_common"
+ },
+ {
+  "path": "systems/attention/pipeline/budget.py",
+  "lines": 56,
+  "bytes": 2018,
+  "ext": ".py",
+  "slice": "s04_systems_attention_causal_common"
+ },
+ {
+  "path": "systems/attention/pipeline/decay.py",
+  "lines": 10,
+  "bytes": 301,
+  "ext": ".py",
+  "slice": "s04_systems_attention_causal_common"
+ },
+ {
+  "path": "systems/attention/pipeline/interrupt.py",
+  "lines": 43,
+  "bytes": 1515,
+  "ext": ".py",
+  "slice": "s04_systems_attention_causal_common"
+ },
+ {
+  "path": "systems/attention/pipeline/metrics.py",
+  "lines": 100,
+  "bytes": 3957,
+  "ext": ".py",
+  "slice": "s04_systems_attention_causal_common"
+ },
+ {
+  "path": "systems/attention/pipeline/scheduler.py",
+  "lines": 25,
+  "bytes": 921,
+  "ext": ".py",
+  "slice": "s04_systems_attention_causal_common"
+ },
+ {
+  "path": "systems/attention/pipeline/strategy.py",
+  "lines": 36,
+  "bytes": 1356,
+  "ext": ".py",
+  "slice": "s04_systems_attention_causal_common"
+ },
+ {
+  "path": "systems/attention/system.py",
+  "lines": 723,
+  "bytes": 36516,
+  "ext": ".py",
+  "slice": "s04_systems_attention_causal_common"
+ },
+ {
+  "path": "systems/brain_builder.py",
+  "lines": 352,
+  "bytes": 16383,
+  "ext": ".py",
+  "slice": "s03_brain_builder"
+ },
+ {
+  "path": "systems/causal_reasoning/__init__.py",
+  "lines": 35,
+  "bytes": 1047,
+  "ext": ".py",
+  "slice": "s04_systems_attention_causal_common"
+ },
+ {
+  "path": "systems/causal_reasoning/engine.py",
+  "lines": 1034,
+  "bytes": 47982,
+  "ext": ".py",
+  "slice": "s04_systems_attention_causal_common"
+ },
+ {
+  "path": "systems/causal_reasoning/graph.py",
+  "lines": 459,
+  "bytes": 19613,
+  "ext": ".py",
+  "slice": "s04_systems_attention_causal_common"
+ },
+ {
+  "path": "systems/causal_reasoning/models.py",
+  "lines": 219,
+  "bytes": 8619,
+  "ext": ".py",
+  "slice": "s04_systems_attention_causal_common"
+ },
+ {
+  "path": "systems/common/__init__.py",
+  "lines": 7,
+  "bytes": 183,
+  "ext": ".py",
+  "slice": "s04_systems_attention_causal_common"
+ },
+ {
+  "path": "systems/common/resource_estimators.py",
+  "lines": 57,
+  "bytes": 2488,
+  "ext": ".py",
+  "slice": "s04_systems_attention_causal_common"
+ },
+ {
+  "path": "systems/decision/__init__.py",
+  "lines": 14,
+  "bytes": 382,
+  "ext": ".py",
+  "slice": "s05_systems_decision_emotion"
+ },
+ {
+  "path": "systems/decision/abstractions/__init__.py",
+  "lines": 13,
+  "bytes": 435,
+  "ext": ".py",
+  "slice": "s05_systems_decision_emotion"
+ },
+ {
+  "path": "systems/decision/abstractions/budget_manager.py",
+  "lines": 9,
+  "bytes": 337,
+  "ext": ".py",
+  "slice": "s05_systems_decision_emotion"
+ },
+ {
+  "path": "systems/decision/abstractions/history_backend.py",
+  "lines": 14,
+  "bytes": 561,
+  "ext": ".py",
+  "slice": "s05_systems_decision_emotion"
+ },
+ {
+  "path": "systems/decision/abstractions/hook_registry.py",
+  "lines": 10,
+  "bytes": 340,
+  "ext": ".py",
+  "slice": "s05_systems_decision_emotion"
+ },
+ {
+  "path": "systems/decision/abstractions/statistics.py",
+  "lines": 9,
+  "bytes": 344,
+  "ext": ".py",
+  "slice": "s05_systems_decision_emotion"
+ },
+ {
+  "path": "systems/decision/analysis/candidate_generator.py",
+  "lines": 123,
+  "bytes": 5826,
+  "ext": ".py",
+  "slice": "s05_systems_decision_emotion"
+ },
+ {
+  "path": "systems/decision/analysis/confidence_calculator.py",
+  "lines": 62,
+  "bytes": 2457,
+  "ext": ".py",
+  "slice": "s05_systems_decision_emotion"
+ },
+ {
+  "path": "systems/decision/analysis/explanation_generator.py",
+  "lines": 86,
+  "bytes": 3699,
+  "ext": ".py",
+  "slice": "s05_systems_decision_emotion"
+ },
+ {
+  "path": "systems/decision/analysis/opportunity_analyzer.py",
+  "lines": 26,
+  "bytes": 1317,
+  "ext": ".py",
+  "slice": "s05_systems_decision_emotion"
+ },
+ {
+  "path": "systems/decision/analysis/risk_analyzer.py",
+  "lines": 50,
+  "bytes": 2143,
+  "ext": ".py",
+  "slice": "s05_systems_decision_emotion"
+ },
+ {
+  "path": "systems/decision/analysis/tradeoff_analyzer.py",
+  "lines": 23,
+  "bytes": 923,
+  "ext": ".py",
+  "slice": "s05_systems_decision_emotion"
+ },
+ {
+  "path": "systems/decision/budget/manager.py",
+  "lines": 82,
+  "bytes": 2963,
+  "ext": ".py",
+  "slice": "s05_systems_decision_emotion"
+ },
+ {
+  "path": "systems/decision/config.py",
+  "lines": 24,
+  "bytes": 1123,
+  "ext": ".py",
+  "slice": "s05_systems_decision_emotion"
+ },
+ {
+  "path": "systems/decision/config_loader.py",
+  "lines": 106,
+  "bytes": 4070,
+  "ext": ".py",
+  "slice": "s05_systems_decision_emotion"
+ },
+ {
+  "path": "systems/decision/evidence/__init__.py",
+  "lines": 4,
+  "bytes": 167,
+  "ext": ".py",
+  "slice": "s05_systems_decision_emotion"
+ },
+ {
+  "path": "systems/decision/evidence/learned_evidence_resolver.py",
+  "lines": 319,
+  "bytes": 16879,
+  "ext": ".py",
+  "slice": "s05_systems_decision_emotion"
+ },
+ {
+  "path": "systems/decision/exceptions.py",
+  "lines": 41,
+  "bytes": 1221,
+  "ext": ".py",
+  "slice": "s05_systems_decision_emotion"
+ },
+ {
+  "path": "systems/decision/factory.py",
+  "lines": 90,
+  "bytes": 4958,
+  "ext": ".py",
+  "slice": "s05_systems_decision_emotion"
+ },
+ {
+  "path": "systems/decision/health/monitor.py",
+  "lines": 65,
+  "bytes": 2467,
+  "ext": ".py",
+  "slice": "s05_systems_decision_emotion"
+ },
+ {
+  "path": "systems/decision/history/backend.py",
+  "lines": 276,
+  "bytes": 11611,
+  "ext": ".py",
+  "slice": "s05_systems_decision_emotion"
+ },
+ {
+  "path": "systems/decision/hooks/registry.py",
+  "lines": 70,
+  "bytes": 2878,
+  "ext": ".py",
+  "slice": "s05_systems_decision_emotion"
+ },
+ {
+  "path": "systems/decision/interfaces.py",
+  "lines": 115,
+  "bytes": 4165,
+  "ext": ".py",
+  "slice": "s05_systems_decision_emotion"
+ },
+ {
+  "path": "systems/decision/mapper.py",
+  "lines": 29,
+  "bytes": 1377,
+  "ext": ".py",
+  "slice": "s05_systems_decision_emotion"
+ },
+ {
+  "path": "systems/decision/metrics/metrics.py",
+  "lines": 40,
+  "bytes": 1405,
+  "ext": ".py",
+  "slice": "s05_systems_decision_emotion"
+ },
+ {
+  "path": "systems/decision/metrics/telemetry.py",
+  "lines": 31,
+  "bytes": 1010,
+  "ext": ".py",
+  "slice": "s05_systems_decision_emotion"
+ },
+ {
+  "path": "systems/decision/models.py",
+  "lines": 279,
+  "bytes": 9281,
+  "ext": ".py",
+  "slice": "s05_systems_decision_emotion"
+ },
+ {
+  "path": "systems/decision/ranking/ranker.py",
+  "lines": 104,
+  "bytes": 5122,
+  "ext": ".py",
+  "slice": "s05_systems_decision_emotion"
+ },
+ {
+  "path": "systems/decision/ranking/scorer.py",
+  "lines": 100,
+  "bytes": 4806,
+  "ext": ".py",
+  "slice": "s05_systems_decision_emotion"
+ },
+ {
+  "path": "systems/decision/ranking/tie_breaker.py",
+  "lines": 22,
+  "bytes": 885,
+  "ext": ".py",
+  "slice": "s05_systems_decision_emotion"
+ },
+ {
+  "path": "systems/decision/registry.py",
+  "lines": 51,
+  "bytes": 1930,
+  "ext": ".py",
+  "slice": "s05_systems_decision_emotion"
+ },
+ {
+  "path": "systems/decision/replay.py",
+  "lines": 78,
+  "bytes": 4035,
+  "ext": ".py",
+  "slice": "s05_systems_decision_emotion"
+ },
+ {
+  "path": "systems/decision/serialization/deserializer.py",
+  "lines": 87,
+  "bytes": 3149,
+  "ext": ".py",
+  "slice": "s05_systems_decision_emotion"
+ },
+ {
+  "path": "systems/decision/serialization/migration.py",
+  "lines": 34,
+  "bytes": 1262,
+  "ext": ".py",
+  "slice": "s05_systems_decision_emotion"
+ },
+ {
+  "path": "systems/decision/serialization/serializer.py",
+  "lines": 64,
+  "bytes": 2672,
+  "ext": ".py",
+  "slice": "s05_systems_decision_emotion"
+ },
+ {
+  "path": "systems/decision/statistics/tracker.py",
+  "lines": 80,
+  "bytes": 3074,
+  "ext": ".py",
+  "slice": "s05_systems_decision_emotion"
+ },
+ {
+  "path": "systems/decision/system.py",
+  "lines": 397,
+  "bytes": 18324,
+  "ext": ".py",
+  "slice": "s05_systems_decision_emotion"
+ },
+ {
+  "path": "systems/decision/validation/constraint_validator.py",
+  "lines": 43,
+  "bytes": 1918,
+  "ext": ".py",
+  "slice": "s05_systems_decision_emotion"
+ },
+ {
+  "path": "systems/decision/validation/policy_validator.py",
+  "lines": 41,
+  "bytes": 1835,
+  "ext": ".py",
+  "slice": "s05_systems_decision_emotion"
+ },
+ {
+  "path": "systems/decision/validation/validators.py",
+  "lines": 62,
+  "bytes": 2973,
+  "ext": ".py",
+  "slice": "s05_systems_decision_emotion"
+ },
+ {
+  "path": "systems/emotion/__init__.py",
+  "lines": 18,
+  "bytes": 513,
+  "ext": ".py",
+  "slice": "s05_systems_decision_emotion"
+ },
+ {
+  "path": "systems/emotion/config.py",
+  "lines": 80,
+  "bytes": 3449,
+  "ext": ".py",
+  "slice": "s05_systems_decision_emotion"
+ },
+ {
+  "path": "systems/emotion/core/empathy_mirror.py",
+  "lines": 193,
+  "bytes": 8428,
+  "ext": ".py",
+  "slice": "s05_systems_decision_emotion"
+ },
+ {
+  "path": "systems/emotion/core/plutchik_wheel.py",
+  "lines": 108,
+  "bytes": 4646,
+  "ext": ".py",
+  "slice": "s05_systems_decision_emotion"
+ },
+ {
+  "path": "systems/emotion/core/vocal_affect_mapper.py",
+  "lines": 49,
+  "bytes": 1994,
+  "ext": ".py",
+  "slice": "s05_systems_decision_emotion"
+ },
+ {
+  "path": "systems/emotion/interfaces.py",
+  "lines": 37,
+  "bytes": 1280,
+  "ext": ".py",
+  "slice": "s05_systems_decision_emotion"
+ },
+ {
+  "path": "systems/emotion/models.py",
+  "lines": 118,
+  "bytes": 4093,
+  "ext": ".py",
+  "slice": "s05_systems_decision_emotion"
+ },
+ {
+  "path": "systems/emotion/system.py",
+  "lines": 267,
+  "bytes": 12663,
+  "ext": ".py",
+  "slice": "s05_systems_decision_emotion"
+ },
+ {
+  "path": "systems/executive/__init__.py",
+  "lines": 1,
+  "bytes": 50,
+  "ext": ".py",
+  "slice": "s06_systems_executive"
+ },
+ {
+  "path": "systems/executive/arbitrator.py",
+  "lines": 132,
+  "bytes": 5440,
+  "ext": ".py",
+  "slice": "s06_systems_executive"
+ },
+ {
+  "path": "systems/executive/capability.py",
+  "lines": 44,
+  "bytes": 1416,
+  "ext": ".py",
+  "slice": "s06_systems_executive"
+ },
+ {
+  "path": "systems/executive/clock.py",
+  "lines": 115,
+  "bytes": 4195,
+  "ext": ".py",
+  "slice": "s06_systems_executive"
+ },
+ {
+  "path": "systems/executive/cognitive_orchestrator.py",
+  "lines": 457,
+  "bytes": 20317,
+  "ext": ".py",
+  "slice": "s06_systems_executive"
+ },
+ {
+  "path": "systems/executive/compatibility.py",
+  "lines": 61,
+  "bytes": 2835,
+  "ext": ".py",
+  "slice": "s06_systems_executive"
+ },
+ {
+  "path": "systems/executive/config.py",
+  "lines": 86,
+  "bytes": 3111,
+  "ext": ".py",
+  "slice": "s06_systems_executive"
+ },
+ {
+  "path": "systems/executive/connector_device_adapter.py",
+  "lines": 358,
+  "bytes": 18818,
+  "ext": ".py",
+  "slice": "s06_systems_executive"
+ },
+ {
+  "path": "systems/executive/data/persistent_session.json",
+  "lines": 1,
+  "bytes": 88,
+  "ext": ".json",
+  "slice": "s06_systems_executive"
+ },
+ {
+  "path": "systems/executive/data/runtime_session.json",
+  "lines": 11,
+  "bytes": 391,
+  "ext": ".json",
+  "slice": "s06_systems_executive"
+ },
+ {
+  "path": "systems/executive/decision_engine.py",
+  "lines": 29,
+  "bytes": 1175,
+  "ext": ".py",
+  "slice": "s06_systems_executive"
+ },
+ {
+  "path": "systems/executive/device_adapters.py",
+  "lines": 140,
+  "bytes": 4751,
+  "ext": ".py",
+  "slice": "s06_systems_executive"
+ },
+ {
+  "path": "systems/executive/diagnostics.py",
+  "lines": 157,
+  "bytes": 6860,
+  "ext": ".py",
+  "slice": "s06_systems_executive"
+ },
+ {
+  "path": "systems/executive/discovery.py",
+  "lines": 136,
+  "bytes": 6759,
+  "ext": ".py",
+  "slice": "s06_systems_executive"
+ },
+ {
+  "path": "systems/executive/environment_simulator.py",
+  "lines": 114,
+  "bytes": 4652,
+  "ext": ".py",
+  "slice": "s06_systems_executive"
+ },
+ {
+  "path": "systems/executive/event_bus.py",
+  "lines": 153,
+  "bytes": 6011,
+  "ext": ".py",
+  "slice": "s06_systems_executive"
+ },
+ {
+  "path": "systems/executive/executive.py",
+  "lines": 6588,
+  "bytes": 334070,
+  "ext": ".py",
+  "slice": "s06_systems_executive"
+ },
+ {
+  "path": "systems/executive/feature_flags.py",
+  "lines": 28,
+  "bytes": 852,
+  "ext": ".py",
+  "slice": "s06_systems_executive"
+ },
+ {
+  "path": "systems/executive/hooks.py",
+  "lines": 64,
+  "bytes": 2363,
+  "ext": ".py",
+  "slice": "s06_systems_executive"
+ },
+ {
+  "path": "systems/executive/lifecycle_manager.py",
+  "lines": 53,
+  "bytes": 3411,
+  "ext": ".py",
+  "slice": "s06_systems_executive"
+ },
+ {
+  "path": "systems/executive/lock_manager.py",
+  "lines": 116,
+  "bytes": 4178,
+  "ext": ".py",
+  "slice": "s06_systems_executive"
+ },
+ {
+  "path": "systems/executive/manifest.py",
+  "lines": 54,
+  "bytes": 1604,
+  "ext": ".py",
+  "slice": "s06_systems_executive"
+ },
+ {
+  "path": "systems/executive/profiler.py",
+  "lines": 174,
+  "bytes": 6863,
+  "ext": ".py",
+  "slice": "s06_systems_executive"
+ },
+ {
+  "path": "systems/executive/resolver.py",
+  "lines": 45,
+  "bytes": 1822,
+  "ext": ".py",
+  "slice": "s06_systems_executive"
+ },
+ {
+  "path": "systems/executive/resource/__init__.py",
+  "lines": 25,
+  "bytes": 700,
+  "ext": ".py",
+  "slice": "s06_systems_executive"
+ },
+ {
+  "path": "systems/executive/resource/evidence.py",
+  "lines": 54,
+  "bytes": 2044,
+  "ext": ".py",
+  "slice": "s06_systems_executive"
+ },
+ {
+  "path": "systems/executive/resource/health.py",
+  "lines": 81,
+  "bytes": 2853,
+  "ext": ".py",
+  "slice": "s06_systems_executive"
+ },
+ {
+  "path": "systems/executive/resource/leak_detection.py",
+  "lines": 118,
+  "bytes": 4456,
+  "ext": ".py",
+  "slice": "s06_systems_executive"
+ },
+ {
+  "path": "systems/executive/resource/leak_source.py",
+  "lines": 65,
+  "bytes": 2725,
+  "ext": ".py",
+  "slice": "s06_systems_executive"
+ },
+ {
+  "path": "systems/executive/resource/recovery.py",
+  "lines": 201,
+  "bytes": 8293,
+  "ext": ".py",
+  "slice": "s06_systems_executive"
+ },
+ {
+  "path": "systems/executive/resource/self_monitor.py",
+  "lines": 40,
+  "bytes": 1560,
+  "ext": ".py",
+  "slice": "s06_systems_executive"
+ },
+ {
+  "path": "systems/executive/resource/telemetry.py",
+  "lines": 121,
+  "bytes": 4600,
+  "ext": ".py",
+  "slice": "s06_systems_executive"
+ },
+ {
+  "path": "systems/executive/resource_clamp_mixin.py",
+  "lines": 29,
+  "bytes": 1252,
+  "ext": ".py",
+  "slice": "s06_systems_executive"
+ },
+ {
+  "path": "systems/executive/resource_manager.py",
+  "lines": 243,
+  "bytes": 10353,
+  "ext": ".py",
+  "slice": "s06_systems_executive"
+ },
+ {
+  "path": "systems/executive/scheduler.py",
+  "lines": 176,
+  "bytes": 7561,
+  "ext": ".py",
+  "slice": "s06_systems_executive"
+ },
+ {
+  "path": "systems/executive/snapshot.py",
+  "lines": 147,
+  "bytes": 6398,
+  "ext": ".py",
+  "slice": "s06_systems_executive"
+ },
+ {
+  "path": "systems/executive/supervisor.py",
+  "lines": 549,
+  "bytes": 26349,
+  "ext": ".py",
+  "slice": "s06_systems_executive"
+ },
+ {
+  "path": "systems/executive/validator.py",
+  "lines": 75,
+  "bytes": 3172,
+  "ext": ".py",
+  "slice": "s06_systems_executive"
+ },
+ {
+  "path": "systems/goal/__init__.py",
+  "lines": 50,
+  "bytes": 1432,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/goal/arbiter.py",
+  "lines": 30,
+  "bytes": 1306,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/goal/budget.py",
+  "lines": 35,
+  "bytes": 1517,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/goal/config.py",
+  "lines": 12,
+  "bytes": 359,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/goal/exceptions.py",
+  "lines": 19,
+  "bytes": 605,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/goal/factory.py",
+  "lines": 92,
+  "bytes": 2911,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/goal/hierarchy.py",
+  "lines": 57,
+  "bytes": 2563,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/goal/history.py",
+  "lines": 45,
+  "bytes": 1801,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/goal/hooks.py",
+  "lines": 37,
+  "bytes": 1604,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/goal/interfaces.py",
+  "lines": 69,
+  "bytes": 2037,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/goal/manager/__init__.py",
+  "lines": 11,
+  "bytes": 424,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/goal/manager/activation_manager.py",
+  "lines": 27,
+  "bytes": 1125,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/goal/manager/completion_manager.py",
+  "lines": 66,
+  "bytes": 2951,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/goal/manager/lifecycle_manager.py",
+  "lines": 54,
+  "bytes": 2127,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/goal/manager/transition_manager.py",
+  "lines": 60,
+  "bytes": 2608,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/goal/models.py",
+  "lines": 240,
+  "bytes": 9248,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/goal/persistence/__init__.py",
+  "lines": 6,
+  "bytes": 147,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/goal/persistence/goal_store.py",
+  "lines": 453,
+  "bytes": 19146,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/goal/planner/__init__.py",
+  "lines": 11,
+  "bytes": 374,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/goal/planner/cbr_engine.py",
+  "lines": 233,
+  "bytes": 9924,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/goal/planner/constraint_builder.py",
+  "lines": 29,
+  "bytes": 1053,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/goal/planner/decomposition.py",
+  "lines": 180,
+  "bytes": 9124,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/goal/planner/htn_planner.py",
+  "lines": 282,
+  "bytes": 12857,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/goal/planner/planner.py",
+  "lines": 25,
+  "bytes": 1281,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/goal/planner/primitive_registry.py",
+  "lines": 214,
+  "bytes": 8951,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/goal/planner/template_expander.py",
+  "lines": 72,
+  "bytes": 2539,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/goal/prioritizer/__init__.py",
+  "lines": 11,
+  "bytes": 363,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/goal/prioritizer/fusion.py",
+  "lines": 21,
+  "bytes": 922,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/goal/prioritizer/prioritizer.py",
+  "lines": 34,
+  "bytes": 1521,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/goal/prioritizer/scorer.py",
+  "lines": 44,
+  "bytes": 1508,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/goal/registry/__init__.py",
+  "lines": 11,
+  "bytes": 352,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/goal/registry/indexes.py",
+  "lines": 51,
+  "bytes": 1916,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/goal/registry/persistence.py",
+  "lines": 133,
+  "bytes": 6149,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/goal/registry/registry.py",
+  "lines": 152,
+  "bytes": 6486,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/goal/registry/snapshots.py",
+  "lines": 47,
+  "bytes": 1730,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/goal/stack.py",
+  "lines": 116,
+  "bytes": 4389,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/goal/statistics.py",
+  "lines": 76,
+  "bytes": 3046,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/goal/system.py",
+  "lines": 486,
+  "bytes": 23175,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/goal/tracker/__init__.py",
+  "lines": 11,
+  "bytes": 384,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/goal/tracker/distance.py",
+  "lines": 18,
+  "bytes": 724,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/goal/tracker/milestones.py",
+  "lines": 38,
+  "bytes": 1393,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/goal/tracker/progress.py",
+  "lines": 10,
+  "bytes": 376,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/goal/tracker/tracker.py",
+  "lines": 29,
+  "bytes": 1281,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/identity/__init__.py",
+  "lines": 3,
+  "bytes": 81,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/identity/beliefs/resolver.py",
+  "lines": 13,
+  "bytes": 645,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/identity/budget/manager.py",
+  "lines": 32,
+  "bytes": 1098,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/identity/config.py",
+  "lines": 44,
+  "bytes": 1829,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/identity/config_loader.py",
+  "lines": 37,
+  "bytes": 1417,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/identity/consistency/engine.py",
+  "lines": 50,
+  "bytes": 2123,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/identity/constants/metadata.py",
+  "lines": 16,
+  "bytes": 444,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/identity/core/creator_authenticator.py",
+  "lines": 114,
+  "bytes": 4249,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/identity/core/identity_core.py",
+  "lines": 17,
+  "bytes": 560,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/identity/evolution/manager.py",
+  "lines": 28,
+  "bytes": 1495,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/identity/exceptions.py",
+  "lines": 19,
+  "bytes": 659,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/identity/health/monitor.py",
+  "lines": 39,
+  "bytes": 1487,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/identity/history/backend.py",
+  "lines": 30,
+  "bytes": 1015,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/identity/hooks/registry.py",
+  "lines": 33,
+  "bytes": 1292,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/identity/interfaces.py",
+  "lines": 48,
+  "bytes": 1646,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/identity/models.py",
+  "lines": 126,
+  "bytes": 3288,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/identity/preferences/manager.py",
+  "lines": 21,
+  "bytes": 1024,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/identity/registry.py",
+  "lines": 32,
+  "bytes": 1227,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/identity/relationships/manager.py",
+  "lines": 20,
+  "bytes": 1023,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/identity/replay/manager.py",
+  "lines": 68,
+  "bytes": 2468,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/identity/roles/manager.py",
+  "lines": 17,
+  "bytes": 817,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/identity/self_store.py",
+  "lines": 475,
+  "bytes": 21436,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/identity/serialization/__init__.py",
+  "lines": 4,
+  "bytes": 208,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/identity/serialization/deserializer.py",
+  "lines": 69,
+  "bytes": 2660,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/identity/serialization/serializer.py",
+  "lines": 58,
+  "bytes": 2352,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/identity/statistics/tracker.py",
+  "lines": 63,
+  "bytes": 2355,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/identity/storage/identity_profile.json",
+  "lines": 81,
+  "bytes": 2545,
+  "ext": ".json",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/identity/system.py",
+  "lines": 487,
+  "bytes": 22893,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/identity/traits/manager.py",
+  "lines": 28,
+  "bytes": 1324,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/identity/trust/manager.py",
+  "lines": 13,
+  "bytes": 600,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/identity/validation/belief_validator.py",
+  "lines": 20,
+  "bytes": 765,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/identity/validation/continuity_validator.py",
+  "lines": 21,
+  "bytes": 888,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/identity/validation/drift_validator.py",
+  "lines": 15,
+  "bytes": 703,
+  "ext": ".py",
+  "slice": "s07_systems_goal_identity"
+ },
+ {
+  "path": "systems/language/__init__.py",
+  "lines": 5,
+  "bytes": 274,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/backup/brain_builder_pre_root_cause_fix.py",
+  "lines": 317,
+  "bytes": 14561,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/backup/factory_pre_task001_1792522000.py",
+  "lines": 198,
+  "bytes": 9762,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/backup/system_pre_root_cause_fix.py",
+  "lines": 1043,
+  "bytes": 59775,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/backup/system_pre_task001_1792522000.py",
+  "lines": 1072,
+  "bytes": 60568,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/budget/manager.py",
+  "lines": 32,
+  "bytes": 1173,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/config.py",
+  "lines": 31,
+  "bytes": 1224,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/config_loader.py",
+  "lines": 44,
+  "bytes": 1658,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/constants/metadata.py",
+  "lines": 22,
+  "bytes": 498,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/conversation/manager.py",
+  "lines": 35,
+  "bytes": 1562,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/conversation/session.py",
+  "lines": 53,
+  "bytes": 2199,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/exceptions.py",
+  "lines": 23,
+  "bytes": 738,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/factory.py",
+  "lines": 159,
+  "bytes": 8624,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/foundation/__init__.py",
+  "lines": 145,
+  "bytes": 3847,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/foundation/acquisition_models.py",
+  "lines": 298,
+  "bytes": 14831,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/foundation/communication_policy_engine.py",
+  "lines": 276,
+  "bytes": 11613,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/foundation/dialogue_continuity_engine.py",
+  "lines": 347,
+  "bytes": 13765,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/foundation/dialogue_models.py",
+  "lines": 190,
+  "bytes": 9228,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/foundation/grammar_engine.py",
+  "lines": 447,
+  "bytes": 19267,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/foundation/grammar_models.py",
+  "lines": 388,
+  "bytes": 15185,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/foundation/knowledge_acquisition_engine.py",
+  "lines": 515,
+  "bytes": 22350,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/foundation/language_realizer.py",
+  "lines": 416,
+  "bytes": 18973,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/foundation/lexical_models.py",
+  "lines": 229,
+  "bytes": 11023,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/foundation/lexical_store.py",
+  "lines": 577,
+  "bytes": 27459,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/foundation/meaning_models.py",
+  "lines": 159,
+  "bytes": 7531,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/foundation/morphology_engine.py",
+  "lines": 341,
+  "bytes": 14839,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/foundation/policy_models.py",
+  "lines": 185,
+  "bytes": 9256,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/foundation/realization_models.py",
+  "lines": 155,
+  "bytes": 7574,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/grounding/__init__.py",
+  "lines": 8,
+  "bytes": 292,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/grounding/grounding_bridge.py",
+  "lines": 666,
+  "bytes": 31861,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/health/monitor.py",
+  "lines": 46,
+  "bytes": 1804,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/history/backend.py",
+  "lines": 142,
+  "bytes": 5482,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/hooks/registry.py",
+  "lines": 35,
+  "bytes": 1296,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/interfaces.py",
+  "lines": 125,
+  "bytes": 3883,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/models.py",
+  "lines": 492,
+  "bytes": 15498,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/pipeline/clarification.py",
+  "lines": 92,
+  "bytes": 4022,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/pipeline/fast_semantic_model.py",
+  "lines": 185,
+  "bytes": 7763,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/pipeline/formatter.py",
+  "lines": 37,
+  "bytes": 1508,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/pipeline/grounding.py",
+  "lines": 83,
+  "bytes": 3713,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/pipeline/ingestion.py",
+  "lines": 16,
+  "bytes": 656,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/pipeline/intent_engine.py",
+  "lines": 703,
+  "bytes": 32822,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/pipeline/parser.py",
+  "lines": 155,
+  "bytes": 6911,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/pipeline/planner.py",
+  "lines": 53,
+  "bytes": 2686,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/pipeline/reference_resolver.py",
+  "lines": 330,
+  "bytes": 14449,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/pipeline/response_validator.py",
+  "lines": 36,
+  "bytes": 1673,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/pipeline/safety.py",
+  "lines": 11,
+  "bytes": 475,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/pipeline/semantic_interpreter.py",
+  "lines": 316,
+  "bytes": 13847,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/prompts/compositor.py",
+  "lines": 72,
+  "bytes": 3786,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/prompts/manager.py",
+  "lines": 40,
+  "bytes": 2225,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/providers/reasoning.py",
+  "lines": 267,
+  "bytes": 12888,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/providers/translation.py",
+  "lines": 100,
+  "bytes": 4587,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/registry.py",
+  "lines": 212,
+  "bytes": 9205,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/replay/manager.py",
+  "lines": 15,
+  "bytes": 638,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/serialization/__init__.py",
+  "lines": 3,
+  "bytes": 227,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/serialization/deserializer.py",
+  "lines": 669,
+  "bytes": 31982,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/serialization/migration.py",
+  "lines": 10,
+  "bytes": 366,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/serialization/serializer.py",
+  "lines": 523,
+  "bytes": 23651,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/statistics/tracker.py",
+  "lines": 29,
+  "bytes": 1160,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/system.py",
+  "lines": 1612,
+  "bytes": 86551,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/validation/acquisition_validator.py",
+  "lines": 153,
+  "bytes": 9010,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/validation/dialogue_validator.py",
+  "lines": 91,
+  "bytes": 5326,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/validation/grammar_validator.py",
+  "lines": 160,
+  "bytes": 9149,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/validation/lexical_validator.py",
+  "lines": 173,
+  "bytes": 8389,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/validation/meaning_validator.py",
+  "lines": 149,
+  "bytes": 7189,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/validation/policy_validator.py",
+  "lines": 97,
+  "bytes": 5734,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/validation/prompt_validator.py",
+  "lines": 13,
+  "bytes": 509,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/validation/provider_validator.py",
+  "lines": 10,
+  "bytes": 395,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/validation/realization_validator.py",
+  "lines": 95,
+  "bytes": 5764,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/validation/schema_validator.py",
+  "lines": 11,
+  "bytes": 532,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/language/validation/session_validator.py",
+  "lines": 15,
+  "bytes": 696,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/learning/__init__.py",
+  "lines": 15,
+  "bytes": 465,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/learning/adapter.py",
+  "lines": 66,
+  "bytes": 2814,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/learning/analysis/experience.py",
+  "lines": 45,
+  "bytes": 2214,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/learning/analysis/outcome_comparator.py",
+  "lines": 24,
+  "bytes": 911,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/learning/analysis/prediction_error.py",
+  "lines": 21,
+  "bytes": 771,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/learning/analysis/reward_analyzer.py",
+  "lines": 22,
+  "bytes": 833,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/learning/budget/budget_manager.py",
+  "lines": 61,
+  "bytes": 2194,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/learning/budget/estimator.py",
+  "lines": 39,
+  "bytes": 1456,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/learning/config.py",
+  "lines": 41,
+  "bytes": 1265,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/learning/config_builder.py",
+  "lines": 57,
+  "bytes": 2729,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/learning/config_loader.py",
+  "lines": 45,
+  "bytes": 1654,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/learning/context.py",
+  "lines": 8,
+  "bytes": 155,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/learning/dream_consolidation.py",
+  "lines": 341,
+  "bytes": 16297,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/learning/exceptions.py",
+  "lines": 15,
+  "bytes": 563,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/learning/executors.py",
+  "lines": 214,
+  "bytes": 9367,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/learning/factory.py",
+  "lines": 118,
+  "bytes": 5666,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/learning/health/health_monitor.py",
+  "lines": 63,
+  "bytes": 2259,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/learning/history/backends.py",
+  "lines": 270,
+  "bytes": 10419,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/learning/history/history.py",
+  "lines": 39,
+  "bytes": 1566,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/learning/hooks/hooks_registry.py",
+  "lines": 70,
+  "bytes": 2752,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/learning/interfaces.py",
+  "lines": 106,
+  "bytes": 3457,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/learning/learning_engines/concept_synthesis.py",
+  "lines": 150,
+  "bytes": 6762,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/learning/learning_engines/knowledge_learning.py",
+  "lines": 212,
+  "bytes": 9949,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/learning/learning_engines/pattern_extractor.py",
+  "lines": 26,
+  "bytes": 1170,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/learning/learning_engines/policy_learning.py",
+  "lines": 202,
+  "bytes": 9935,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/learning/learning_engines/skill_learning.py",
+  "lines": 243,
+  "bytes": 11170,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/learning/metrics/metrics.py",
+  "lines": 25,
+  "bytes": 866,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/learning/metrics/telemetry.py",
+  "lines": 24,
+  "bytes": 741,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/learning/models.py",
+  "lines": 166,
+  "bytes": 5541,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/learning/persistence/__init__.py",
+  "lines": 2,
+  "bytes": 114,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/learning/persistence/learning_store.py",
+  "lines": 297,
+  "bytes": 12531,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/learning/proposals/proposal_generator.py",
+  "lines": 41,
+  "bytes": 1531,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/learning/registry.py",
+  "lines": 99,
+  "bytes": 3244,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/learning/serialization/deserializer.py",
+  "lines": 146,
+  "bytes": 6919,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/learning/serialization/migration.py",
+  "lines": 32,
+  "bytes": 1142,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/learning/serialization/serializer.py",
+  "lines": 36,
+  "bytes": 1266,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/learning/statistics/statistics.py",
+  "lines": 35,
+  "bytes": 1458,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/learning/system.py",
+  "lines": 771,
+  "bytes": 37577,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/learning/validation/validators.py",
+  "lines": 69,
+  "bytes": 3462,
+  "ext": ".py",
+  "slice": "s08_systems_language_learning"
+ },
+ {
+  "path": "systems/long_term_memory/__init__.py",
+  "lines": 9,
+  "bytes": 310,
+  "ext": ".py",
+  "slice": "s09_systems_long_term_memory_maintenance"
+ },
+ {
+  "path": "systems/long_term_memory/abstraction.py",
+  "lines": 442,
+  "bytes": 20837,
+  "ext": ".py",
+  "slice": "s09_systems_long_term_memory_maintenance"
+ },
+ {
+  "path": "systems/long_term_memory/bootstrap.py",
+  "lines": 486,
+  "bytes": 19290,
+  "ext": ".py",
+  "slice": "s09_systems_long_term_memory_maintenance"
+ },
+ {
+  "path": "systems/long_term_memory/exceptions.py",
+  "lines": 27,
+  "bytes": 886,
+  "ext": ".py",
+  "slice": "s09_systems_long_term_memory_maintenance"
+ },
+ {
+  "path": "systems/long_term_memory/index/goal_index.py",
+  "lines": 50,
+  "bytes": 1843,
+  "ext": ".py",
+  "slice": "s09_systems_long_term_memory_maintenance"
+ },
+ {
+  "path": "systems/long_term_memory/index/graph_index.py",
+  "lines": 66,
+  "bytes": 2712,
+  "ext": ".py",
+  "slice": "s09_systems_long_term_memory_maintenance"
+ },
+ {
+  "path": "systems/long_term_memory/index/identity_index.py",
+  "lines": 67,
+  "bytes": 2924,
+  "ext": ".py",
+  "slice": "s09_systems_long_term_memory_maintenance"
+ },
+ {
+  "path": "systems/long_term_memory/index/keyword_index.py",
+  "lines": 131,
+  "bytes": 5687,
+  "ext": ".py",
+  "slice": "s09_systems_long_term_memory_maintenance"
+ },
+ {
+  "path": "systems/long_term_memory/index/temporal_index.py",
+  "lines": 51,
+  "bytes": 2255,
+  "ext": ".py",
+  "slice": "s09_systems_long_term_memory_maintenance"
+ },
+ {
+  "path": "systems/long_term_memory/index/vector_index.py",
+  "lines": 174,
+  "bytes": 7117,
+  "ext": ".py",
+  "slice": "s09_systems_long_term_memory_maintenance"
+ },
+ {
+  "path": "systems/long_term_memory/pipeline/acquisition.py",
+  "lines": 512,
+  "bytes": 21338,
+  "ext": ".py",
+  "slice": "s09_systems_long_term_memory_maintenance"
+ },
+ {
+  "path": "systems/long_term_memory/pipeline/policy.py",
+  "lines": 28,
+  "bytes": 1539,
+  "ext": ".py",
+  "slice": "s09_systems_long_term_memory_maintenance"
+ },
+ {
+  "path": "systems/long_term_memory/pipeline/retrieval.py",
+  "lines": 256,
+  "bytes": 10892,
+  "ext": ".py",
+  "slice": "s09_systems_long_term_memory_maintenance"
+ },
+ {
+  "path": "systems/long_term_memory/pipeline/storage.py",
+  "lines": 197,
+  "bytes": 9564,
+  "ext": ".py",
+  "slice": "s09_systems_long_term_memory_maintenance"
+ },
+ {
+  "path": "systems/long_term_memory/queue/consolidation_queue.py",
+  "lines": 153,
+  "bytes": 5353,
+  "ext": ".py",
+  "slice": "s09_systems_long_term_memory_maintenance"
+ },
+ {
+  "path": "systems/long_term_memory/store/base.py",
+  "lines": 125,
+  "bytes": 3278,
+  "ext": ".py",
+  "slice": "s09_systems_long_term_memory_maintenance"
+ },
+ {
+  "path": "systems/long_term_memory/store/embedding.py",
+  "lines": 810,
+  "bytes": 38064,
+  "ext": ".py",
+  "slice": "s09_systems_long_term_memory_maintenance"
+ },
+ {
+  "path": "systems/long_term_memory/store/episodic.py",
+  "lines": 31,
+  "bytes": 1104,
+  "ext": ".py",
+  "slice": "s09_systems_long_term_memory_maintenance"
+ },
+ {
+  "path": "systems/long_term_memory/store/identity_history.py",
+  "lines": 31,
+  "bytes": 1151,
+  "ext": ".py",
+  "slice": "s09_systems_long_term_memory_maintenance"
+ },
+ {
+  "path": "systems/long_term_memory/store/procedural.py",
+  "lines": 31,
+  "bytes": 1098,
+  "ext": ".py",
+  "slice": "s09_systems_long_term_memory_maintenance"
+ },
+ {
+  "path": "systems/long_term_memory/store/semantic.py",
+  "lines": 31,
+  "bytes": 1152,
+  "ext": ".py",
+  "slice": "s09_systems_long_term_memory_maintenance"
+ },
+ {
+  "path": "systems/long_term_memory/store/sqlite_engine.py",
+  "lines": 525,
+  "bytes": 22469,
+  "ext": ".py",
+  "slice": "s09_systems_long_term_memory_maintenance"
+ },
+ {
+  "path": "systems/long_term_memory/system.py",
+  "lines": 453,
+  "bytes": 20633,
+  "ext": ".py",
+  "slice": "s09_systems_long_term_memory_maintenance"
+ },
+ {
+  "path": "systems/maintenance/__init__.py",
+  "lines": 23,
+  "bytes": 763,
+  "ext": ".py",
+  "slice": "s09_systems_long_term_memory_maintenance"
+ },
+ {
+  "path": "systems/maintenance/compression.py",
+  "lines": 85,
+  "bytes": 3786,
+  "ext": ".py",
+  "slice": "s09_systems_long_term_memory_maintenance"
+ },
+ {
+  "path": "systems/maintenance/curiosity.py",
+  "lines": 161,
+  "bytes": 7223,
+  "ext": ".py",
+  "slice": "s09_systems_long_term_memory_maintenance"
+ },
+ {
+  "path": "systems/maintenance/dream_engine.py",
+  "lines": 114,
+  "bytes": 4967,
+  "ext": ".py",
+  "slice": "s09_systems_long_term_memory_maintenance"
+ },
+ {
+  "path": "systems/maintenance/forgetting.py",
+  "lines": 95,
+  "bytes": 4293,
+  "ext": ".py",
+  "slice": "s09_systems_long_term_memory_maintenance"
+ },
+ {
+  "path": "systems/maintenance/morning_planner.py",
+  "lines": 55,
+  "bytes": 2183,
+  "ext": ".py",
+  "slice": "s09_systems_long_term_memory_maintenance"
+ },
+ {
+  "path": "systems/maintenance/policy.py",
+  "lines": 142,
+  "bytes": 8227,
+  "ext": ".py",
+  "slice": "s09_systems_long_term_memory_maintenance"
+ },
+ {
+  "path": "systems/maintenance/reflection.py",
+  "lines": 77,
+  "bytes": 3240,
+  "ext": ".py",
+  "slice": "s09_systems_long_term_memory_maintenance"
+ },
+ {
+  "path": "systems/metacognition/__init__.py",
+  "lines": 29,
+  "bytes": 883,
+  "ext": ".py",
+  "slice": "s10_systems_metacognition_perception"
+ },
+ {
+  "path": "systems/metacognition/engine.py",
+  "lines": 704,
+  "bytes": 31142,
+  "ext": ".py",
+  "slice": "s10_systems_metacognition_perception"
+ },
+ {
+  "path": "systems/metacognition/knowledge_boundary.py",
+  "lines": 353,
+  "bytes": 14632,
+  "ext": ".py",
+  "slice": "s10_systems_metacognition_perception"
+ },
+ {
+  "path": "systems/metacognition/models.py",
+  "lines": 236,
+  "bytes": 12444,
+  "ext": ".py",
+  "slice": "s10_systems_metacognition_perception"
+ },
+ {
+  "path": "systems/metacognition/policy_adapter.py",
+  "lines": 195,
+  "bytes": 9039,
+  "ext": ".py",
+  "slice": "s10_systems_metacognition_perception"
+ },
+ {
+  "path": "systems/metacognition/uncertainty_tracker.py",
+  "lines": 281,
+  "bytes": 11004,
+  "ext": ".py",
+  "slice": "s10_systems_metacognition_perception"
+ },
+ {
+  "path": "systems/perception/__init__.py",
+  "lines": 25,
+  "bytes": 724,
+  "ext": ".py",
+  "slice": "s10_systems_metacognition_perception"
+ },
+ {
+  "path": "systems/perception/exceptions.py",
+  "lines": 33,
+  "bytes": 816,
+  "ext": ".py",
+  "slice": "s10_systems_metacognition_perception"
+ },
+ {
+  "path": "systems/perception/pipeline/__init__.py",
+  "lines": 14,
+  "bytes": 483,
+  "ext": ".py",
+  "slice": "s10_systems_metacognition_perception"
+ },
+ {
+  "path": "systems/perception/pipeline/audio.py",
+  "lines": 99,
+  "bytes": 3761,
+  "ext": ".py",
+  "slice": "s10_systems_metacognition_perception"
+ },
+ {
+  "path": "systems/perception/pipeline/builder.py",
+  "lines": 416,
+  "bytes": 21495,
+  "ext": ".py",
+  "slice": "s10_systems_metacognition_perception"
+ },
+ {
+  "path": "systems/perception/pipeline/face_detector.py",
+  "lines": 86,
+  "bytes": 3301,
+  "ext": ".py",
+  "slice": "s10_systems_metacognition_perception"
+ },
+ {
+  "path": "systems/perception/pipeline/fusion.py",
+  "lines": 161,
+  "bytes": 7229,
+  "ext": ".py",
+  "slice": "s10_systems_metacognition_perception"
+ },
+ {
+  "path": "systems/perception/pipeline/vision.py",
+  "lines": 184,
+  "bytes": 7644,
+  "ext": ".py",
+  "slice": "s10_systems_metacognition_perception"
+ },
+ {
+  "path": "systems/perception/system.py",
+  "lines": 1048,
+  "bytes": 49666,
+  "ext": ".py",
+  "slice": "s10_systems_metacognition_perception"
+ },
+ {
+  "path": "systems/prediction/__init__.py",
+  "lines": 29,
+  "bytes": 1598,
+  "ext": ".py",
+  "slice": "s11_systems_prediction_primitives"
+ },
+ {
+  "path": "systems/prediction/budget_manager.py",
+  "lines": 21,
+  "bytes": 1021,
+  "ext": ".py",
+  "slice": "s11_systems_prediction_primitives"
+ },
+ {
+  "path": "systems/prediction/cache.py",
+  "lines": 53,
+  "bytes": 2636,
+  "ext": ".py",
+  "slice": "s11_systems_prediction_primitives"
+ },
+ {
+  "path": "systems/prediction/confidence_engine.py",
+  "lines": 24,
+  "bytes": 1008,
+  "ext": ".py",
+  "slice": "s11_systems_prediction_primitives"
+ },
+ {
+  "path": "systems/prediction/episodic_simulator.py",
+  "lines": 235,
+  "bytes": 9789,
+  "ext": ".py",
+  "slice": "s11_systems_prediction_primitives"
+ },
+ {
+  "path": "systems/prediction/exceptions.py",
+  "lines": 11,
+  "bytes": 398,
+  "ext": ".py",
+  "slice": "s11_systems_prediction_primitives"
+ },
+ {
+  "path": "systems/prediction/history.py",
+  "lines": 33,
+  "bytes": 1364,
+  "ext": ".py",
+  "slice": "s11_systems_prediction_primitives"
+ },
+ {
+  "path": "systems/prediction/hooks_registry.py",
+  "lines": 73,
+  "bytes": 3086,
+  "ext": ".py",
+  "slice": "s11_systems_prediction_primitives"
+ },
+ {
+  "path": "systems/prediction/interfaces.py",
+  "lines": 225,
+  "bytes": 7862,
+  "ext": ".py",
+  "slice": "s11_systems_prediction_primitives"
+ },
+ {
+  "path": "systems/prediction/models.py",
+  "lines": 235,
+  "bytes": 8331,
+  "ext": ".py",
+  "slice": "s11_systems_prediction_primitives"
+ },
+ {
+  "path": "systems/prediction/pipeline.py",
+  "lines": 118,
+  "bytes": 5722,
+  "ext": ".py",
+  "slice": "s11_systems_prediction_primitives"
+ },
+ {
+  "path": "systems/prediction/predictors/__init__.py",
+  "lines": 4,
+  "bytes": 180,
+  "ext": ".py",
+  "slice": "s11_systems_prediction_primitives"
+ },
+ {
+  "path": "systems/prediction/predictors/base.py",
+  "lines": 5,
+  "bytes": 156,
+  "ext": ".py",
+  "slice": "s11_systems_prediction_primitives"
+ },
+ {
+  "path": "systems/prediction/predictors/device.py",
+  "lines": 59,
+  "bytes": 2068,
+  "ext": ".py",
+  "slice": "s11_systems_prediction_primitives"
+ },
+ {
+  "path": "systems/prediction/predictors/environment.py",
+  "lines": 50,
+  "bytes": 1817,
+  "ext": ".py",
+  "slice": "s11_systems_prediction_primitives"
+ },
+ {
+  "path": "systems/prediction/predictors/human.py",
+  "lines": 555,
+  "bytes": 25140,
+  "ext": ".py",
+  "slice": "s11_systems_prediction_primitives"
+ },
+ {
+  "path": "systems/prediction/predictors/motion.py",
+  "lines": 135,
+  "bytes": 5813,
+  "ext": ".py",
+  "slice": "s11_systems_prediction_primitives"
+ },
+ {
+  "path": "systems/prediction/predictors/registry.py",
+  "lines": 27,
+  "bytes": 996,
+  "ext": ".py",
+  "slice": "s11_systems_prediction_primitives"
+ },
+ {
+  "path": "systems/prediction/predictors/relationship.py",
+  "lines": 122,
+  "bytes": 5454,
+  "ext": ".py",
+  "slice": "s11_systems_prediction_primitives"
+ },
+ {
+  "path": "systems/prediction/predictors/state.py",
+  "lines": 86,
+  "bytes": 3508,
+  "ext": ".py",
+  "slice": "s11_systems_prediction_primitives"
+ },
+ {
+  "path": "systems/prediction/queue_manager.py",
+  "lines": 137,
+  "bytes": 5380,
+  "ext": ".py",
+  "slice": "s11_systems_prediction_primitives"
+ },
+ {
+  "path": "systems/prediction/statistics.py",
+  "lines": 67,
+  "bytes": 2839,
+  "ext": ".py",
+  "slice": "s11_systems_prediction_primitives"
+ },
+ {
+  "path": "systems/prediction/system.py",
+  "lines": 432,
+  "bytes": 20147,
+  "ext": ".py",
+  "slice": "s11_systems_prediction_primitives"
+ },
+ {
+  "path": "systems/prediction/theory_of_mind/__init__.py",
+  "lines": 10,
+  "bytes": 303,
+  "ext": ".py",
+  "slice": "s11_systems_prediction_primitives"
+ },
+ {
+  "path": "systems/prediction/theory_of_mind/belief_tracker.py",
+  "lines": 60,
+  "bytes": 2539,
+  "ext": ".py",
+  "slice": "s11_systems_prediction_primitives"
+ },
+ {
+  "path": "systems/prediction/timeline_builder.py",
+  "lines": 24,
+  "bytes": 980,
+  "ext": ".py",
+  "slice": "s11_systems_prediction_primitives"
+ },
+ {
+  "path": "systems/prediction/validation_engine.py",
+  "lines": 113,
+  "bytes": 5073,
+  "ext": ".py",
+  "slice": "s11_systems_prediction_primitives"
+ },
+ {
+  "path": "systems/primitives/__init__.py",
+  "lines": 16,
+  "bytes": 463,
+  "ext": ".py",
+  "slice": "s11_systems_prediction_primitives"
+ },
+ {
+  "path": "systems/self_modification/__init__.py",
+  "lines": 21,
+  "bytes": 541,
+  "ext": ".py",
+  "slice": "s12_systems_self_modification_value"
+ },
+ {
+  "path": "systems/self_modification/constitutional_clamps.py",
+  "lines": 112,
+  "bytes": 3794,
+  "ext": ".py",
+  "slice": "s12_systems_self_modification_value"
+ },
+ {
+  "path": "systems/self_modification/evolution_engine.py",
+  "lines": 873,
+  "bytes": 47171,
+  "ext": ".py",
+  "slice": "s12_systems_self_modification_value"
+ },
+ {
+  "path": "systems/value/__init__.py",
+  "lines": 6,
+  "bytes": 175,
+  "ext": ".py",
+  "slice": "s12_systems_self_modification_value"
+ },
+ {
+  "path": "systems/value/abstractions/generic_budget.py",
+  "lines": 44,
+  "bytes": 1326,
+  "ext": ".py",
+  "slice": "s12_systems_self_modification_value"
+ },
+ {
+  "path": "systems/value/abstractions/generic_hook.py",
+  "lines": 51,
+  "bytes": 2294,
+  "ext": ".py",
+  "slice": "s12_systems_self_modification_value"
+ },
+ {
+  "path": "systems/value/abstractions/generic_preference.py",
+  "lines": 16,
+  "bytes": 578,
+  "ext": ".py",
+  "slice": "s12_systems_self_modification_value"
+ },
+ {
+  "path": "systems/value/abstractions/generic_stats.py",
+  "lines": 36,
+  "bytes": 1197,
+  "ext": ".py",
+  "slice": "s12_systems_self_modification_value"
+ },
+ {
+  "path": "systems/value/abstractions/history_backend.py",
+  "lines": 46,
+  "bytes": 1388,
+  "ext": ".py",
+  "slice": "s12_systems_self_modification_value"
+ },
+ {
+  "path": "systems/value/budget/budget_manager.py",
+  "lines": 119,
+  "bytes": 4664,
+  "ext": ".py",
+  "slice": "s12_systems_self_modification_value"
+ },
+ {
+  "path": "systems/value/budget/estimator.py",
+  "lines": 32,
+  "bytes": 1270,
+  "ext": ".py",
+  "slice": "s12_systems_self_modification_value"
+ },
+ {
+  "path": "systems/value/config.py",
+  "lines": 30,
+  "bytes": 892,
+  "ext": ".py",
+  "slice": "s12_systems_self_modification_value"
+ },
+ {
+  "path": "systems/value/constraints/hard_constraints.py",
+  "lines": 123,
+  "bytes": 6447,
+  "ext": ".py",
+  "slice": "s12_systems_self_modification_value"
+ },
+ {
+  "path": "systems/value/constraints/soft_constraints.py",
+  "lines": 22,
+  "bytes": 925,
+  "ext": ".py",
+  "slice": "s12_systems_self_modification_value"
+ },
+ {
+  "path": "systems/value/constraints/validation.py",
+  "lines": 16,
+  "bytes": 755,
+  "ext": ".py",
+  "slice": "s12_systems_self_modification_value"
+ },
+ {
+  "path": "systems/value/evaluation/aggregation.py",
+  "lines": 17,
+  "bytes": 689,
+  "ext": ".py",
+  "slice": "s12_systems_self_modification_value"
+ },
+ {
+  "path": "systems/value/evaluation/evaluator.py",
+  "lines": 198,
+  "bytes": 8367,
+  "ext": ".py",
+  "slice": "s12_systems_self_modification_value"
+ },
+ {
+  "path": "systems/value/evaluation/executor.py",
+  "lines": 146,
+  "bytes": 5948,
+  "ext": ".py",
+  "slice": "s12_systems_self_modification_value"
+ },
+ {
+  "path": "systems/value/evaluation/normalization.py",
+  "lines": 10,
+  "bytes": 456,
+  "ext": ".py",
+  "slice": "s12_systems_self_modification_value"
+ },
+ {
+  "path": "systems/value/evaluation/scoring.py",
+  "lines": 11,
+  "bytes": 711,
+  "ext": ".py",
+  "slice": "s12_systems_self_modification_value"
+ },
+ {
+  "path": "systems/value/evaluation/weighting.py",
+  "lines": 86,
+  "bytes": 4026,
+  "ext": ".py",
+  "slice": "s12_systems_self_modification_value"
+ },
+ {
+  "path": "systems/value/exceptions.py",
+  "lines": 15,
+  "bytes": 483,
+  "ext": ".py",
+  "slice": "s12_systems_self_modification_value"
+ },
+ {
+  "path": "systems/value/factory.py",
+  "lines": 75,
+  "bytes": 3609,
+  "ext": ".py",
+  "slice": "s12_systems_self_modification_value"
+ },
+ {
+  "path": "systems/value/history/backends.py",
+  "lines": 247,
+  "bytes": 9037,
+  "ext": ".py",
+  "slice": "s12_systems_self_modification_value"
+ },
+ {
+  "path": "systems/value/history/history.py",
+  "lines": 22,
+  "bytes": 854,
+  "ext": ".py",
+  "slice": "s12_systems_self_modification_value"
+ },
+ {
+  "path": "systems/value/hooks/hooks_registry.py",
+  "lines": 135,
+  "bytes": 5420,
+  "ext": ".py",
+  "slice": "s12_systems_self_modification_value"
+ },
+ {
+  "path": "systems/value/interfaces.py",
+  "lines": 97,
+  "bytes": 3437,
+  "ext": ".py",
+  "slice": "s12_systems_self_modification_value"
+ },
+ {
+  "path": "systems/value/models.py",
+  "lines": 93,
+  "bytes": 2762,
+  "ext": ".py",
+  "slice": "s12_systems_self_modification_value"
+ },
+ {
+  "path": "systems/value/preferences/preference_model.py",
+  "lines": 54,
+  "bytes": 2462,
+  "ext": ".py",
+  "slice": "s12_systems_self_modification_value"
+ },
+ {
+  "path": "systems/value/registry.py",
+  "lines": 28,
+  "bytes": 1054,
+  "ext": ".py",
+  "slice": "s12_systems_self_modification_value"
+ },
+ {
+  "path": "systems/value/risk/analyzer.py",
+  "lines": 33,
+  "bytes": 1413,
+  "ext": ".py",
+  "slice": "s12_systems_self_modification_value"
+ },
+ {
+  "path": "systems/value/risk/safety.py",
+  "lines": 22,
+  "bytes": 990,
+  "ext": ".py",
+  "slice": "s12_systems_self_modification_value"
+ },
+ {
+  "path": "systems/value/risk/uncertainty.py",
+  "lines": 20,
+  "bytes": 952,
+  "ext": ".py",
+  "slice": "s12_systems_self_modification_value"
+ },
+ {
+  "path": "systems/value/statistics/statistics.py",
+  "lines": 65,
+  "bytes": 2437,
+  "ext": ".py",
+  "slice": "s12_systems_self_modification_value"
+ },
+ {
+  "path": "systems/value/system.py",
+  "lines": 366,
+  "bytes": 15011,
+  "ext": ".py",
+  "slice": "s12_systems_self_modification_value"
+ },
+ {
+  "path": "systems/value/tradeoff/analyzer.py",
+  "lines": 86,
+  "bytes": 3720,
+  "ext": ".py",
+  "slice": "s12_systems_self_modification_value"
+ },
+ {
+  "path": "systems/value/tradeoff/comparator.py",
+  "lines": 15,
+  "bytes": 666,
+  "ext": ".py",
+  "slice": "s12_systems_self_modification_value"
+ },
+ {
+  "path": "systems/working_memory/__init__.py",
+  "lines": 28,
+  "bytes": 821,
+  "ext": ".py",
+  "slice": "s13_systems_working_memory_world_model"
+ },
+ {
+  "path": "systems/working_memory/decay.py",
+  "lines": 24,
+  "bytes": 1027,
+  "ext": ".py",
+  "slice": "s13_systems_working_memory_world_model"
+ },
+ {
+  "path": "systems/working_memory/exceptions.py",
+  "lines": 33,
+  "bytes": 1125,
+  "ext": ".py",
+  "slice": "s13_systems_working_memory_world_model"
+ },
+ {
+  "path": "systems/working_memory/policy.py",
+  "lines": 123,
+  "bytes": 5326,
+  "ext": ".py",
+  "slice": "s13_systems_working_memory_world_model"
+ },
+ {
+  "path": "systems/working_memory/registry.py",
+  "lines": 170,
+  "bytes": 7895,
+  "ext": ".py",
+  "slice": "s13_systems_working_memory_world_model"
+ },
+ {
+  "path": "systems/working_memory/system.py",
+  "lines": 353,
+  "bytes": 15882,
+  "ext": ".py",
+  "slice": "s13_systems_working_memory_world_model"
+ },
+ {
+  "path": "systems/world_model/__init__.py",
+  "lines": 7,
+  "bytes": 195,
+  "ext": ".py",
+  "slice": "s13_systems_working_memory_world_model"
+ },
+ {
+  "path": "systems/world_model/context/__init__.py",
+  "lines": 1,
+  "bytes": 24,
+  "ext": ".py",
+  "slice": "s13_systems_working_memory_world_model"
+ },
+ {
+  "path": "systems/world_model/context/device_context.py",
+  "lines": 41,
+  "bytes": 1737,
+  "ext": ".py",
+  "slice": "s13_systems_working_memory_world_model"
+ },
+ {
+  "path": "systems/world_model/context/manager.py",
+  "lines": 35,
+  "bytes": 1292,
+  "ext": ".py",
+  "slice": "s13_systems_working_memory_world_model"
+ },
+ {
+  "path": "systems/world_model/exceptions.py",
+  "lines": 11,
+  "bytes": 383,
+  "ext": ".py",
+  "slice": "s13_systems_working_memory_world_model"
+ },
+ {
+  "path": "systems/world_model/graph/belief.py",
+  "lines": 51,
+  "bytes": 2092,
+  "ext": ".py",
+  "slice": "s13_systems_working_memory_world_model"
+ },
+ {
+  "path": "systems/world_model/graph/core_graph.py",
+  "lines": 197,
+  "bytes": 9862,
+  "ext": ".py",
+  "slice": "s13_systems_working_memory_world_model"
+ },
+ {
+  "path": "systems/world_model/graph/entity_store.py",
+  "lines": 42,
+  "bytes": 1837,
+  "ext": ".py",
+  "slice": "s13_systems_working_memory_world_model"
+ },
+ {
+  "path": "systems/world_model/graph/graph_lock.py",
+  "lines": 50,
+  "bytes": 1737,
+  "ext": ".py",
+  "slice": "s13_systems_working_memory_world_model"
+ },
+ {
+  "path": "systems/world_model/graph/indexes/__init__.py",
+  "lines": 1,
+  "bytes": 24,
+  "ext": ".py",
+  "slice": "s13_systems_working_memory_world_model"
+ },
+ {
+  "path": "systems/world_model/graph/indexes/context_index.py",
+  "lines": 33,
+  "bytes": 1176,
+  "ext": ".py",
+  "slice": "s13_systems_working_memory_world_model"
+ },
+ {
+  "path": "systems/world_model/graph/indexes/entity_index.py",
+  "lines": 48,
+  "bytes": 1995,
+  "ext": ".py",
+  "slice": "s13_systems_working_memory_world_model"
+ },
+ {
+  "path": "systems/world_model/graph/indexes/relationship_index.py",
+  "lines": 24,
+  "bytes": 921,
+  "ext": ".py",
+  "slice": "s13_systems_working_memory_world_model"
+ },
+ {
+  "path": "systems/world_model/graph/indexes/spatial_index.py",
+  "lines": 60,
+  "bytes": 2386,
+  "ext": ".py",
+  "slice": "s13_systems_working_memory_world_model"
+ },
+ {
+  "path": "systems/world_model/graph/indexes/temporal_index.py",
+  "lines": 51,
+  "bytes": 2210,
+  "ext": ".py",
+  "slice": "s13_systems_working_memory_world_model"
+ },
+ {
+  "path": "systems/world_model/graph/relationship_store.py",
+  "lines": 105,
+  "bytes": 4640,
+  "ext": ".py",
+  "slice": "s13_systems_working_memory_world_model"
+ },
+ {
+  "path": "systems/world_model/graph/spatial.py",
+  "lines": 70,
+  "bytes": 2921,
+  "ext": ".py",
+  "slice": "s13_systems_working_memory_world_model"
+ },
+ {
+  "path": "systems/world_model/graph/temporal.py",
+  "lines": 41,
+  "bytes": 1678,
+  "ext": ".py",
+  "slice": "s13_systems_working_memory_world_model"
+ },
+ {
+  "path": "systems/world_model/hooks_registry.py",
+  "lines": 28,
+  "bytes": 1169,
+  "ext": ".py",
+  "slice": "s13_systems_working_memory_world_model"
+ },
+ {
+  "path": "systems/world_model/pipeline/conflict/__init__.py",
+  "lines": 1,
+  "bytes": 45,
+  "ext": ".py",
+  "slice": "s13_systems_working_memory_world_model"
+ },
+ {
+  "path": "systems/world_model/pipeline/conflict/confidence.py",
+  "lines": 24,
+  "bytes": 944,
+  "ext": ".py",
+  "slice": "s13_systems_working_memory_world_model"
+ },
+ {
+  "path": "systems/world_model/pipeline/conflict/resolver.py",
+  "lines": 45,
+  "bytes": 1866,
+  "ext": ".py",
+  "slice": "s13_systems_working_memory_world_model"
+ },
+ {
+  "path": "systems/world_model/pipeline/conflict/rule_engine.py",
+  "lines": 70,
+  "bytes": 2950,
+  "ext": ".py",
+  "slice": "s13_systems_working_memory_world_model"
+ },
+ {
+  "path": "systems/world_model/pipeline/delta_pipeline.py",
+  "lines": 175,
+  "bytes": 9056,
+  "ext": ".py",
+  "slice": "s13_systems_working_memory_world_model"
+ },
+ {
+  "path": "systems/world_model/pipeline/ingestion.py",
+  "lines": 95,
+  "bytes": 3942,
+  "ext": ".py",
+  "slice": "s13_systems_working_memory_world_model"
+ },
+ {
+  "path": "systems/world_model/pipeline/resolution.py",
+  "lines": 141,
+  "bytes": 7707,
+  "ext": ".py",
+  "slice": "s13_systems_working_memory_world_model"
+ },
+ {
+  "path": "systems/world_model/pipeline/sync.py",
+  "lines": 4,
+  "bytes": 285,
+  "ext": ".py",
+  "slice": "s13_systems_working_memory_world_model"
+ },
+ {
+  "path": "systems/world_model/pipeline/transactions/__init__.py",
+  "lines": 1,
+  "bytes": 37,
+  "ext": ".py",
+  "slice": "s13_systems_working_memory_world_model"
+ },
+ {
+  "path": "systems/world_model/pipeline/transactions/rollback.py",
+  "lines": 26,
+  "bytes": 1127,
+  "ext": ".py",
+  "slice": "s13_systems_working_memory_world_model"
+ },
+ {
+  "path": "systems/world_model/pipeline/transactions/transaction_manager.py",
+  "lines": 144,
+  "bytes": 6328,
+  "ext": ".py",
+  "slice": "s13_systems_working_memory_world_model"
+ },
+ {
+  "path": "systems/world_model/pipeline/transactions/version_manager.py",
+  "lines": 38,
+  "bytes": 1588,
+  "ext": ".py",
+  "slice": "s13_systems_working_memory_world_model"
+ },
+ {
+  "path": "systems/world_model/query/__init__.py",
+  "lines": 1,
+  "bytes": 38,
+  "ext": ".py",
+  "slice": "s13_systems_working_memory_world_model"
+ },
+ {
+  "path": "systems/world_model/query/cache.py",
+  "lines": 134,
+  "bytes": 5511,
+  "ext": ".py",
+  "slice": "s13_systems_working_memory_world_model"
+ },
+ {
+  "path": "systems/world_model/query/executor.py",
+  "lines": 85,
+  "bytes": 3884,
+  "ext": ".py",
+  "slice": "s13_systems_working_memory_world_model"
+ },
+ {
+  "path": "systems/world_model/query/optimizer.py",
+  "lines": 35,
+  "bytes": 1565,
+  "ext": ".py",
+  "slice": "s13_systems_working_memory_world_model"
+ },
+ {
+  "path": "systems/world_model/query/planner.py",
+  "lines": 61,
+  "bytes": 2585,
+  "ext": ".py",
+  "slice": "s13_systems_working_memory_world_model"
+ },
+ {
+  "path": "systems/world_model/system.py",
+  "lines": 542,
+  "bytes": 26805,
+  "ext": ".py",
+  "slice": "s13_systems_working_memory_world_model"
+ },
+ {
+  "path": "test_executive_holistic_routing.py",
+  "lines": 49,
+  "bytes": 1536,
+  "ext": ".py",
+  "slice": "s00_root_entrypoints_calldag"
+ },
+ {
+  "path": "test_executive_implicit_routing.py",
+  "lines": 81,
+  "bytes": 2725,
+  "ext": ".py",
+  "slice": "s00_root_entrypoints_calldag"
+ },
+ {
+  "path": "test_language_strength.py",
+  "lines": 75,
+  "bytes": 2715,
+  "ext": ".py",
+  "slice": "s00_root_entrypoints_calldag"
+ },
+ {
+  "path": "test_wake_and_route.py",
+  "lines": 55,
+  "bytes": 1678,
+  "ext": ".py",
+  "slice": "s00_root_entrypoints_calldag"
+ },
+ {
+  "path": "test_zero_hint.py",
+  "lines": 65,
+  "bytes": 2143,
+  "ext": ".py",
+  "slice": "s00_root_entrypoints_calldag"
+ },
+ {
+  "path": "ultron_cli.py",
+  "lines": 646,
+  "bytes": 29312,
+  "ext": ".py",
+  "slice": "s00_root_entrypoints"
+ },
+ {
+  "path": "wake_brain_v3.py",
+  "lines": 336,
+  "bytes": 18927,
+  "ext": ".py",
+  "slice": "s00_root_entrypoints"
+ }
+]

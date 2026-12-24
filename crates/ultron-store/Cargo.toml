@@ -1,0 +1,10 @@
+[package]
+name = "ultron-store"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Outer-ring durable CRC-32C framed WAL and SHA-256 verified snapshot store for the ULTRON Brain."
+
+[dependencies]
+ultron-contracts = { path = "../ultron-contracts" }
+ultron-core = { path = "../ultron-core" }

@@ -1,0 +1,3318 @@
+[
+ {
+  "path": "models/__init__.py",
+  "slice": "s01_models",
+  "lines": 55,
+  "bytes": 1115,
+  "doc": "",
+  "classes": [],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "CognitiveStateEnum",
+    "orig": "CognitiveStateEnum",
+    "module": "models.cognitive_state",
+    "rel": "models/cognitive_state.py",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "TruthSourceEnum",
+    "orig": "TruthSourceEnum",
+    "module": "models.knowledge_rep",
+    "rel": "models/knowledge_rep.py",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "TruthStatusEnum",
+    "orig": "TruthStatusEnum",
+    "module": "models.knowledge_rep",
+    "rel": "models/knowledge_rep.py",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "TruthMetadata",
+    "orig": "TruthMetadata",
+    "module": "models.knowledge_rep",
+    "rel": "models/knowledge_rep.py",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "KnowledgeNode",
+    "orig": "KnowledgeNode",
+    "module": "models.knowledge_rep",
+    "rel": "models/knowledge_rep.py",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "ObjectNode",
+    "orig": "ObjectNode",
+    "module": "models.knowledge_rep",
+    "rel": "models/knowledge_rep.py",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "EventNode",
+    "orig": "EventNode",
+    "module": "models.knowledge_rep",
+    "rel": "models/knowledge_rep.py",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "RelationNode",
+    "orig": "RelationNode",
+    "module": "models.knowledge_rep",
+    "rel": "models/knowledge_rep.py",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "ConceptNode",
+    "orig": "ConceptNode",
+    "module": "models.knowledge_rep",
+    "rel": "models/knowledge_rep.py",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "BeliefNode",
+    "orig": "BeliefNode",
+    "module": "models.knowledge_rep",
+    "rel": "models/knowledge_rep.py",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "GoalNode",
+    "orig": "GoalNode",
+    "module": "models.knowledge_rep",
+    "rel": "models/knowledge_rep.py",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "PersonNode",
+    "orig": "PersonNode",
+    "module": "models.knowledge_rep",
+    "rel": "models/knowledge_rep.py",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "SkillNode",
+    "orig": "SkillNode",
+    "module": "models.knowledge_rep",
+    "rel": "models/knowledge_rep.py",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "ObservationNode",
+    "orig": "ObservationNode",
+    "module": "models.knowledge_rep",
+    "rel": "models/knowledge_rep.py",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "ExperienceNode",
+    "orig": "ExperienceNode",
+    "module": "models.knowledge_rep",
+    "rel": "models/knowledge_rep.py",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "IntentNode",
+    "orig": "IntentNode",
+    "module": "models.knowledge_rep",
+    "rel": "models/knowledge_rep.py",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "PlanNode",
+    "orig": "PlanNode",
+    "module": "models.knowledge_rep",
+    "rel": "models/knowledge_rep.py",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "RuleNode",
+    "orig": "RuleNode",
+    "module": "models.knowledge_rep",
+    "rel": "models/knowledge_rep.py",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "HypothesisNode",
+    "orig": "HypothesisNode",
+    "module": "models.knowledge_rep",
+    "rel": "models/knowledge_rep.py",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "AffordanceNode",
+    "orig": "AffordanceNode",
+    "module": "models.knowledge_rep",
+    "rel": "models/knowledge_rep.py",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "ProcedureGraphNode",
+    "orig": "ProcedureGraphNode",
+    "module": "models.knowledge_rep",
+    "rel": "models/knowledge_rep.py",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "ProcedureNode",
+    "orig": "ProcedureNode",
+    "module": "models.knowledge_rep",
+    "rel": "models/knowledge_rep.py",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "HabitNode",
+    "orig": "HabitNode",
+    "module": "models.knowledge_rep",
+    "rel": "models/knowledge_rep.py",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "CognitiveInfo",
+    "orig": "CognitiveInfo",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 26
+   },
+   {
+    "name": "PerceivedReality",
+    "orig": "PerceivedReality",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 26
+   },
+   {
+    "name": "FocusedInformation",
+    "orig": "FocusedInformation",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 26
+   },
+   {
+    "name": "UnderstandingResult",
+    "orig": "UnderstandingResult",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 26
+   },
+   {
+    "name": "CognitiveState",
+    "orig": "CognitiveState",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 26
+   },
+   {
+    "name": "MemoryResult",
+    "orig": "MemoryResult",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 26
+   },
+   {
+    "name": "WorldModelRepresentation",
+    "orig": "WorldModelRepresentation",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 26
+   },
+   {
+    "name": "RankedAlternative",
+    "orig": "RankedAlternative",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 26
+   },
+   {
+    "name": "GoalEvaluationResult",
+    "orig": "GoalEvaluationResult",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 26
+   },
+   {
+    "name": "PrioritizedIntent",
+    "orig": "PrioritizedIntent",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 26
+   },
+   {
+    "name": "CandidateDecision",
+    "orig": "CandidateDecision",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 26
+   },
+   {
+    "name": "ApprovedDecision",
+    "orig": "ApprovedDecision",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 26
+   },
+   {
+    "name": "ActionRequest",
+    "orig": "ActionRequest",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 26
+   },
+   {
+    "name": "ObservedOutcome",
+    "orig": "ObservedOutcome",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 26
+   },
+   {
+    "name": "LearningResult",
+    "orig": "LearningResult",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 26
+   },
+   {
+    "name": "SelfState",
+    "orig": "SelfState",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 26
+   },
+   {
+    "name": "SituationContext",
+    "orig": "SituationContext",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 26
+   },
+   {
+    "name": "LearningFeedback",
+    "orig": "LearningFeedback",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 26
+   },
+   {
+    "name": "HealthStatus",
+    "orig": "HealthStatus",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 26
+   },
+   {
+    "name": "OrganDomain",
+    "orig": "OrganDomain",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 26
+   },
+   {
+    "name": "PhysicalSensor",
+    "orig": "PhysicalSensor",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 26
+   },
+   {
+    "name": "TelemetryState",
+    "orig": "TelemetryState",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 26
+   },
+   {
+    "name": "CameraPayload",
+    "orig": "CameraPayload",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 26
+   },
+   {
+    "name": "ScreenPayload",
+    "orig": "ScreenPayload",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 26
+   },
+   {
+    "name": "AudioPayload",
+    "orig": "AudioPayload",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 26
+   },
+   {
+    "name": "ExecutiveSnapshot",
+    "orig": "ExecutiveSnapshot",
+    "module": "models.continuity_models",
+    "rel": "models/continuity_models.py",
+    "is_module": false,
+    "line": 54
+   },
+   {
+    "name": "ResumptionResult",
+    "orig": "ResumptionResult",
+    "module": "models.continuity_models",
+    "rel": "models/continuity_models.py",
+    "is_module": false,
+    "line": 54
+   }
+  ],
+  "findings": [],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "models/cognitive_state.py",
+  "slice": "s01_models",
+  "lines": 43,
+  "bytes": 950,
+  "doc": "Canonical Cognitive and System State Enums.\nPure foundational models \u2014 Zero Runtime dependencies.",
+  "classes": [
+   {
+    "name": "CognitiveStateEnum",
+    "line": 8,
+    "end": 16,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "Enum"
+    ],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "SystemStateEnum",
+    "line": 18,
+    "end": 41,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "Enum"
+    ],
+    "doc": "",
+    "methods": []
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "Enum",
+    "orig": "Enum",
+    "module": "enum",
+    "rel": "",
+    "is_module": false,
+    "line": 6
+   },
+   {
+    "name": "auto",
+    "orig": "auto",
+    "module": "enum",
+    "rel": "",
+    "is_module": false,
+    "line": 6
+   }
+  ],
+  "findings": [],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "models/continuity_models.py",
+  "slice": "s01_models",
+  "lines": 71,
+  "bytes": 3069,
+  "doc": "Executive Continuity & State Orchestration Data Models.\nProvides lightweight reference-based snapshotting, dynamic activity indicators,\nand context structures for cognitive interrupts and adaptive resumption.",
+  "classes": [
+   {
+    "name": "ExecutiveSnapshot",
+    "line": 13,
+    "end": 56,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Lightweight, immutable reference snapshot of the Executive state vector at an interrupt boundary.\nStores UUID references, pointers, and numeric vectors rather than heavy object duplicates.\nEnables zero-copy state preservation and adaptive resumption (Observe \u2192 Compare \u2192 Re-evaluate).",
+    "methods": [
+     {
+      "name": "__post_init__",
+      "line": 44,
+      "end": 56,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "ResumptionResult",
+    "line": 60,
+    "end": 71,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Result of the Adaptive Resumption Protocol (Observe \u2192 Compare \u2192 Re-evaluate).\nDetermines whether cognition resumes the existing plan step or triggers replanning.",
+    "methods": []
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "dataclass",
+    "orig": "dataclass",
+    "module": "dataclasses",
+    "rel": "",
+    "is_module": false,
+    "line": 7
+   },
+   {
+    "name": "field",
+    "orig": "field",
+    "module": "dataclasses",
+    "rel": "",
+    "is_module": false,
+    "line": 7
+   },
+   {
+    "name": "Dict",
+    "orig": "Dict",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 8
+   },
+   {
+    "name": "Any",
+    "orig": "Any",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 8
+   },
+   {
+    "name": "List",
+    "orig": "List",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 8
+   },
+   {
+    "name": "Optional",
+    "orig": "Optional",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 8
+   },
+   {
+    "name": "Tuple",
+    "orig": "Tuple",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 8
+   },
+   {
+    "name": "UUID",
+    "orig": "UUID",
+    "module": "uuid",
+    "rel": "",
+    "is_module": false,
+    "line": 9
+   }
+  ],
+  "findings": [],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "models/cycle_models.py",
+  "slice": "s01_models",
+  "lines": 1073,
+  "bytes": 34584,
+  "doc": "",
+  "classes": [
+   {
+    "name": "CognitiveInfo",
+    "line": 10,
+    "end": 13,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "PerceivedReality",
+    "line": 16,
+    "end": 18,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "FocusedInformation",
+    "line": 54,
+    "end": 61,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": [
+     {
+      "name": "__post_init__",
+      "line": 59,
+      "end": 61,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "UnderstandingResult",
+    "line": 66,
+    "end": 68,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "CognitiveState",
+    "line": 71,
+    "end": 73,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "MemoryResult",
+    "line": 76,
+    "end": 77,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "WorldModelRepresentation",
+    "line": 80,
+    "end": 82,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "RankedAlternative",
+    "line": 85,
+    "end": 88,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "GoalEvaluationResult",
+    "line": 93,
+    "end": 94,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "PrioritizedIntent",
+    "line": 97,
+    "end": 99,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "CandidateDecision",
+    "line": 102,
+    "end": 108,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "ApprovedDecision",
+    "line": 111,
+    "end": 115,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "ActionRequest",
+    "line": 118,
+    "end": 122,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "ObservedOutcome",
+    "line": 125,
+    "end": 128,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "LearningResult",
+    "line": 131,
+    "end": 136,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "SelfState",
+    "line": 139,
+    "end": 142,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "SituationContext",
+    "line": 145,
+    "end": 147,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "LearningFeedback",
+    "line": 150,
+    "end": 152,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "RetrievalContext",
+    "line": 156,
+    "end": 170,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Multidimensional context matrix containing cognitive states used to bias retrieval.\nImmutable to guarantee safety under concurrent operations.",
+    "methods": []
+   },
+   {
+    "name": "InterruptPriority",
+    "line": 173,
+    "end": 178,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "Enum"
+    ],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "AttentionBudget",
+    "line": 182,
+    "end": 186,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "AttentionPolicy",
+    "line": 190,
+    "end": 209,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": [
+     {
+      "name": "__post_init__",
+      "line": 200,
+      "end": 209,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "AttentionConfig",
+    "line": 213,
+    "end": 227,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "AttentionContext",
+    "line": 231,
+    "end": 244,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": [
+     {
+      "name": "__post_init__",
+      "line": 239,
+      "end": 244,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "AttentionCandidate",
+    "line": 248,
+    "end": 253,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "AttentionMetrics",
+    "line": 257,
+    "end": 273,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": [
+     {
+      "name": "__post_init__",
+      "line": 271,
+      "end": 273,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "AttentionDecision",
+    "line": 277,
+    "end": 292,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": [
+     {
+      "name": "__post_init__",
+      "line": 286,
+      "end": 292,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "AttentionTrace",
+    "line": 296,
+    "end": 313,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": [
+     {
+      "name": "__post_init__",
+      "line": 307,
+      "end": 313,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "InterruptEvent",
+    "line": 317,
+    "end": 325,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": [
+     {
+      "name": "__post_init__",
+      "line": 323,
+      "end": 325,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "AttentionState",
+    "line": 329,
+    "end": 337,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": [
+     {
+      "name": "__post_init__",
+      "line": 335,
+      "end": 337,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "AttentionCheckpoint",
+    "line": 341,
+    "end": 351,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": [
+     {
+      "name": "__post_init__",
+      "line": 349,
+      "end": 351,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "SensorHealthState",
+    "line": 354,
+    "end": 359,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "Enum"
+    ],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "AdapterLifecycleState",
+    "line": 362,
+    "end": 374,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "Enum"
+    ],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "SensorTimeSync",
+    "line": 379,
+    "end": 387,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "OrganDomain",
+    "line": 389,
+    "end": 395,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "str",
+     "Enum"
+    ],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "PhysicalSensor",
+    "line": 397,
+    "end": 404,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "str",
+     "Enum"
+    ],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "TelemetryState",
+    "line": 406,
+    "end": 408,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "Enum"
+    ],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "CameraPayload",
+    "line": 411,
+    "end": 418,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "ScreenPayload",
+    "line": 421,
+    "end": 428,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "AudioPayload",
+    "line": 431,
+    "end": 440,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "SensorCapabilities",
+    "line": 443,
+    "end": 460,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "PerceptionProvenance",
+    "line": 464,
+    "end": 479,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "SensorMetadata",
+    "line": 483,
+    "end": 500,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "SensorReading",
+    "line": 504,
+    "end": 509,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "BoundingBox",
+    "line": 513,
+    "end": 518,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "DetectedObject",
+    "line": 522,
+    "end": 527,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "DetectedText",
+    "line": 531,
+    "end": 535,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "AudioEvent",
+    "line": 539,
+    "end": 543,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "WindowState",
+    "line": 547,
+    "end": 552,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "ClipboardState",
+    "line": 556,
+    "end": 560,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "BrowserState",
+    "line": 564,
+    "end": 568,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "PerceptionFrame",
+    "line": 572,
+    "end": 581,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": [
+     {
+      "name": "__post_init__",
+      "line": 579,
+      "end": 581,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "Scene",
+    "line": 585,
+    "end": 605,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": [
+     {
+      "name": "__post_init__",
+      "line": 599,
+      "end": 605,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "PerceptionMetrics",
+    "line": 609,
+    "end": 619,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "PerceptionContext",
+    "line": 623,
+    "end": 637,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": [
+     {
+      "name": "__post_init__",
+      "line": 635,
+      "end": 637,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "PerceptionConfig",
+    "line": 641,
+    "end": 665,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": [
+     {
+      "name": "__post_init__",
+      "line": 663,
+      "end": 665,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "SelfConfig",
+    "line": 669,
+    "end": 673,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Configuration for the Self identity subsystem.",
+    "methods": []
+   },
+   {
+    "name": "RealityLayer",
+    "line": 678,
+    "end": 681,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "Enum"
+    ],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "EntityType",
+    "line": 683,
+    "end": 696,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "Enum"
+    ],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "RelationshipType",
+    "line": 698,
+    "end": 712,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "Enum"
+    ],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "SpatialState",
+    "line": 715,
+    "end": 720,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "TemporalState",
+    "line": 723,
+    "end": 728,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "BeliefState",
+    "line": 731,
+    "end": 737,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "Entity",
+    "line": 740,
+    "end": 755,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "Relationship",
+    "line": 758,
+    "end": 770,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "WorldVersion",
+    "line": 773,
+    "end": 777,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "WorldSnapshot",
+    "line": 780,
+    "end": 786,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "WorldDelta",
+    "line": 789,
+    "end": 798,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "WorldEventType",
+    "line": 800,
+    "end": 806,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "Enum"
+    ],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "WorldEvent",
+    "line": 809,
+    "end": 815,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "BodyCapabilities",
+    "line": 818,
+    "end": 826,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "DeviceRegistration",
+    "line": 829,
+    "end": 839,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "WorldQuery",
+    "line": 842,
+    "end": 852,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "WorldResult",
+    "line": 855,
+    "end": 861,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "CycleContext",
+    "line": 865,
+    "end": 869,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "ConversationContext",
+    "line": 873,
+    "end": 877,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "ExecutionContext",
+    "line": 881,
+    "end": 885,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "ReplayContext",
+    "line": 889,
+    "end": 893,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "HealthContext",
+    "line": 897,
+    "end": 900,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "DeviceSession",
+    "line": 904,
+    "end": 916,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "HealthStatus",
+    "line": 920,
+    "end": 927,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "StageTrace",
+    "line": 931,
+    "end": 950,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "CycleTrace",
+    "line": 955,
+    "end": 960,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "OrganSleepConfig",
+    "line": 964,
+    "end": 969,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "DeviceSleepState",
+    "line": 973,
+    "end": 978,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "SleepScore",
+    "line": 982,
+    "end": 991,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "SleepPermissionResult",
+    "line": 995,
+    "end": 999,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "DreamResult",
+    "line": 1003,
+    "end": 1008,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "ReflectionResult",
+    "line": 1012,
+    "end": 1016,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "SleepReport",
+    "line": 1020,
+    "end": 1067,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": [
+     {
+      "name": "__post_init__",
+      "line": 1042,
+      "end": 1067,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   }
+  ],
+  "funcs": [
+   {
+    "name": "fuse_perceived_realities",
+    "line": 20,
+    "end": 51,
+    "args": [
+     "primary",
+     "secondary"
+    ],
+    "async": false,
+    "doc": "Merges two PerceivedReality results from different sensory modalities.\n\nUsed to unify vision + audio (or any two modality pipelines) into a single\nPerceivedReality that is passed through the rest of the cognitive cycle.\n\nReality Preservation:\n- Returns primary if secondary is None (single modality).\n- Returns secondary if primary is None (single modality).\n- Returns None if both are None \u2014 never f"
+   }
+  ],
+  "imports": [
+   {
+    "name": "dataclass",
+    "orig": "dataclass",
+    "module": "dataclasses",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "field",
+    "orig": "field",
+    "module": "dataclasses",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "Enum",
+    "orig": "Enum",
+    "module": "enum",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "List",
+    "orig": "List",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "Dict",
+    "orig": "Dict",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "Any",
+    "orig": "Any",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "Optional",
+    "orig": "Optional",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "Tuple",
+    "orig": "Tuple",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "Callable",
+    "orig": "Callable",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "Mapping",
+    "orig": "Mapping",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "Union",
+    "orig": "Union",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "UUID",
+    "orig": "UUID",
+    "module": "uuid",
+    "rel": "",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "CognitiveStateEnum",
+    "orig": "CognitiveStateEnum",
+    "module": "models.cognitive_state",
+    "rel": "models/cognitive_state.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "SystemStateEnum",
+    "orig": "SystemStateEnum",
+    "module": "models.cognitive_state",
+    "rel": "models/cognitive_state.py",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "ObjectNode",
+    "orig": "ObjectNode",
+    "module": "models.knowledge_rep",
+    "rel": "models/knowledge_rep.py",
+    "is_module": false,
+    "line": 6
+   },
+   {
+    "name": "RelationNode",
+    "orig": "RelationNode",
+    "module": "models.knowledge_rep",
+    "rel": "models/knowledge_rep.py",
+    "is_module": false,
+    "line": 6
+   },
+   {
+    "name": "KnowledgeNode",
+    "orig": "KnowledgeNode",
+    "module": "models.knowledge_rep",
+    "rel": "models/knowledge_rep.py",
+    "is_module": false,
+    "line": 6
+   },
+   {
+    "name": "GoalNode",
+    "orig": "GoalNode",
+    "module": "models.knowledge_rep",
+    "rel": "models/knowledge_rep.py",
+    "is_module": false,
+    "line": 6
+   }
+  ],
+  "findings": [],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "models/ear_models.py",
+  "slice": "s01_models",
+  "lines": 221,
+  "bytes": 6744,
+  "doc": "Canonical Ear Organ dataclasses, state enums, and telemetry structures.\nPure models layer \u2014 Zero Runtime dependencies.",
+  "classes": [
+   {
+    "name": "MicState",
+    "line": 12,
+    "end": 16,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "Enum"
+    ],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "ClockSync",
+    "line": 22,
+    "end": 26,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Synchronized timestamps across Sensor, Ear processing, and CPU System clocks.",
+    "methods": []
+   },
+   {
+    "name": "AcousticSpecs",
+    "line": 29,
+    "end": 35,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Frequency bands energy distribution and amplitude metrics.",
+    "methods": []
+   },
+   {
+    "name": "EnvironmentalAcoustics",
+    "line": 38,
+    "end": 43,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Acoustic reflection and room echo parameters.",
+    "methods": []
+   },
+   {
+    "name": "EarDiagnostics",
+    "line": 46,
+    "end": 52,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Auditory Diagnostics tracking health, gains, clipping, and sample stability.",
+    "methods": []
+   },
+   {
+    "name": "MotionEstimate",
+    "line": 55,
+    "end": 58,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Kinematics estimates of moving sound source.",
+    "methods": []
+   },
+   {
+    "name": "MicrophoneArrayGeometry",
+    "line": 61,
+    "end": 65,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Spatial spacing and orientation layout of a multi-microphone hardware array.",
+    "methods": []
+   },
+   {
+    "name": "MicrophoneProfile",
+    "line": 68,
+    "end": 77,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Hardware profile characteristics of the microphone sensor.",
+    "methods": []
+   },
+   {
+    "name": "LiveMicrophoneState",
+    "line": 80,
+    "end": 92,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Real-time operational telemetry of the microphone hardware.",
+    "methods": []
+   },
+   {
+    "name": "RawAudioPayload",
+    "line": 95,
+    "end": 116,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Sensory input packet captured directly from the driver layer.",
+    "methods": []
+   },
+   {
+    "name": "AudioFrame",
+    "line": 119,
+    "end": 133,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Normalized audio frame prepared for the Cochlea processor.",
+    "methods": []
+   },
+   {
+    "name": "CochleaPayload",
+    "line": 136,
+    "end": 145,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Processed digital inner ear potential distributions.",
+    "methods": []
+   },
+   {
+    "name": "AcousticFingerprint",
+    "line": 148,
+    "end": 155,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Waveform characteristics used to maintain entity identity continuity.",
+    "methods": []
+   },
+   {
+    "name": "AcousticConfidenceMap",
+    "line": 158,
+    "end": 164,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Multi-dimensional confidence distribution for acoustic localization and identification.",
+    "methods": []
+   },
+   {
+    "name": "AcousticEntity",
+    "line": 167,
+    "end": 181,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Tracked acoustic source entity in 3D space.",
+    "methods": []
+   },
+   {
+    "name": "AcousticObservationPacket",
+    "line": 184,
+    "end": 202,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Unified telemetry packet exported by the Ear Organ to the Brain Perception system.",
+    "methods": [
+     {
+      "name": "packet_uuid",
+      "line": 197,
+      "end": 198,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "environmental_acoustics",
+      "line": 201,
+      "end": 202,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   }
+  ],
+  "funcs": [
+   {
+    "name": "clock_sync_factory",
+    "line": 18,
+    "end": 19,
+    "args": [],
+    "async": false,
+    "doc": ""
+   }
+  ],
+  "imports": [
+   {
+    "name": "uuid",
+    "orig": "uuid",
+    "module": "uuid",
+    "rel": "",
+    "is_module": false,
+    "line": 6
+   },
+   {
+    "name": "time",
+    "orig": "time",
+    "module": "time",
+    "rel": "",
+    "is_module": false,
+    "line": 7
+   },
+   {
+    "name": "dataclass",
+    "orig": "dataclass",
+    "module": "dataclasses",
+    "rel": "",
+    "is_module": false,
+    "line": 8
+   },
+   {
+    "name": "field",
+    "orig": "field",
+    "module": "dataclasses",
+    "rel": "",
+    "is_module": false,
+    "line": 8
+   },
+   {
+    "name": "Enum",
+    "orig": "Enum",
+    "module": "enum",
+    "rel": "",
+    "is_module": false,
+    "line": 9
+   },
+   {
+    "name": "List",
+    "orig": "List",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 10
+   },
+   {
+    "name": "Tuple",
+    "orig": "Tuple",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 10
+   },
+   {
+    "name": "Dict",
+    "orig": "Dict",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 10
+   },
+   {
+    "name": "Any",
+    "orig": "Any",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 10
+   },
+   {
+    "name": "Optional",
+    "orig": "Optional",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 10
+   }
+  ],
+  "findings": [],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "models/knowledge_rep.py",
+  "slice": "s01_models",
+  "lines": 361,
+  "bytes": 13093,
+  "doc": "",
+  "classes": [
+   {
+    "name": "TruthSourceEnum",
+    "line": 14,
+    "end": 32,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "Enum"
+    ],
+    "doc": "",
+    "methods": [
+     {
+      "name": "from_string",
+      "line": 27,
+      "end": 32,
+      "abstract": false,
+      "args": [
+       "cls",
+       "val"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "TruthStatusEnum",
+    "line": 35,
+    "end": 55,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "Enum"
+    ],
+    "doc": "",
+    "methods": [
+     {
+      "name": "from_string",
+      "line": 50,
+      "end": 55,
+      "abstract": false,
+      "args": [
+       "cls",
+       "val"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "PolicyMutabilityEnum",
+    "line": 58,
+    "end": 70,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "Enum"
+    ],
+    "doc": "",
+    "methods": [
+     {
+      "name": "from_string",
+      "line": 65,
+      "end": 70,
+      "abstract": false,
+      "args": [
+       "cls",
+       "val"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "EpistemicQueryResponse",
+    "line": 74,
+    "end": 84,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Structured dynamic fallback for epistemic concept queries.\nReturned when a queried concept or entity has no empirical evidence in storage.\nEnforces Reality Preservation: prevents LLM/bot hallucination by explicitly reporting zero confidence.",
+    "methods": []
+   },
+   {
+    "name": "NodeLifecycleState",
+    "line": 92,
+    "end": 105,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "Enum"
+    ],
+    "doc": "Evolutionary lifecycle state for every KnowledgeNode.\nSleep/ForgettingEngine transitions nodes through this lifecycle.\n\nACTIVE   \u2192 Normal operational state; retrieved by cognitive cycle.\nSTALE    \u2192 Low usage + low confidence; candidate for archival review.\nARCHIVED \u2192 Removed from active retrieval; preserved for explainability.\nDELETED  \u2192 Permanently expunged after archival policy confirmation.",
+    "methods": []
+   },
+   {
+    "name": "ConfidenceVector",
+    "line": 113,
+    "end": 123,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Multi-dimensional confidence representation replacing single float confidence.\nEach dimension tracks a different epistemic axis. `current_confidence` is the\ndynamic weighted score used for retrieval priority.",
+    "methods": []
+   },
+   {
+    "name": "TruthMetadata",
+    "line": 131,
+    "end": 134,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "KnowledgeNode",
+    "line": 142,
+    "end": 180,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Foundational unit of the Brain's Long-Term Memory graph.\n\nEvery node tracks:\n- Full provenance & truth metadata\n- Monotonic version history (supersedes / superseded_by)\n- Composite confidence across 5 epistemic dimensions\n- Full evidence graph links for explainability and reasoning\n- Knowledge lifecycle state (ACTIVE \u2192 STALE \u2192 ARCHIVED \u2192 DELETED)",
+    "methods": []
+   },
+   {
+    "name": "ObjectNode",
+    "line": 188,
+    "end": 190,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "KnowledgeNode"
+    ],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "EventNode",
+    "line": 194,
+    "end": 196,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "KnowledgeNode"
+    ],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "RelationNode",
+    "line": 200,
+    "end": 203,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "KnowledgeNode"
+    ],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "ConceptNode",
+    "line": 207,
+    "end": 212,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "KnowledgeNode"
+    ],
+    "doc": "",
+    "methods": [
+     {
+      "name": "name",
+      "line": 211,
+      "end": 212,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "BeliefNode",
+    "line": 216,
+    "end": 218,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "KnowledgeNode"
+    ],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "GoalNode",
+    "line": 222,
+    "end": 231,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "KnowledgeNode"
+    ],
+    "doc": "",
+    "methods": [
+     {
+      "name": "__post_init__",
+      "line": 229,
+      "end": 231,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "PersonNode",
+    "line": 235,
+    "end": 237,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "KnowledgeNode"
+    ],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "SkillNode",
+    "line": 241,
+    "end": 243,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "KnowledgeNode"
+    ],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "ObservationNode",
+    "line": 247,
+    "end": 251,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "KnowledgeNode"
+    ],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "ExperienceNode",
+    "line": 255,
+    "end": 257,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "KnowledgeNode"
+    ],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "IntentNode",
+    "line": 261,
+    "end": 263,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "KnowledgeNode"
+    ],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "PlanNode",
+    "line": 267,
+    "end": 269,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "KnowledgeNode"
+    ],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "RuleNode",
+    "line": 273,
+    "end": 276,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "KnowledgeNode"
+    ],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "HypothesisNode",
+    "line": 280,
+    "end": 282,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "KnowledgeNode"
+    ],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "CandidateAbstractionNode",
+    "line": 286,
+    "end": 296,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "KnowledgeNode"
+    ],
+    "doc": "Produced by AbstractionEngine during sleep phase.\nRequires Executive validation before promotion to VERIFIED in LTM.\n\nExample: Chrome+Firefox+Edge \u2192 CandidateAbstractionNode(\"Browser Open Procedure\")",
+    "methods": []
+   },
+   {
+    "name": "AffordanceNode",
+    "line": 300,
+    "end": 308,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "KnowledgeNode"
+    ],
+    "doc": "Gibsonian Affordance Mapping: Perception maps elements to functional actionability.\nExamples: is_clickable=True, is_typeable=True, is_draggable=False, is_scrollable=True.",
+    "methods": []
+   },
+   {
+    "name": "ProcedureGraphNode",
+    "line": 312,
+    "end": 324,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Executable Node within a Procedure Graph.\nSupports atomic primitive actions, recursive sub-procedure calls, or condition branching checks.",
+    "methods": []
+   },
+   {
+    "name": "ProcedureNode",
+    "line": 328,
+    "end": 346,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "KnowledgeNode"
+    ],
+    "doc": "Executable Procedure Graph Node in the unified LTM graph.\nStores dynamic branching graphs with embedded verification checks, inline recovery paths,\nversion history, and multi-axis performance metrics.",
+    "methods": []
+   },
+   {
+    "name": "HabitNode",
+    "line": 350,
+    "end": 360,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "KnowledgeNode"
+    ],
+    "doc": "Cognitive Habit Node in the unified LTM graph.\nBinds situational triggers (Time, Location, Active Window) to target procedure graphs\nand applies cognitive state biases (Focus++, Goal Priority++, Attention/Prediction Bias++).",
+    "methods": []
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "time",
+    "orig": "time",
+    "module": "time",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "Enum",
+    "orig": "Enum",
+    "module": "enum",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "auto",
+    "orig": "auto",
+    "module": "enum",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "dataclass",
+    "orig": "dataclass",
+    "module": "dataclasses",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "field",
+    "orig": "field",
+    "module": "dataclasses",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "List",
+    "orig": "List",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "Dict",
+    "orig": "Dict",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "Any",
+    "orig": "Any",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "Optional",
+    "orig": "Optional",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 4
+   },
+   {
+    "name": "UUID",
+    "orig": "UUID",
+    "module": "uuid",
+    "rel": "",
+    "is_module": false,
+    "line": 5
+   },
+   {
+    "name": "uuid4",
+    "orig": "uuid4",
+    "module": "uuid",
+    "rel": "",
+    "is_module": false,
+    "line": 5
+   }
+  ],
+  "findings": [],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "models/manipulator_models.py",
+  "slice": "s01_models",
+  "lines": 145,
+  "bytes": 4682,
+  "doc": "Canonical Manipulator Organ dataclasses, primitive enums, and motor feedback structures.\nPure models layer \u2014 Zero Runtime dependencies.",
+  "classes": [
+   {
+    "name": "PrimitiveCategory",
+    "line": 12,
+    "end": 16,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "Enum"
+    ],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "PrimitiveType",
+    "line": 18,
+    "end": 46,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "Enum"
+    ],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "ManipulatorStateEnum",
+    "line": 48,
+    "end": 57,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "Enum"
+    ],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "MotorActionToken",
+    "line": 60,
+    "end": 65,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Immutable token tracking an action from Planning to Learning.",
+    "methods": []
+   },
+   {
+    "name": "ManipulationContext",
+    "line": 68,
+    "end": 75,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Real-time contextual state of the interaction target.",
+    "methods": []
+   },
+   {
+    "name": "MovementPrimitive",
+    "line": 78,
+    "end": 86,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Single universal movement primitive.",
+    "methods": []
+   },
+   {
+    "name": "ManipulatorCommand",
+    "line": 89,
+    "end": 97,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "High-level motor execution command payload.",
+    "methods": []
+   },
+   {
+    "name": "MotorFeedback",
+    "line": 100,
+    "end": 109,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Sensory/Driver feedback output following primitive execution.",
+    "methods": []
+   },
+   {
+    "name": "VerificationResult",
+    "line": 112,
+    "end": 120,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Closed-loop verification result.",
+    "methods": []
+   },
+   {
+    "name": "ExecutionJournalEntry",
+    "line": 123,
+    "end": 132,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Audit log entry for debugging, replay, and learning optimization.",
+    "methods": []
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "time",
+    "orig": "time",
+    "module": "time",
+    "rel": "",
+    "is_module": false,
+    "line": 6
+   },
+   {
+    "name": "uuid",
+    "orig": "uuid",
+    "module": "uuid",
+    "rel": "",
+    "is_module": false,
+    "line": 7
+   },
+   {
+    "name": "dataclass",
+    "orig": "dataclass",
+    "module": "dataclasses",
+    "rel": "",
+    "is_module": false,
+    "line": 8
+   },
+   {
+    "name": "field",
+    "orig": "field",
+    "module": "dataclasses",
+    "rel": "",
+    "is_module": false,
+    "line": 8
+   },
+   {
+    "name": "Enum",
+    "orig": "Enum",
+    "module": "enum",
+    "rel": "",
+    "is_module": false,
+    "line": 9
+   },
+   {
+    "name": "auto",
+    "orig": "auto",
+    "module": "enum",
+    "rel": "",
+    "is_module": false,
+    "line": 9
+   },
+   {
+    "name": "Any",
+    "orig": "Any",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 10
+   },
+   {
+    "name": "Dict",
+    "orig": "Dict",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 10
+   },
+   {
+    "name": "List",
+    "orig": "List",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 10
+   },
+   {
+    "name": "Optional",
+    "orig": "Optional",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 10
+   }
+  ],
+  "findings": [],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "models/model_registry.py",
+  "slice": "s01_models",
+  "lines": 166,
+  "bytes": 6562,
+  "doc": "model_registry.py \u2014 Canonical Process-Wide ML/Embedding Model Instance Registry & Telemetry\n=============================================================================================\n\nResponsibilities:\n  1. Thread-safe singleton registry ensuring exactly ONE runtime instance per canonical model key.\n  2. Eliminates duplicate weight loading across subsystems (SentenceTransformers, FastEmbed, PyTorch, ONNX).\n  3. Comprehensive forensic telemetry:\n     - canonical_model_key\n     - provider_instance_id\n     - object_identity (hex memory address)\n     - device (e.g. cuda:0, cpu)\n     - load_coun",
+  "classes": [
+   {
+    "name": "ModelInstanceRecord",
+    "line": 31,
+    "end": 60,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": [
+     {
+      "name": "to_dict",
+      "line": 46,
+      "end": 60,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "CanonicalModelRegistry",
+    "line": 63,
+    "end": 165,
+    "abstract": false,
+    "attrs": [
+     [
+      "_models",
+      71
+     ],
+     [
+      "_registry_lock",
+      72
+     ]
+    ],
+    "bases": [],
+    "doc": "Process-wide thread-safe registry ensuring identical model configurations share one runtime instance.",
+    "methods": [
+     {
+      "name": "__init__",
+      "line": 70,
+      "end": 72,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "get_instance",
+      "line": 75,
+      "end": 79,
+      "abstract": false,
+      "args": [
+       "cls"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "get_or_load",
+      "line": 81,
+      "end": 141,
+      "abstract": false,
+      "args": [
+       "canonical_model_key",
+       "loader_fn",
+       "provider_instance_id",
+       "model_type"
+      ],
+      "async": false,
+      "doc": "Retrieves the canonical model instance if already loaded; otherwise executes loader_fn once."
+     },
+     {
+      "name": "get_telemetry",
+      "line": 143,
+      "end": 146,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": "Returns forensic telemetry for all registered models."
+     },
+     {
+      "name": "get_record",
+      "line": 148,
+      "end": 150,
+      "abstract": false,
+      "args": [
+       "canonical_model_key"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "record_inference",
+      "line": 152,
+      "end": 165,
+      "abstract": false,
+      "args": [
+       "canonical_model_key",
+       "consumer"
+      ],
+      "async": false,
+      "doc": "Records a verifiable forward-pass inference event and downstream consumer trace."
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "os",
+    "orig": "os",
+    "module": "os",
+    "rel": "",
+    "is_module": false,
+    "line": 19
+   },
+   {
+    "name": "time",
+    "orig": "time",
+    "module": "time",
+    "rel": "",
+    "is_module": false,
+    "line": 20
+   },
+   {
+    "name": "uuid",
+    "orig": "uuid",
+    "module": "uuid",
+    "rel": "",
+    "is_module": false,
+    "line": 21
+   },
+   {
+    "name": "logging",
+    "orig": "logging",
+    "module": "logging",
+    "rel": "",
+    "is_module": false,
+    "line": 22
+   },
+   {
+    "name": "threading",
+    "orig": "threading",
+    "module": "threading",
+    "rel": "",
+    "is_module": false,
+    "line": 23
+   },
+   {
+    "name": "dataclass",
+    "orig": "dataclass",
+    "module": "dataclasses",
+    "rel": "",
+    "is_module": false,
+    "line": 24
+   },
+   {
+    "name": "field",
+    "orig": "field",
+    "module": "dataclasses",
+    "rel": "",
+    "is_module": false,
+    "line": 24
+   },
+   {
+    "name": "Dict",
+    "orig": "Dict",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 25
+   },
+   {
+    "name": "Any",
+    "orig": "Any",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 25
+   },
+   {
+    "name": "Optional",
+    "orig": "Optional",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 25
+   },
+   {
+    "name": "Callable",
+    "orig": "Callable",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 25
+   },
+   {
+    "name": "Tuple",
+    "orig": "Tuple",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 25
+   }
+  ],
+  "findings": [
+   {
+    "kind": "MODEL_WEIGHTS",
+    "line": 7,
+    "text": "2. Eliminates duplicate weight loading across subsystems (SentenceTransformers, FastEmbed, PyTorch, ONNX)."
+   },
+   {
+    "kind": "SILENT_EXCEPT_PASS",
+    "line": 120,
+    "text": "except Exception: pass"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 120,
+    "text": "except Exception"
+   }
+  ],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "models/telemetry_models.py",
+  "slice": "s01_models",
+  "lines": 202,
+  "bytes": 6054,
+  "doc": "Master Production Telemetry Data Models for Universe #1 Brain Engine\nDefines BaseSubsystemTelemetry and 17 Production Telemetry Exporters for all Brain subsystems.\nZero synthetic formulas or mock values. Pure production runtime state containers.",
+  "classes": [
+   {
+    "name": "BaseSubsystemTelemetry",
+    "line": 12,
+    "end": 19,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "FaultTelemetry",
+    "line": 23,
+    "end": 29,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "BaseSubsystemTelemetry"
+    ],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "ExecutiveTelemetry",
+    "line": 33,
+    "end": 51,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "BaseSubsystemTelemetry"
+    ],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "PlannerTelemetry",
+    "line": 55,
+    "end": 63,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "BaseSubsystemTelemetry"
+    ],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "PerceptionTelemetry",
+    "line": 67,
+    "end": 76,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "BaseSubsystemTelemetry"
+    ],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "WorkingMemoryTelemetry",
+    "line": 80,
+    "end": 85,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "BaseSubsystemTelemetry"
+    ],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "MemoryTelemetry",
+    "line": 89,
+    "end": 94,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "BaseSubsystemTelemetry"
+    ],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "WorldModelTelemetry",
+    "line": 98,
+    "end": 103,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "BaseSubsystemTelemetry"
+    ],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "PredictionTelemetry",
+    "line": 107,
+    "end": 111,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "BaseSubsystemTelemetry"
+    ],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "GoalTelemetry",
+    "line": 115,
+    "end": 119,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "BaseSubsystemTelemetry"
+    ],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "ValueTelemetry",
+    "line": 123,
+    "end": 126,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "BaseSubsystemTelemetry"
+    ],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "LearningTelemetry",
+    "line": 130,
+    "end": 138,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "BaseSubsystemTelemetry"
+    ],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "IdentityTelemetry",
+    "line": 142,
+    "end": 145,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "BaseSubsystemTelemetry"
+    ],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "LanguageTelemetry",
+    "line": 149,
+    "end": 157,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "BaseSubsystemTelemetry"
+    ],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "IntentTelemetry",
+    "line": 161,
+    "end": 166,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "BaseSubsystemTelemetry"
+    ],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "CausalTelemetry",
+    "line": 170,
+    "end": 173,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "BaseSubsystemTelemetry"
+    ],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "EmotionTelemetry",
+    "line": 177,
+    "end": 180,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "BaseSubsystemTelemetry"
+    ],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "ReflectionTelemetry",
+    "line": 184,
+    "end": 187,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "BaseSubsystemTelemetry"
+    ],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "ActuatorTelemetry",
+    "line": 191,
+    "end": 194,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "BaseSubsystemTelemetry"
+    ],
+    "doc": "",
+    "methods": []
+   },
+   {
+    "name": "ConnectorTelemetry",
+    "line": 198,
+    "end": 202,
+    "abstract": false,
+    "attrs": [],
+    "bases": [
+     "BaseSubsystemTelemetry"
+    ],
+    "doc": "",
+    "methods": []
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "dataclass",
+    "orig": "dataclass",
+    "module": "dataclasses",
+    "rel": "",
+    "is_module": false,
+    "line": 7
+   },
+   {
+    "name": "field",
+    "orig": "field",
+    "module": "dataclasses",
+    "rel": "",
+    "is_module": false,
+    "line": 7
+   },
+   {
+    "name": "List",
+    "orig": "List",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 8
+   },
+   {
+    "name": "Dict",
+    "orig": "Dict",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 8
+   },
+   {
+    "name": "Any",
+    "orig": "Any",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 8
+   },
+   {
+    "name": "Optional",
+    "orig": "Optional",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 8
+   }
+  ],
+  "findings": [],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ }
+]

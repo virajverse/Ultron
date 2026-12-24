@@ -1,0 +1,1064 @@
+[
+ {
+  "path": "test_executive_holistic_routing.py",
+  "slice": "s00_root_entrypoints_calldag",
+  "lines": 49,
+  "bytes": 1536,
+  "doc": "",
+  "classes": [],
+  "funcs": [
+   {
+    "name": "run_executive_forensic",
+    "line": 12,
+    "end": 46,
+    "args": [],
+    "async": false,
+    "doc": ""
+   }
+  ],
+  "imports": [
+   {
+    "name": "os",
+    "orig": "os",
+    "module": "os",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "sys",
+    "orig": "sys",
+    "module": "sys",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "time",
+    "orig": "time",
+    "module": "time",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "BrainBuilder",
+    "orig": "BrainBuilder",
+    "module": "systems.brain_builder",
+    "rel": "systems/brain_builder.py",
+    "is_module": false,
+    "line": 9
+   },
+   {
+    "name": "CognitiveInfo",
+    "orig": "CognitiveInfo",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 10
+   }
+  ],
+  "findings": [
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 13,
+    "text": "print(\"=\"*60)"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 14,
+    "text": "print(\"FORENSIC TEST: TRUE HOLISTIC COGNITIVE ROUTING (NO HACKS)\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 15,
+    "text": "print(\"=\"*60)"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 17,
+    "text": "print(\"[*] Booting Executive and Subsystems...\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 22,
+    "text": "print(f\"\\n[*] INJECTING RAW SENSORY PHRASE: '{phrase}'\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 26,
+    "text": "print(\"\\n[*] RUNNING EXECUTIVE COGNITIVE CYCLE (1 CYCLE)...\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 31,
+    "text": "print(f\"Cycle execution finished or paused: {e}\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 33,
+    "text": "print(\"\\n\" + \"=\"*60)"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 34,
+    "text": "print(\"FORENSIC EVIDENCE: AGI INTERNAL THOUGHT TRACE (16 STAGES)\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 35,
+    "text": "print(\"=\"*60)"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 38,
+    "text": "print(f\"[{st.stage_id}] {st.stage_name} ({st.subsystem})\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 39,
+    "text": "print(f\"   Input:  {st.input_summary}\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 40,
+    "text": "print(f\"   Output: {st.output_summary}\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 41,
+    "text": "print(\"-\" * 40)"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 43,
+    "text": "print(\"No trace generated or trace object missing.\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 45,
+    "text": "print(\"\\n\" + \"=\"*60)"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 46,
+    "text": "print(\"[*] FORENSIC TEST COMPLETE\")"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 30,
+    "text": "except Exception"
+   }
+  ],
+  "edges": [
+   {
+    "edge_id": "E06403",
+    "source_layer": "SG_ROOT_BOOT",
+    "source_node": "run_executive_forensic",
+    "target_layer": "SG_COGNITION",
+    "target_node": "BrainBuilder.build_brain",
+    "signal_name": "BrainBuilder.build_brain",
+    "payload_or_schema": "db_path,authorize_organ_wakeup",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "test_executive_holistic_routing.py:18 -> systems/language/backup/brain_builder_pre_root_cause_fix.py:BrainBuilder.build_brain",
+    "note": ""
+   },
+   {
+    "edge_id": "E06404",
+    "source_layer": "SG_ROOT_BOOT",
+    "source_node": "run_executive_forensic",
+    "target_layer": "SG_CONTRACTS",
+    "target_node": "CognitiveInfo",
+    "signal_name": "CognitiveInfo",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "test_executive_holistic_routing.py:24 -> models/cycle_models.py:CognitiveInfo",
+    "note": ""
+   }
+  ],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "test_executive_implicit_routing.py",
+  "slice": "s00_root_entrypoints_calldag",
+  "lines": 81,
+  "bytes": 2725,
+  "doc": "",
+  "classes": [],
+  "funcs": [
+   {
+    "name": "run_executive_forensic",
+    "line": 13,
+    "end": 78,
+    "args": [],
+    "async": false,
+    "doc": ""
+   }
+  ],
+  "imports": [
+   {
+    "name": "os",
+    "orig": "os",
+    "module": "os",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "sys",
+    "orig": "sys",
+    "module": "sys",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "time",
+    "orig": "time",
+    "module": "time",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "BrainBuilder",
+    "orig": "BrainBuilder",
+    "module": "systems.brain_builder",
+    "rel": "systems/brain_builder.py",
+    "is_module": false,
+    "line": 9
+   },
+   {
+    "name": "CognitiveInfo",
+    "orig": "CognitiveInfo",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 10
+   },
+   {
+    "name": "PerceivedReality",
+    "orig": "PerceivedReality",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 10
+   },
+   {
+    "name": "ObjectNode",
+    "orig": "ObjectNode",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 10
+   },
+   {
+    "name": "uuid4",
+    "orig": "uuid4",
+    "module": "uuid",
+    "rel": "",
+    "is_module": false,
+    "line": 11
+   }
+  ],
+  "findings": [
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 14,
+    "text": "print(\"=\"*60)"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 15,
+    "text": "print(\"FORENSIC TEST: EXECUTIVE ROUTING OF IMPLICIT INTENT\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 16,
+    "text": "print(\"=\"*60)"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 18,
+    "text": "print(\"[*] Booting Executive and Subsystems...\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 26,
+    "text": "print(f\"\\n[*] INJECTING RAW SENSORY PHRASE: '{phrase}'\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 30,
+    "text": "print(\"\\n[*] RUNNING EXECUTIVE COGNITIVE CYCLE (1 CYCLE)...\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 35,
+    "text": "print(f\"Cycle execution finished or paused: {e}\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 37,
+    "text": "print(\"\\n\" + \"=\"*60)"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 38,
+    "text": "print(\"FORENSIC EVIDENCE: AGI INTERNAL THOUGHT TRACE (16 STAGES)\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 39,
+    "text": "print(\"=\"*60)"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 42,
+    "text": "print(f\"[{st.stage_id}] {st.stage_name} ({st.subsystem})\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 43,
+    "text": "print(f\"   Input:  {st.input_summary}\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 44,
+    "text": "print(f\"   Output: {st.output_summary}\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 45,
+    "text": "print(\"-\" * 40)"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 47,
+    "text": "print(\"No trace generated or trace object missing.\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 50,
+    "text": "print(\"\\n\" + \"-\"*60)"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 51,
+    "text": "print(\"FORENSIC EVIDENCE: ACTIVE GOALS AFTER CYCLE\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 52,
+    "text": "print(\"-\" * 60)"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 56,
+    "text": "print(\"NO ACTIVE GOALS FOUND.\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 59,
+    "text": "print(f\"- GOAL: {g.name}\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 60,
+    "text": "print(f\"  DESCRIPTION: {g.description}\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 61,
+    "text": "print(f\"  PRIORITY: {g.priority.fused_score if hasattr(g.priority, 'fused_score') else g.priority}\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 62,
+    "text": "print(f\"  STATUS: {g.status}\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 63,
+    "text": "print(\"\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 66,
+    "text": "print(\"-\" * 60)"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 67,
+    "text": "print(\"FORENSIC EVIDENCE: WORKING MEMORY STATE\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 68,
+    "text": "print(\"-\" * 60)"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 72,
+    "text": "print(\"NO ACTIVE ITEMS IN WORKING MEMORY.\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 75,
+    "text": "print(f\"- WM ITEM: {item.label if hasattr(item, 'label') else item}\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 77,
+    "text": "print(\"\\n\" + \"=\"*60)"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 78,
+    "text": "print(\"[*] FORENSIC TEST COMPLETE\")"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 34,
+    "text": "except Exception"
+   }
+  ],
+  "edges": [
+   {
+    "edge_id": "E06405",
+    "source_layer": "SG_ROOT_BOOT",
+    "source_node": "run_executive_forensic",
+    "target_layer": "SG_COGNITION",
+    "target_node": "BrainBuilder.build_brain",
+    "signal_name": "BrainBuilder.build_brain",
+    "payload_or_schema": "db_path,authorize_organ_wakeup",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "test_executive_implicit_routing.py:19 -> systems/language/backup/brain_builder_pre_root_cause_fix.py:BrainBuilder.build_brain",
+    "note": ""
+   },
+   {
+    "edge_id": "E06406",
+    "source_layer": "SG_ROOT_BOOT",
+    "source_node": "run_executive_forensic",
+    "target_layer": "SG_CONTRACTS",
+    "target_node": "CognitiveInfo",
+    "signal_name": "CognitiveInfo",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "test_executive_implicit_routing.py:28 -> models/cycle_models.py:CognitiveInfo",
+    "note": ""
+   }
+  ],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "test_language_strength.py",
+  "slice": "s00_root_entrypoints_calldag",
+  "lines": 75,
+  "bytes": 2715,
+  "doc": "",
+  "classes": [],
+  "funcs": [
+   {
+    "name": "test_language_strength",
+    "line": 11,
+    "end": 72,
+    "args": [],
+    "async": false,
+    "doc": ""
+   }
+  ],
+  "imports": [
+   {
+    "name": "os",
+    "orig": "os",
+    "module": "os",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "sys",
+    "orig": "sys",
+    "module": "sys",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "BrainBuilder",
+    "orig": "BrainBuilder",
+    "module": "systems.brain_builder",
+    "rel": "systems/brain_builder.py",
+    "is_module": false,
+    "line": 8
+   },
+   {
+    "name": "time",
+    "orig": "time",
+    "module": "time",
+    "rel": "",
+    "is_module": false,
+    "line": 9
+   }
+  ],
+  "findings": [
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 12,
+    "text": "print(\"=\"*60)"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 13,
+    "text": "print(\"TESTING LANGUAGE & INTENT UNDERSTANDING (OFFLINE, NO CHEATS)\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 14,
+    "text": "print(\"=\"*60)"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 16,
+    "text": "print(\"[*] Building cognitive architecture...\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 39,
+    "text": "print(\"\\n\" + \"-\"*50)"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 40,
+    "text": "print(f\"INPUT PHRASE: '{phrase}'\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 41,
+    "text": "print(\"-\" * 50)"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 47,
+    "text": "print(f\"Speech Act      : {intent_obj.speech_act}\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 48,
+    "text": "print(f\"Ambiguity Status: {intent_obj.ambiguity_status}\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 52,
+    "text": "print(f\"Intent Name     : {primary.intent_name}\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 53,
+    "text": "print(f\"Target Goal     : {primary.target_goal_name}\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 54,
+    "text": "print(f\"Confidence      : {primary.confidence_score}\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 55,
+    "text": "print(f\"Risk Level      : {primary.risk_level}\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 56,
+    "text": "print(f\"Evidence        : {primary.supporting_evidence}\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 58,
+    "text": "print(\"Primary Hypothesis: NONE\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 61,
+    "text": "print(f\"Alternatives    : {len(intent_obj.alternative_hypotheses)} found.\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 64,
+    "text": "print(f\"System Asks     : {intent_obj.clarification_question}\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 67,
+    "text": "print(f\"ERROR: {e}\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 69,
+    "text": "print(f\"Time Taken      : {time.time() - start_time:.2f} seconds\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 71,
+    "text": "print(\"\\n\" + \"=\"*60)"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 72,
+    "text": "print(\"[*] TEST COMPLETE\")"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 66,
+    "text": "except Exception"
+   }
+  ],
+  "edges": [
+   {
+    "edge_id": "E06407",
+    "source_layer": "SG_ROOT_BOOT",
+    "source_node": "test_language_strength",
+    "target_layer": "SG_COGNITION",
+    "target_node": "BrainBuilder.build_brain",
+    "signal_name": "BrainBuilder.build_brain",
+    "payload_or_schema": "db_path,authorize_organ_wakeup",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "test_language_strength.py:17 -> systems/language/backup/brain_builder_pre_root_cause_fix.py:BrainBuilder.build_brain",
+    "note": ""
+   },
+   {
+    "edge_id": "E06408",
+    "source_layer": "SG_ROOT_BOOT",
+    "source_node": "<module>",
+    "target_layer": "SG_ROOT_BOOT",
+    "target_node": "test_language_strength",
+    "signal_name": "test_language_strength",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "test_language_strength.py:75 -> test_language_strength.py:test_language_strength",
+    "note": ""
+   }
+  ],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "test_wake_and_route.py",
+  "slice": "s00_root_entrypoints_calldag",
+  "lines": 55,
+  "bytes": 1678,
+  "doc": "",
+  "classes": [],
+  "funcs": [
+   {
+    "name": "run_test",
+    "line": 12,
+    "end": 52,
+    "args": [],
+    "async": false,
+    "doc": ""
+   }
+  ],
+  "imports": [
+   {
+    "name": "os",
+    "orig": "os",
+    "module": "os",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "sys",
+    "orig": "sys",
+    "module": "sys",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "time",
+    "orig": "time",
+    "module": "time",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "BootManager",
+    "orig": "BootManager",
+    "module": "boot_manager",
+    "rel": "boot_manager.py",
+    "is_module": false,
+    "line": 9
+   },
+   {
+    "name": "CognitiveInfo",
+    "orig": "CognitiveInfo",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 10
+   }
+  ],
+  "findings": [
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 13,
+    "text": "print(\"=\"*70)"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 14,
+    "text": "print(\"FORENSIC TEST: AWAKE SYSTEM COGNITIVE ROUTING (WITH RESTORED FALLBACK)\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 15,
+    "text": "print(\"=\"*70)"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 17,
+    "text": "print(\"\\n[*] BOOTING THE FULL SYSTEM USING BOOT_MANAGER...\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 22,
+    "text": "print(\"[-] Boot sequence failed! Cannot run test.\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 28,
+    "text": "print(f\"\\n[*] INJECTING RAW SENSORY PHRASE INTO AWAKE BRAIN: '{phrase}'\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 32,
+    "text": "print(\"\\n[*] RUNNING EXECUTIVE COGNITIVE CYCLE (1 CYCLE)...\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 37,
+    "text": "print(f\"Cycle execution finished or paused: {e}\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 39,
+    "text": "print(\"\\n\" + \"=\"*70)"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 40,
+    "text": "print(\"FORENSIC EVIDENCE: AGI INTERNAL THOUGHT TRACE (16 STAGES)\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 41,
+    "text": "print(\"=\"*70)"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 44,
+    "text": "print(f\"[{st.stage_id}] {st.stage_name} ({st.subsystem})\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 45,
+    "text": "print(f\"   Input:  {st.input_summary}\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 46,
+    "text": "print(f\"   Output: {st.output_summary}\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 47,
+    "text": "print(\"-\" * 50)"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 49,
+    "text": "print(\"No trace generated or trace object missing.\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 51,
+    "text": "print(\"\\n\" + \"=\"*70)"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 52,
+    "text": "print(\"[*] FORENSIC TEST COMPLETE\")"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 36,
+    "text": "except Exception"
+   }
+  ],
+  "edges": [
+   {
+    "edge_id": "E06409",
+    "source_layer": "SG_ROOT_BOOT",
+    "source_node": "run_test",
+    "target_layer": "SG_ROOT_BOOT",
+    "target_node": "BootManager.__init__",
+    "signal_name": "BootManager.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "test_wake_and_route.py:18 -> boot_manager.py:BootManager.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E06410",
+    "source_layer": "SG_ROOT_BOOT",
+    "source_node": "run_test",
+    "target_layer": "SG_ROOT_BOOT",
+    "target_node": "BootManager",
+    "signal_name": "BootManager",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "test_wake_and_route.py:18 -> boot_manager.py:BootManager",
+    "note": ""
+   },
+   {
+    "edge_id": "E06411",
+    "source_layer": "SG_ROOT_BOOT",
+    "source_node": "run_test",
+    "target_layer": "SG_ROOT_BOOT",
+    "target_node": "BootManager.run",
+    "signal_name": "BootManager.run",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "test_wake_and_route.py:19 -> boot_manager.py:BootManager.run",
+    "note": ""
+   },
+   {
+    "edge_id": "E06412",
+    "source_layer": "SG_ROOT_BOOT",
+    "source_node": "run_test",
+    "target_layer": "SG_CONTRACTS",
+    "target_node": "CognitiveInfo",
+    "signal_name": "CognitiveInfo",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "test_wake_and_route.py:30 -> models/cycle_models.py:CognitiveInfo",
+    "note": ""
+   },
+   {
+    "edge_id": "E06413",
+    "source_layer": "SG_ROOT_BOOT",
+    "source_node": "<module>",
+    "target_layer": "SG_ROOT_BOOT",
+    "target_node": "run_test",
+    "signal_name": "run_test",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "test_wake_and_route.py:55 -> test_wake_and_route.py:run_test",
+    "note": ""
+   }
+  ],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "test_zero_hint.py",
+  "slice": "s00_root_entrypoints_calldag",
+  "lines": 65,
+  "bytes": 2143,
+  "doc": "",
+  "classes": [],
+  "funcs": [
+   {
+    "name": "run_zero_hint_test",
+    "line": 11,
+    "end": 62,
+    "args": [],
+    "async": false,
+    "doc": ""
+   }
+  ],
+  "imports": [
+   {
+    "name": "os",
+    "orig": "os",
+    "module": "os",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "sys",
+    "orig": "sys",
+    "module": "sys",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "time",
+    "orig": "time",
+    "module": "time",
+    "rel": "",
+    "is_module": false,
+    "line": 3
+   },
+   {
+    "name": "BrainBuilder",
+    "orig": "BrainBuilder",
+    "module": "systems.brain_builder",
+    "rel": "systems/brain_builder.py",
+    "is_module": false,
+    "line": 9
+   }
+  ],
+  "findings": [
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 12,
+    "text": "print(\"=\"*60)"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 13,
+    "text": "print(\"ZERO-HINT NLU TEST (100% IMPLICIT CONTEXT)\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 14,
+    "text": "print(\"=\"*60)"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 16,
+    "text": "print(\"[*] Building cognitive architecture...\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 33,
+    "text": "print(\"\\n\" + \"-\"*60)"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 34,
+    "text": "print(f\"RAW IMPLICIT INPUT: '{phrase}'\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 35,
+    "text": "print(\"-\" * 60)"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 41,
+    "text": "print(f\"Speech Act      : {intent_obj.speech_act}\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 42,
+    "text": "print(f\"Ambiguity Status: {intent_obj.ambiguity_status}\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 46,
+    "text": "print(f\"Intent Name     : {primary.intent_name}\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 47,
+    "text": "print(f\"Target Goal     : {primary.target_goal_name}\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 48,
+    "text": "print(f\"Confidence      : {primary.confidence_score}\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 49,
+    "text": "print(f\"Risk Level      : {primary.risk_level}\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 51,
+    "text": "print(\"Primary Hypothesis: NONE\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 54,
+    "text": "print(f\"System Asks     : {intent_obj.clarification_question}\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 57,
+    "text": "print(f\"ERROR: {e}\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 59,
+    "text": "print(f\"Time Taken      : {time.time() - start_time:.2f} seconds\")"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 61,
+    "text": "print(\"\\n\" + \"=\"*60)"
+   },
+   {
+    "kind": "PRINT_DEBUG",
+    "line": 62,
+    "text": "print(\"[*] ZERO-HINT TEST COMPLETE\")"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 56,
+    "text": "except Exception"
+   }
+  ],
+  "edges": [
+   {
+    "edge_id": "E06414",
+    "source_layer": "SG_ROOT_BOOT",
+    "source_node": "run_zero_hint_test",
+    "target_layer": "SG_COGNITION",
+    "target_node": "BrainBuilder.build_brain",
+    "signal_name": "BrainBuilder.build_brain",
+    "payload_or_schema": "db_path,authorize_organ_wakeup",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "test_zero_hint.py:17 -> systems/language/backup/brain_builder_pre_root_cause_fix.py:BrainBuilder.build_brain",
+    "note": ""
+   },
+   {
+    "edge_id": "E06415",
+    "source_layer": "SG_ROOT_BOOT",
+    "source_node": "<module>",
+    "target_layer": "SG_ROOT_BOOT",
+    "target_node": "run_zero_hint_test",
+    "signal_name": "run_zero_hint_test",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "test_zero_hint.py:65 -> test_zero_hint.py:run_zero_hint_test",
+    "note": ""
+   }
+  ],
+  "event_pubs": [],
+  "event_subs": []
+ }
+]

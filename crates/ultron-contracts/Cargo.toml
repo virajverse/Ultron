@@ -1,0 +1,9 @@
+[package]
+name = "ultron-contracts"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Pure, zero-dependency, no_std boundary contracts, epistemic primitives, events, and ports for ULTRON Brain."
+
+[dependencies]
+# INTENTIONALLY EMPTY — Law 20 (Universality): zero third-party dependencies allowed inside the Brain.

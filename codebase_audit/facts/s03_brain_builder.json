@@ -1,0 +1,1809 @@
+[
+ {
+  "path": "systems/__init__.py",
+  "slice": "s03_brain_builder",
+  "lines": 26,
+  "bytes": 976,
+  "doc": "",
+  "classes": [],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "sys",
+    "orig": "sys",
+    "module": "sys",
+    "rel": "",
+    "is_module": false,
+    "line": 1
+   },
+   {
+    "name": "types",
+    "orig": "types",
+    "module": "types",
+    "rel": "",
+    "is_module": false,
+    "line": 2
+   },
+   {
+    "name": "ValueSystem",
+    "orig": "ValueSystem",
+    "module": "systems.value.system",
+    "rel": "systems/value/system.py",
+    "is_module": false,
+    "line": 15
+   }
+  ],
+  "findings": [],
+  "edges": [],
+  "event_pubs": [],
+  "event_subs": []
+ },
+ {
+  "path": "systems/brain_builder.py",
+  "slice": "s03_brain_builder",
+  "lines": 352,
+  "bytes": 16383,
+  "doc": "==========================================================================\n UNIVERSE #1 BRAIN \u2014 AUTHORITATIVE PRODUCTION BRAIN BUILDER & FACTORY\n==========================================================================\nMain production factory for instantiating, dependency-wiring, and freezing\nthe Cognitive Brain Engine container and all 16 Cognitive Subsystems + Body Organs.\n==========================================================================",
+  "classes": [
+   {
+    "name": "SubsystemResolver",
+    "line": 18,
+    "end": 133,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Production Subsystem Resolver.\nDirectly loads real production implementations for all 16 Cognitive Subsystems\nand wires their configuration contracts.",
+    "methods": [
+     {
+      "name": "get_perception_system",
+      "line": 26,
+      "end": 51,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "get_attention_system",
+      "line": 54,
+      "end": 58,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "get_working_memory_system",
+      "line": 61,
+      "end": 65,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "get_long_term_memory_system",
+      "line": 68,
+      "end": 75,
+      "abstract": false,
+      "args": [
+       "db_path"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "get_world_model_system",
+      "line": 78,
+      "end": 80,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "get_prediction_system",
+      "line": 83,
+      "end": 85,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "get_goals_system",
+      "line": 88,
+      "end": 92,
+      "abstract": false,
+      "args": [
+       "db_path",
+       "cbr_db_path"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "get_values_system",
+      "line": 95,
+      "end": 97,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "get_decision_engine",
+      "line": 100,
+      "end": 102,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "get_learning_system",
+      "line": 105,
+      "end": 107,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "get_identity_system",
+      "line": 110,
+      "end": 112,
+      "abstract": false,
+      "args": [
+       "self_ref"
+      ],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "get_language_system",
+      "line": 115,
+      "end": 118,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "get_causal_reasoning_system",
+      "line": 121,
+      "end": 123,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "get_emotion_system",
+      "line": 126,
+      "end": 128,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     },
+     {
+      "name": "get_metacognition_system",
+      "line": 131,
+      "end": 133,
+      "abstract": false,
+      "args": [],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   },
+   {
+    "name": "BrainBuilder",
+    "line": 135,
+    "end": 352,
+    "abstract": false,
+    "attrs": [],
+    "bases": [],
+    "doc": "Authoritative Main Code Factory for instantiating and wiring the Brain container.\nEnforces LAW-001 (Single Authority) and LAW-002 (Cognitive Monopolization):\n- Brain holds exclusively the 16 cognitive subsystems.\n- Organs and physical actuators are wired via ConnectorDeviceAdapter at the Connector boundary.",
+    "methods": [
+     {
+      "name": "build_brain",
+      "line": 144,
+      "end": 352,
+      "abstract": false,
+      "args": [
+       "db_path",
+       "authorize_organ_wakeup"
+      ],
+      "async": false,
+      "doc": ""
+     }
+    ]
+   }
+  ],
+  "funcs": [],
+  "imports": [
+   {
+    "name": "os",
+    "orig": "os",
+    "module": "os",
+    "rel": "",
+    "is_module": false,
+    "line": 10
+   },
+   {
+    "name": "sys",
+    "orig": "sys",
+    "module": "sys",
+    "rel": "",
+    "is_module": false,
+    "line": 11
+   },
+   {
+    "name": "logging",
+    "orig": "logging",
+    "module": "logging",
+    "rel": "",
+    "is_module": false,
+    "line": 12
+   },
+   {
+    "name": "Dict",
+    "orig": "Dict",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 13
+   },
+   {
+    "name": "Any",
+    "orig": "Any",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 13
+   },
+   {
+    "name": "Optional",
+    "orig": "Optional",
+    "module": "typing",
+    "rel": "",
+    "is_module": false,
+    "line": 13
+   },
+   {
+    "name": "PerceptionSystem",
+    "orig": "PerceptionSystem",
+    "module": "systems.perception.system",
+    "rel": "systems/perception/system.py",
+    "is_module": false,
+    "line": 27
+   },
+   {
+    "name": "PerceptionConfig",
+    "orig": "PerceptionConfig",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 28
+   },
+   {
+    "name": "SensorFusion",
+    "orig": "SensorFusion",
+    "module": "systems.perception.pipeline.fusion",
+    "rel": "systems/perception/pipeline/fusion.py",
+    "is_module": false,
+    "line": 29
+   },
+   {
+    "name": "SceneBuilder",
+    "orig": "SceneBuilder",
+    "module": "systems.perception.pipeline.builder",
+    "rel": "systems/perception/pipeline/builder.py",
+    "is_module": false,
+    "line": 30
+   },
+   {
+    "name": "VisionPipeline",
+    "orig": "VisionPipeline",
+    "module": "systems.perception.pipeline.vision",
+    "rel": "systems/perception/pipeline/vision.py",
+    "is_module": false,
+    "line": 31
+   },
+   {
+    "name": "AudioPipeline",
+    "orig": "AudioPipeline",
+    "module": "systems.perception.pipeline.audio",
+    "rel": "systems/perception/pipeline/audio.py",
+    "is_module": false,
+    "line": 32
+   },
+   {
+    "name": "DetectorRegistry",
+    "orig": "DetectorRegistry",
+    "module": "systems.perception.system",
+    "rel": "systems/perception/system.py",
+    "is_module": false,
+    "line": 33
+   },
+   {
+    "name": "AttentionSystem",
+    "orig": "AttentionSystem",
+    "module": "systems.attention.system",
+    "rel": "systems/attention/system.py",
+    "is_module": false,
+    "line": 55
+   },
+   {
+    "name": "AttentionConfig",
+    "orig": "AttentionConfig",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 56
+   },
+   {
+    "name": "WorkingMemorySystem",
+    "orig": "WorkingMemorySystem",
+    "module": "systems.working_memory.system",
+    "rel": "systems/working_memory/system.py",
+    "is_module": false,
+    "line": 62
+   },
+   {
+    "name": "CapacityPolicy",
+    "orig": "CapacityPolicy",
+    "module": "systems.working_memory.policy",
+    "rel": "systems/working_memory/policy.py",
+    "is_module": false,
+    "line": 63
+   },
+   {
+    "name": "LongTermMemorySystem",
+    "orig": "LongTermMemorySystem",
+    "module": "systems.long_term_memory.system",
+    "rel": "systems/long_term_memory/system.py",
+    "is_module": false,
+    "line": 69
+   },
+   {
+    "name": "WorldModelSystem",
+    "orig": "WorldModelSystem",
+    "module": "systems.world_model.system",
+    "rel": "systems/world_model/system.py",
+    "is_module": false,
+    "line": 79
+   },
+   {
+    "name": "PredictionSystem",
+    "orig": "PredictionSystem",
+    "module": "systems.prediction.system",
+    "rel": "systems/prediction/system.py",
+    "is_module": false,
+    "line": 84
+   },
+   {
+    "name": "GoalSystem",
+    "orig": "GoalSystem",
+    "module": "systems.goal.system",
+    "rel": "systems/goal/system.py",
+    "is_module": false,
+    "line": 89
+   },
+   {
+    "name": "ValueSystem",
+    "orig": "ValueSystem",
+    "module": "systems.value.system",
+    "rel": "systems/value/system.py",
+    "is_module": false,
+    "line": 96
+   },
+   {
+    "name": "DecisionEngine",
+    "orig": "DecisionEngine",
+    "module": "systems.decision.system",
+    "rel": "systems/decision/system.py",
+    "is_module": false,
+    "line": 101
+   },
+   {
+    "name": "LearningFactory",
+    "orig": "LearningFactory",
+    "module": "systems.learning.factory",
+    "rel": "systems/learning/factory.py",
+    "is_module": false,
+    "line": 106
+   },
+   {
+    "name": "IdentitySystem",
+    "orig": "IdentitySystem",
+    "module": "systems.identity.system",
+    "rel": "systems/identity/system.py",
+    "is_module": false,
+    "line": 111
+   },
+   {
+    "name": "LanguageFactory",
+    "orig": "LanguageFactory",
+    "module": "systems.language.factory",
+    "rel": "systems/language/factory.py",
+    "is_module": false,
+    "line": 116
+   },
+   {
+    "name": "LanguageConfig",
+    "orig": "LanguageConfig",
+    "module": "systems.language.config",
+    "rel": "systems/language/config.py",
+    "is_module": false,
+    "line": 117
+   },
+   {
+    "name": "CausalReasoningEngine",
+    "orig": "CausalReasoningEngine",
+    "module": "systems.causal_reasoning.engine",
+    "rel": "systems/causal_reasoning/engine.py",
+    "is_module": false,
+    "line": 122
+   },
+   {
+    "name": "EmotionSystem",
+    "orig": "EmotionSystem",
+    "module": "systems.emotion.system",
+    "rel": "systems/emotion/system.py",
+    "is_module": false,
+    "line": 127
+   },
+   {
+    "name": "MetacognitionEngine",
+    "orig": "MetacognitionEngine",
+    "module": "systems.metacognition.engine",
+    "rel": "systems/metacognition/engine.py",
+    "is_module": false,
+    "line": 132
+   },
+   {
+    "name": "DeepNeuralFaceDetector",
+    "orig": "DeepNeuralFaceDetector",
+    "module": "systems.perception.pipeline.face_detector",
+    "rel": "systems/perception/pipeline/face_detector.py",
+    "is_module": false,
+    "line": 44
+   },
+   {
+    "name": "Brain",
+    "orig": "Brain",
+    "module": "brain",
+    "rel": "brain.py",
+    "is_module": false,
+    "line": 147
+   },
+   {
+    "name": "Executive",
+    "orig": "Executive",
+    "module": "systems.executive.executive",
+    "rel": "systems/executive/executive.py",
+    "is_module": false,
+    "line": 148
+   },
+   {
+    "name": "GoalEvaluationResult",
+    "orig": "GoalEvaluationResult",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 149
+   },
+   {
+    "name": "PrioritizedIntent",
+    "orig": "PrioritizedIntent",
+    "module": "models.cycle_models",
+    "rel": "models/cycle_models.py",
+    "is_module": false,
+    "line": 149
+   },
+   {
+    "name": "ConnectorDeviceAdapter",
+    "orig": "ConnectorDeviceAdapter",
+    "module": "systems.executive.connector_device_adapter",
+    "rel": "systems/executive/connector_device_adapter.py",
+    "is_module": false,
+    "line": 239
+   },
+   {
+    "name": "AudioConnectorAdapter",
+    "orig": "AudioConnectorAdapter",
+    "module": "Connector.adapters.audio_connector_adapter",
+    "rel": "Connector/adapters/audio_connector_adapter.py",
+    "is_module": false,
+    "line": 240
+   },
+   {
+    "name": "ActuatorManager",
+    "orig": "ActuatorManager",
+    "module": "Connector.actuators.actuator_manager",
+    "rel": "Connector/actuators/actuator_manager.py",
+    "is_module": false,
+    "line": 241
+   },
+   {
+    "name": "ConnectorEventBus",
+    "orig": "ConnectorEventBus",
+    "module": "Connector.connector_event_bus",
+    "rel": "Connector/connector_event_bus.py",
+    "is_module": false,
+    "line": 273
+   },
+   {
+    "name": "ConnectorStreamBridge",
+    "orig": "ConnectorStreamBridge",
+    "module": "Connector.connector_event_bus",
+    "rel": "Connector/connector_event_bus.py",
+    "is_module": false,
+    "line": 273
+   },
+   {
+    "name": "ExperienceEvolutionEngine",
+    "orig": "ExperienceEvolutionEngine",
+    "module": "systems.self_modification.evolution_engine",
+    "rel": "systems/self_modification/evolution_engine.py",
+    "is_module": false,
+    "line": 321
+   },
+   {
+    "name": "MouseActuator",
+    "orig": "MouseActuator",
+    "module": "Connector.actuators.mouse",
+    "rel": "Connector/actuators/mouse.py",
+    "is_module": false,
+    "line": 254
+   },
+   {
+    "name": "KeyboardActuator",
+    "orig": "KeyboardActuator",
+    "module": "Connector.actuators.keyboard",
+    "rel": "Connector/actuators/keyboard.py",
+    "is_module": false,
+    "line": 255
+   }
+  ],
+  "findings": [
+   {
+    "kind": "SQLITE_HANDLE",
+    "line": 71,
+    "text": "default_ltm = os.path.join(os.path.dirname(__file__), \"long_term_memory\", \"data\", \"ltm_memory.db\")"
+   },
+   {
+    "kind": "SQLITE_HANDLE",
+    "line": 163,
+    "text": "default_prod_ltm = os.path.normpath(os.path.join(os.path.dirname(__file__), \"long_term_memory\", \"data\", \"ltm_memory.db\"))"
+   },
+   {
+    "kind": "SQLITE_HANDLE",
+    "line": 168,
+    "text": "custom_goals_path = os.path.join(custom_dir, \"goals.db\")"
+   },
+   {
+    "kind": "SQLITE_HANDLE",
+    "line": 169,
+    "text": "custom_cbr_path = os.path.join(custom_dir, \"cbr_cases.db\")"
+   },
+   {
+    "kind": "SILENT_EXCEPT_PASS",
+    "line": 46,
+    "text": "except Exception: pass"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 46,
+    "text": "except Exception"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 150,
+    "text": "except Exception"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 268,
+    "text": "except Exception"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 283,
+    "text": "except Exception"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 344,
+    "text": "except Exception"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 250,
+    "text": "except Exception"
+   },
+   {
+    "kind": "BROAD_EXCEPT",
+    "line": 263,
+    "text": "except Exception"
+   }
+  ],
+  "edges": [
+   {
+    "edge_id": "E02529",
+    "source_layer": "SG_COGNITION",
+    "source_node": "SubsystemResolver.get_perception_system",
+    "target_layer": "SG_CONTRACTS",
+    "target_node": "PerceptionConfig",
+    "signal_name": "PerceptionConfig",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:35 -> models/cycle_models.py:PerceptionConfig",
+    "note": ""
+   },
+   {
+    "edge_id": "E02530",
+    "source_layer": "SG_COGNITION",
+    "source_node": "SubsystemResolver.get_perception_system",
+    "target_layer": "SG_COGNITION",
+    "target_node": "SensorFusion.__init__",
+    "signal_name": "SensorFusion.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:41 -> systems/perception/pipeline/fusion.py:SensorFusion.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02531",
+    "source_layer": "SG_COGNITION",
+    "source_node": "SubsystemResolver.get_perception_system",
+    "target_layer": "SG_COGNITION",
+    "target_node": "SensorFusion",
+    "signal_name": "SensorFusion",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:41 -> systems/perception/pipeline/fusion.py:SensorFusion",
+    "note": ""
+   },
+   {
+    "edge_id": "E02532",
+    "source_layer": "SG_COGNITION",
+    "source_node": "SubsystemResolver.get_perception_system",
+    "target_layer": "SG_COGNITION",
+    "target_node": "DetectorRegistry.__init__",
+    "signal_name": "DetectorRegistry.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:42 -> systems/perception/system.py:DetectorRegistry.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02533",
+    "source_layer": "SG_COGNITION",
+    "source_node": "SubsystemResolver.get_perception_system",
+    "target_layer": "SG_COGNITION",
+    "target_node": "DetectorRegistry",
+    "signal_name": "DetectorRegistry",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:42 -> systems/perception/system.py:DetectorRegistry",
+    "note": ""
+   },
+   {
+    "edge_id": "E02534",
+    "source_layer": "SG_COGNITION",
+    "source_node": "SubsystemResolver.get_perception_system",
+    "target_layer": "SG_COGNITION",
+    "target_node": "DetectorRegistry.register_detector",
+    "signal_name": "DetectorRegistry.register_detector",
+    "payload_or_schema": "detector_id,detector",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/brain_builder.py:45 -> systems/perception/system.py:DetectorRegistry.register_detector",
+    "note": ""
+   },
+   {
+    "edge_id": "E02535",
+    "source_layer": "SG_COGNITION",
+    "source_node": "SubsystemResolver.get_perception_system",
+    "target_layer": "SG_COGNITION",
+    "target_node": "DeepNeuralFaceDetector.__init__",
+    "signal_name": "DeepNeuralFaceDetector.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/brain_builder.py:45 -> systems/perception/pipeline/face_detector.py:DeepNeuralFaceDetector.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02536",
+    "source_layer": "SG_COGNITION",
+    "source_node": "SubsystemResolver.get_perception_system",
+    "target_layer": "SG_COGNITION",
+    "target_node": "DeepNeuralFaceDetector",
+    "signal_name": "DeepNeuralFaceDetector",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/brain_builder.py:45 -> systems/perception/pipeline/face_detector.py:DeepNeuralFaceDetector",
+    "note": ""
+   },
+   {
+    "edge_id": "E02537",
+    "source_layer": "SG_COGNITION",
+    "source_node": "SubsystemResolver.get_perception_system",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisionPipeline.__init__",
+    "signal_name": "VisionPipeline.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:48 -> systems/perception/pipeline/vision.py:VisionPipeline.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02538",
+    "source_layer": "SG_COGNITION",
+    "source_node": "SubsystemResolver.get_perception_system",
+    "target_layer": "SG_COGNITION",
+    "target_node": "VisionPipeline",
+    "signal_name": "VisionPipeline",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:48 -> systems/perception/pipeline/vision.py:VisionPipeline",
+    "note": ""
+   },
+   {
+    "edge_id": "E02539",
+    "source_layer": "SG_COGNITION",
+    "source_node": "SubsystemResolver.get_perception_system",
+    "target_layer": "SG_COGNITION",
+    "target_node": "AudioPipeline.__init__",
+    "signal_name": "AudioPipeline.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:49 -> systems/perception/pipeline/audio.py:AudioPipeline.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02540",
+    "source_layer": "SG_COGNITION",
+    "source_node": "SubsystemResolver.get_perception_system",
+    "target_layer": "SG_COGNITION",
+    "target_node": "AudioPipeline",
+    "signal_name": "AudioPipeline",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:49 -> systems/perception/pipeline/audio.py:AudioPipeline",
+    "note": ""
+   },
+   {
+    "edge_id": "E02541",
+    "source_layer": "SG_COGNITION",
+    "source_node": "SubsystemResolver.get_perception_system",
+    "target_layer": "SG_COGNITION",
+    "target_node": "SceneBuilder.__init__",
+    "signal_name": "SceneBuilder.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:50 -> systems/perception/pipeline/builder.py:SceneBuilder.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02542",
+    "source_layer": "SG_COGNITION",
+    "source_node": "SubsystemResolver.get_perception_system",
+    "target_layer": "SG_COGNITION",
+    "target_node": "SceneBuilder",
+    "signal_name": "SceneBuilder",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:50 -> systems/perception/pipeline/builder.py:SceneBuilder",
+    "note": ""
+   },
+   {
+    "edge_id": "E02543",
+    "source_layer": "SG_COGNITION",
+    "source_node": "SubsystemResolver.get_perception_system",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PerceptionSystem.__init__",
+    "signal_name": "PerceptionSystem.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:51 -> systems/perception/system.py:PerceptionSystem.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02544",
+    "source_layer": "SG_COGNITION",
+    "source_node": "SubsystemResolver.get_perception_system",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PerceptionSystem",
+    "signal_name": "PerceptionSystem",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:51 -> systems/perception/system.py:PerceptionSystem",
+    "note": ""
+   },
+   {
+    "edge_id": "E02545",
+    "source_layer": "SG_COGNITION",
+    "source_node": "SubsystemResolver.get_attention_system",
+    "target_layer": "SG_CONTRACTS",
+    "target_node": "AttentionConfig",
+    "signal_name": "AttentionConfig",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:57 -> models/cycle_models.py:AttentionConfig",
+    "note": ""
+   },
+   {
+    "edge_id": "E02546",
+    "source_layer": "SG_COGNITION",
+    "source_node": "SubsystemResolver.get_attention_system",
+    "target_layer": "SG_COGNITION",
+    "target_node": "AttentionSystem.__init__",
+    "signal_name": "AttentionSystem.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:58 -> systems/attention/system.py:AttentionSystem.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02547",
+    "source_layer": "SG_COGNITION",
+    "source_node": "SubsystemResolver.get_attention_system",
+    "target_layer": "SG_COGNITION",
+    "target_node": "AttentionSystem",
+    "signal_name": "AttentionSystem",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:58 -> systems/attention/system.py:AttentionSystem",
+    "note": ""
+   },
+   {
+    "edge_id": "E02548",
+    "source_layer": "SG_COGNITION",
+    "source_node": "SubsystemResolver.get_working_memory_system",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CapacityPolicy",
+    "signal_name": "CapacityPolicy",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:64 -> systems/working_memory/policy.py:CapacityPolicy",
+    "note": ""
+   },
+   {
+    "edge_id": "E02549",
+    "source_layer": "SG_COGNITION",
+    "source_node": "SubsystemResolver.get_working_memory_system",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "WorkingMemorySystem.__init__",
+    "signal_name": "WorkingMemorySystem.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:65 -> systems/working_memory/system.py:WorkingMemorySystem.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02550",
+    "source_layer": "SG_COGNITION",
+    "source_node": "SubsystemResolver.get_working_memory_system",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "WorkingMemorySystem",
+    "signal_name": "WorkingMemorySystem",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:65 -> systems/working_memory/system.py:WorkingMemorySystem",
+    "note": ""
+   },
+   {
+    "edge_id": "E02551",
+    "source_layer": "SG_COGNITION",
+    "source_node": "SubsystemResolver.get_long_term_memory_system",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "LongTermMemorySystem.__init__",
+    "signal_name": "LongTermMemorySystem.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:75 -> systems/long_term_memory/system.py:LongTermMemorySystem.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02552",
+    "source_layer": "SG_COGNITION",
+    "source_node": "SubsystemResolver.get_long_term_memory_system",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "LongTermMemorySystem",
+    "signal_name": "LongTermMemorySystem",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:75 -> systems/long_term_memory/system.py:LongTermMemorySystem",
+    "note": ""
+   },
+   {
+    "edge_id": "E02553",
+    "source_layer": "SG_COGNITION",
+    "source_node": "SubsystemResolver.get_world_model_system",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "WorldModelSystem.__init__",
+    "signal_name": "WorldModelSystem.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:80 -> systems/world_model/system.py:WorldModelSystem.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02554",
+    "source_layer": "SG_COGNITION",
+    "source_node": "SubsystemResolver.get_world_model_system",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "WorldModelSystem",
+    "signal_name": "WorldModelSystem",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:80 -> systems/world_model/system.py:WorldModelSystem",
+    "note": ""
+   },
+   {
+    "edge_id": "E02555",
+    "source_layer": "SG_COGNITION",
+    "source_node": "SubsystemResolver.get_prediction_system",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionSystem.__init__",
+    "signal_name": "PredictionSystem.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:85 -> systems/prediction/system.py:PredictionSystem.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02556",
+    "source_layer": "SG_COGNITION",
+    "source_node": "SubsystemResolver.get_prediction_system",
+    "target_layer": "SG_COGNITION",
+    "target_node": "PredictionSystem",
+    "signal_name": "PredictionSystem",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:85 -> systems/prediction/system.py:PredictionSystem",
+    "note": ""
+   },
+   {
+    "edge_id": "E02557",
+    "source_layer": "SG_COGNITION",
+    "source_node": "SubsystemResolver.get_goals_system",
+    "target_layer": "SG_COGNITION",
+    "target_node": "GoalSystem.__init__",
+    "signal_name": "GoalSystem.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:91 -> systems/goal/system.py:GoalSystem.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02558",
+    "source_layer": "SG_COGNITION",
+    "source_node": "SubsystemResolver.get_goals_system",
+    "target_layer": "SG_COGNITION",
+    "target_node": "GoalSystem",
+    "signal_name": "GoalSystem",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:91 -> systems/goal/system.py:GoalSystem",
+    "note": ""
+   },
+   {
+    "edge_id": "E02559",
+    "source_layer": "SG_COGNITION",
+    "source_node": "SubsystemResolver.get_goals_system",
+    "target_layer": "SG_COGNITION",
+    "target_node": "GoalSystem.__init__",
+    "signal_name": "GoalSystem.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:92 -> systems/goal/system.py:GoalSystem.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02560",
+    "source_layer": "SG_COGNITION",
+    "source_node": "SubsystemResolver.get_goals_system",
+    "target_layer": "SG_COGNITION",
+    "target_node": "GoalSystem",
+    "signal_name": "GoalSystem",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:92 -> systems/goal/system.py:GoalSystem",
+    "note": ""
+   },
+   {
+    "edge_id": "E02561",
+    "source_layer": "SG_COGNITION",
+    "source_node": "SubsystemResolver.get_values_system",
+    "target_layer": "SG_COGNITION",
+    "target_node": "ValueSystem.__init__",
+    "signal_name": "ValueSystem.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:97 -> systems/value/system.py:ValueSystem.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02562",
+    "source_layer": "SG_COGNITION",
+    "source_node": "SubsystemResolver.get_values_system",
+    "target_layer": "SG_COGNITION",
+    "target_node": "ValueSystem",
+    "signal_name": "ValueSystem",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:97 -> systems/value/system.py:ValueSystem",
+    "note": ""
+   },
+   {
+    "edge_id": "E02563",
+    "source_layer": "SG_COGNITION",
+    "source_node": "SubsystemResolver.get_decision_engine",
+    "target_layer": "SG_COGNITION",
+    "target_node": "DecisionEngine.__init__",
+    "signal_name": "DecisionEngine.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:102 -> systems/decision/system.py:DecisionEngine.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02564",
+    "source_layer": "SG_COGNITION",
+    "source_node": "SubsystemResolver.get_decision_engine",
+    "target_layer": "SG_COGNITION",
+    "target_node": "DecisionEngine",
+    "signal_name": "DecisionEngine",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:102 -> systems/decision/system.py:DecisionEngine",
+    "note": ""
+   },
+   {
+    "edge_id": "E02565",
+    "source_layer": "SG_COGNITION",
+    "source_node": "SubsystemResolver.get_learning_system",
+    "target_layer": "SG_COGNITION",
+    "target_node": "LearningFactory.create_system",
+    "signal_name": "LearningFactory.create_system",
+    "payload_or_schema": "config,registry",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:107 -> systems/learning/factory.py:LearningFactory.create_system",
+    "note": ""
+   },
+   {
+    "edge_id": "E02566",
+    "source_layer": "SG_COGNITION",
+    "source_node": "SubsystemResolver.get_identity_system",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "IdentitySystem.__init__",
+    "signal_name": "IdentitySystem.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:112 -> Connector/identity_system.py:IdentitySystem.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02567",
+    "source_layer": "SG_COGNITION",
+    "source_node": "SubsystemResolver.get_identity_system",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "IdentitySystem",
+    "signal_name": "IdentitySystem",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:112 -> systems/identity/system.py:IdentitySystem",
+    "note": ""
+   },
+   {
+    "edge_id": "E02568",
+    "source_layer": "SG_COGNITION",
+    "source_node": "SubsystemResolver.get_language_system",
+    "target_layer": "SG_COGNITION",
+    "target_node": "LanguageFactory.create_system",
+    "signal_name": "LanguageFactory.create_system",
+    "payload_or_schema": "config,registry,provider_config",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:118 -> systems/language/factory.py:LanguageFactory.create_system",
+    "note": ""
+   },
+   {
+    "edge_id": "E02569",
+    "source_layer": "SG_COGNITION",
+    "source_node": "SubsystemResolver.get_language_system",
+    "target_layer": "SG_COGNITION",
+    "target_node": "LanguageConfig",
+    "signal_name": "LanguageConfig",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:118 -> systems/language/config.py:LanguageConfig",
+    "note": ""
+   },
+   {
+    "edge_id": "E02570",
+    "source_layer": "SG_COGNITION",
+    "source_node": "SubsystemResolver.get_causal_reasoning_system",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalReasoningEngine.__init__",
+    "signal_name": "CausalReasoningEngine.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:123 -> systems/causal_reasoning/engine.py:CausalReasoningEngine.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02571",
+    "source_layer": "SG_COGNITION",
+    "source_node": "SubsystemResolver.get_causal_reasoning_system",
+    "target_layer": "SG_MEMORY_STORES",
+    "target_node": "CausalReasoningEngine",
+    "signal_name": "CausalReasoningEngine",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:123 -> systems/causal_reasoning/engine.py:CausalReasoningEngine",
+    "note": ""
+   },
+   {
+    "edge_id": "E02572",
+    "source_layer": "SG_COGNITION",
+    "source_node": "SubsystemResolver.get_emotion_system",
+    "target_layer": "SG_COGNITION",
+    "target_node": "EmotionSystem.__init__",
+    "signal_name": "EmotionSystem.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:128 -> systems/emotion/system.py:EmotionSystem.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02573",
+    "source_layer": "SG_COGNITION",
+    "source_node": "SubsystemResolver.get_emotion_system",
+    "target_layer": "SG_COGNITION",
+    "target_node": "EmotionSystem",
+    "signal_name": "EmotionSystem",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:128 -> systems/emotion/system.py:EmotionSystem",
+    "note": ""
+   },
+   {
+    "edge_id": "E02574",
+    "source_layer": "SG_COGNITION",
+    "source_node": "SubsystemResolver.get_metacognition_system",
+    "target_layer": "SG_COGNITION",
+    "target_node": "MetacognitionEngine.__init__",
+    "signal_name": "MetacognitionEngine.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:133 -> systems/metacognition/engine.py:MetacognitionEngine.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02575",
+    "source_layer": "SG_COGNITION",
+    "source_node": "SubsystemResolver.get_metacognition_system",
+    "target_layer": "SG_COGNITION",
+    "target_node": "MetacognitionEngine",
+    "signal_name": "MetacognitionEngine",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:133 -> systems/metacognition/engine.py:MetacognitionEngine",
+    "note": ""
+   },
+   {
+    "edge_id": "E02576",
+    "source_layer": "SG_COGNITION",
+    "source_node": "BrainBuilder.build_brain",
+    "target_layer": "SG_ROOT_BOOT",
+    "target_node": "Brain.__init__",
+    "signal_name": "Brain.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:153 -> brain.py:Brain.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02577",
+    "source_layer": "SG_COGNITION",
+    "source_node": "BrainBuilder.build_brain",
+    "target_layer": "SG_ROOT_BOOT",
+    "target_node": "Brain",
+    "signal_name": "Brain",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:153 -> brain.py:Brain",
+    "note": ""
+   },
+   {
+    "edge_id": "E02578",
+    "source_layer": "SG_COGNITION",
+    "source_node": "BrainBuilder.build_brain",
+    "target_layer": "SG_EXEC",
+    "target_node": "Executive.__init__",
+    "signal_name": "Executive.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:213 -> systems/executive/executive.py:Executive.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02579",
+    "source_layer": "SG_COGNITION",
+    "source_node": "BrainBuilder.build_brain",
+    "target_layer": "SG_EXEC",
+    "target_node": "Executive",
+    "signal_name": "Executive",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:213 -> systems/executive/executive.py:Executive",
+    "note": ""
+   },
+   {
+    "edge_id": "E02580",
+    "source_layer": "SG_COGNITION",
+    "source_node": "BrainBuilder.build_brain",
+    "target_layer": "SG_EXEC",
+    "target_node": "ConnectorDeviceAdapter.__init__",
+    "signal_name": "ConnectorDeviceAdapter.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/brain_builder.py:243 -> systems/executive/connector_device_adapter.py:ConnectorDeviceAdapter.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02581",
+    "source_layer": "SG_COGNITION",
+    "source_node": "BrainBuilder.build_brain",
+    "target_layer": "SG_EXEC",
+    "target_node": "ConnectorDeviceAdapter",
+    "signal_name": "ConnectorDeviceAdapter",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/brain_builder.py:243 -> systems/executive/connector_device_adapter.py:ConnectorDeviceAdapter",
+    "note": ""
+   },
+   {
+    "edge_id": "E02582",
+    "source_layer": "SG_COGNITION",
+    "source_node": "BrainBuilder.build_brain",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "AudioConnectorAdapter.__init__",
+    "signal_name": "AudioConnectorAdapter.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/brain_builder.py:247 -> Connector/adapters/audio_connector_adapter.py:AudioConnectorAdapter.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02583",
+    "source_layer": "SG_COGNITION",
+    "source_node": "BrainBuilder.build_brain",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "AudioConnectorAdapter",
+    "signal_name": "AudioConnectorAdapter",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/brain_builder.py:247 -> Connector/adapters/audio_connector_adapter.py:AudioConnectorAdapter",
+    "note": ""
+   },
+   {
+    "edge_id": "E02584",
+    "source_layer": "SG_COGNITION",
+    "source_node": "BrainBuilder.build_brain",
+    "target_layer": "SG_EXEC",
+    "target_node": "ConnectorDeviceAdapter.wire_mouth_organ",
+    "signal_name": "ConnectorDeviceAdapter.wire_mouth_organ",
+    "payload_or_schema": "mouth",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/brain_builder.py:248 -> systems/executive/connector_device_adapter.py:ConnectorDeviceAdapter.wire_mouth_organ",
+    "note": ""
+   },
+   {
+    "edge_id": "E02585",
+    "source_layer": "SG_COGNITION",
+    "source_node": "BrainBuilder.build_brain",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "ActuatorManager.__init__",
+    "signal_name": "ActuatorManager.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/brain_builder.py:256 -> Runtime/organs/manipulator/actuators/actuator_manager.py:ActuatorManager.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02586",
+    "source_layer": "SG_COGNITION",
+    "source_node": "BrainBuilder.build_brain",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "ActuatorManager",
+    "signal_name": "ActuatorManager",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/brain_builder.py:256 -> Connector/actuators/actuator_manager.py:ActuatorManager",
+    "note": ""
+   },
+   {
+    "edge_id": "E02587",
+    "source_layer": "SG_COGNITION",
+    "source_node": "BrainBuilder.build_brain",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "ActuatorManager.register_actuator",
+    "signal_name": "ActuatorManager.register_actuator",
+    "payload_or_schema": "actuator_id,adapter",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/brain_builder.py:259 -> Runtime/organs/manipulator/actuators/actuator_manager.py:ActuatorManager.register_actuator",
+    "note": ""
+   },
+   {
+    "edge_id": "E02588",
+    "source_layer": "SG_COGNITION",
+    "source_node": "BrainBuilder.build_brain",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "MouseActuator.__init__",
+    "signal_name": "MouseActuator.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/brain_builder.py:259 -> Runtime/organs/manipulator/actuators/mouse.py:MouseActuator.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02589",
+    "source_layer": "SG_COGNITION",
+    "source_node": "BrainBuilder.build_brain",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "MouseActuator",
+    "signal_name": "MouseActuator",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/brain_builder.py:259 -> Connector/actuators/mouse.py:MouseActuator",
+    "note": ""
+   },
+   {
+    "edge_id": "E02590",
+    "source_layer": "SG_COGNITION",
+    "source_node": "BrainBuilder.build_brain",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "ActuatorManager.register_actuator",
+    "signal_name": "ActuatorManager.register_actuator",
+    "payload_or_schema": "actuator_id,adapter",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/brain_builder.py:260 -> Runtime/organs/manipulator/actuators/actuator_manager.py:ActuatorManager.register_actuator",
+    "note": ""
+   },
+   {
+    "edge_id": "E02591",
+    "source_layer": "SG_COGNITION",
+    "source_node": "BrainBuilder.build_brain",
+    "target_layer": "SG_RUNTIME",
+    "target_node": "KeyboardActuator.__init__",
+    "signal_name": "KeyboardActuator.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/brain_builder.py:260 -> Runtime/organs/manipulator/actuators/keyboard.py:KeyboardActuator.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02592",
+    "source_layer": "SG_COGNITION",
+    "source_node": "BrainBuilder.build_brain",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "KeyboardActuator",
+    "signal_name": "KeyboardActuator",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/brain_builder.py:260 -> Connector/actuators/keyboard.py:KeyboardActuator",
+    "note": ""
+   },
+   {
+    "edge_id": "E02593",
+    "source_layer": "SG_COGNITION",
+    "source_node": "BrainBuilder.build_brain",
+    "target_layer": "SG_EXEC",
+    "target_node": "ConnectorDeviceAdapter.wire_actuator_manager",
+    "signal_name": "ConnectorDeviceAdapter.wire_actuator_manager",
+    "payload_or_schema": "manager",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/brain_builder.py:261 -> systems/executive/connector_device_adapter.py:ConnectorDeviceAdapter.wire_actuator_manager",
+    "note": ""
+   },
+   {
+    "edge_id": "E02594",
+    "source_layer": "SG_COGNITION",
+    "source_node": "BrainBuilder.build_brain",
+    "target_layer": "SG_EXEC",
+    "target_node": "Executive.register_device",
+    "signal_name": "Executive.register_device",
+    "payload_or_schema": "adapter",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/brain_builder.py:266 -> systems/executive/executive.py:Executive.register_device",
+    "note": ""
+   },
+   {
+    "edge_id": "E02595",
+    "source_layer": "SG_COGNITION",
+    "source_node": "BrainBuilder.build_brain",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "ConnectorEventBus.get_instance",
+    "signal_name": "ConnectorEventBus.get_instance",
+    "payload_or_schema": "cls",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/brain_builder.py:275 -> Connector/connector_event_bus.py:ConnectorEventBus.get_instance",
+    "note": ""
+   },
+   {
+    "edge_id": "E02596",
+    "source_layer": "SG_COGNITION",
+    "source_node": "BrainBuilder.build_brain",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "ConnectorStreamBridge.__init__",
+    "signal_name": "ConnectorStreamBridge.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/brain_builder.py:276 -> Connector/connector_event_bus.py:ConnectorStreamBridge.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02597",
+    "source_layer": "SG_COGNITION",
+    "source_node": "BrainBuilder.build_brain",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "ConnectorStreamBridge",
+    "signal_name": "ConnectorStreamBridge",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/brain_builder.py:276 -> Connector/connector_event_bus.py:ConnectorStreamBridge",
+    "note": ""
+   },
+   {
+    "edge_id": "E02598",
+    "source_layer": "SG_COGNITION",
+    "source_node": "BrainBuilder.build_brain",
+    "target_layer": "SG_CONNECTOR",
+    "target_node": "ConnectorStreamBridge.start_passive_stream",
+    "signal_name": "ConnectorStreamBridge.start_passive_stream",
+    "payload_or_schema": "void",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/brain_builder.py:281 -> Connector/connector_event_bus.py:ConnectorStreamBridge.start_passive_stream",
+    "note": ""
+   },
+   {
+    "edge_id": "E02599",
+    "source_layer": "SG_COGNITION",
+    "source_node": "BrainBuilder.build_brain",
+    "target_layer": "SG_ROOT_BOOT",
+    "target_node": "Brain.register_system",
+    "signal_name": "Brain.register_system",
+    "payload_or_schema": "system",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:287 -> brain.py:Brain.register_system",
+    "note": ""
+   },
+   {
+    "edge_id": "E02600",
+    "source_layer": "SG_COGNITION",
+    "source_node": "BrainBuilder.build_brain",
+    "target_layer": "SG_ROOT_BOOT",
+    "target_node": "Brain.register_system",
+    "signal_name": "Brain.register_system",
+    "payload_or_schema": "system",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:288 -> brain.py:Brain.register_system",
+    "note": ""
+   },
+   {
+    "edge_id": "E02601",
+    "source_layer": "SG_COGNITION",
+    "source_node": "BrainBuilder.build_brain",
+    "target_layer": "SG_ROOT_BOOT",
+    "target_node": "Brain.register_system",
+    "signal_name": "Brain.register_system",
+    "payload_or_schema": "system",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:289 -> brain.py:Brain.register_system",
+    "note": ""
+   },
+   {
+    "edge_id": "E02602",
+    "source_layer": "SG_COGNITION",
+    "source_node": "BrainBuilder.build_brain",
+    "target_layer": "SG_ROOT_BOOT",
+    "target_node": "Brain.register_system",
+    "signal_name": "Brain.register_system",
+    "payload_or_schema": "system",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:290 -> brain.py:Brain.register_system",
+    "note": ""
+   },
+   {
+    "edge_id": "E02603",
+    "source_layer": "SG_COGNITION",
+    "source_node": "BrainBuilder.build_brain",
+    "target_layer": "SG_ROOT_BOOT",
+    "target_node": "Brain.register_system",
+    "signal_name": "Brain.register_system",
+    "payload_or_schema": "system",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:291 -> brain.py:Brain.register_system",
+    "note": ""
+   },
+   {
+    "edge_id": "E02604",
+    "source_layer": "SG_COGNITION",
+    "source_node": "BrainBuilder.build_brain",
+    "target_layer": "SG_ROOT_BOOT",
+    "target_node": "Brain.register_system",
+    "signal_name": "Brain.register_system",
+    "payload_or_schema": "system",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:292 -> brain.py:Brain.register_system",
+    "note": ""
+   },
+   {
+    "edge_id": "E02605",
+    "source_layer": "SG_COGNITION",
+    "source_node": "BrainBuilder.build_brain",
+    "target_layer": "SG_ROOT_BOOT",
+    "target_node": "Brain.register_system",
+    "signal_name": "Brain.register_system",
+    "payload_or_schema": "system",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:293 -> brain.py:Brain.register_system",
+    "note": ""
+   },
+   {
+    "edge_id": "E02606",
+    "source_layer": "SG_COGNITION",
+    "source_node": "BrainBuilder.build_brain",
+    "target_layer": "SG_ROOT_BOOT",
+    "target_node": "Brain.register_system",
+    "signal_name": "Brain.register_system",
+    "payload_or_schema": "system",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:294 -> brain.py:Brain.register_system",
+    "note": ""
+   },
+   {
+    "edge_id": "E02607",
+    "source_layer": "SG_COGNITION",
+    "source_node": "BrainBuilder.build_brain",
+    "target_layer": "SG_ROOT_BOOT",
+    "target_node": "Brain.register_system",
+    "signal_name": "Brain.register_system",
+    "payload_or_schema": "system",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:295 -> brain.py:Brain.register_system",
+    "note": ""
+   },
+   {
+    "edge_id": "E02608",
+    "source_layer": "SG_COGNITION",
+    "source_node": "BrainBuilder.build_brain",
+    "target_layer": "SG_ROOT_BOOT",
+    "target_node": "Brain.register_system",
+    "signal_name": "Brain.register_system",
+    "payload_or_schema": "system",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:296 -> brain.py:Brain.register_system",
+    "note": ""
+   },
+   {
+    "edge_id": "E02609",
+    "source_layer": "SG_COGNITION",
+    "source_node": "BrainBuilder.build_brain",
+    "target_layer": "SG_ROOT_BOOT",
+    "target_node": "Brain.register_system",
+    "signal_name": "Brain.register_system",
+    "payload_or_schema": "system",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:297 -> brain.py:Brain.register_system",
+    "note": ""
+   },
+   {
+    "edge_id": "E02610",
+    "source_layer": "SG_COGNITION",
+    "source_node": "BrainBuilder.build_brain",
+    "target_layer": "SG_ROOT_BOOT",
+    "target_node": "Brain.register_system",
+    "signal_name": "Brain.register_system",
+    "payload_or_schema": "system",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:298 -> brain.py:Brain.register_system",
+    "note": ""
+   },
+   {
+    "edge_id": "E02611",
+    "source_layer": "SG_COGNITION",
+    "source_node": "BrainBuilder.build_brain",
+    "target_layer": "SG_ROOT_BOOT",
+    "target_node": "Brain.register_system",
+    "signal_name": "Brain.register_system",
+    "payload_or_schema": "system",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:299 -> brain.py:Brain.register_system",
+    "note": ""
+   },
+   {
+    "edge_id": "E02612",
+    "source_layer": "SG_COGNITION",
+    "source_node": "BrainBuilder.build_brain",
+    "target_layer": "SG_ROOT_BOOT",
+    "target_node": "Brain.register_system",
+    "signal_name": "Brain.register_system",
+    "payload_or_schema": "system",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:300 -> brain.py:Brain.register_system",
+    "note": ""
+   },
+   {
+    "edge_id": "E02613",
+    "source_layer": "SG_COGNITION",
+    "source_node": "BrainBuilder.build_brain",
+    "target_layer": "SG_ROOT_BOOT",
+    "target_node": "Brain.register_system",
+    "signal_name": "Brain.register_system",
+    "payload_or_schema": "system",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:301 -> brain.py:Brain.register_system",
+    "note": ""
+   },
+   {
+    "edge_id": "E02614",
+    "source_layer": "SG_COGNITION",
+    "source_node": "BrainBuilder.build_brain",
+    "target_layer": "SG_ROOT_BOOT",
+    "target_node": "Brain.register_system",
+    "signal_name": "Brain.register_system",
+    "payload_or_schema": "system",
+    "transport_type": "CALL",
+    "wire_status": "LIVE_WIRED",
+    "provenance": "systems/brain_builder.py:302 -> brain.py:Brain.register_system",
+    "note": ""
+   },
+   {
+    "edge_id": "E02615",
+    "source_layer": "SG_COGNITION",
+    "source_node": "BrainBuilder.build_brain",
+    "target_layer": "SG_ROOT_BOOT",
+    "target_node": "Brain.register_system",
+    "signal_name": "Brain.register_system",
+    "payload_or_schema": "system",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/brain_builder.py:307 -> brain.py:Brain.register_system",
+    "note": ""
+   },
+   {
+    "edge_id": "E02616",
+    "source_layer": "SG_COGNITION",
+    "source_node": "BrainBuilder.build_brain",
+    "target_layer": "SG_COGNITION",
+    "target_node": "ExperienceEvolutionEngine.__init__",
+    "signal_name": "ExperienceEvolutionEngine.__init__",
+    "payload_or_schema": "construct",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/brain_builder.py:322 -> systems/self_modification/evolution_engine.py:ExperienceEvolutionEngine.__init__",
+    "note": ""
+   },
+   {
+    "edge_id": "E02617",
+    "source_layer": "SG_COGNITION",
+    "source_node": "BrainBuilder.build_brain",
+    "target_layer": "SG_COGNITION",
+    "target_node": "ExperienceEvolutionEngine",
+    "signal_name": "ExperienceEvolutionEngine",
+    "payload_or_schema": "-",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/brain_builder.py:322 -> systems/self_modification/evolution_engine.py:ExperienceEvolutionEngine",
+    "note": ""
+   },
+   {
+    "edge_id": "E02618",
+    "source_layer": "SG_COGNITION",
+    "source_node": "BrainBuilder.build_brain",
+    "target_layer": "SG_COGNITION",
+    "target_node": "ExperienceEvolutionEngine.hydrate_subsystems",
+    "signal_name": "ExperienceEvolutionEngine.hydrate_subsystems",
+    "payload_or_schema": "subsystems",
+    "transport_type": "CALL",
+    "wire_status": "CONDITIONAL",
+    "provenance": "systems/brain_builder.py:340 -> systems/self_modification/evolution_engine.py:ExperienceEvolutionEngine.hydrate_subsystems",
+    "note": ""
+   }
+  ],
+  "event_pubs": [],
+  "event_subs": []
+ }
+]

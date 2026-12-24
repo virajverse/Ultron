@@ -1,0 +1,288 @@
+====================================================================================================
+               VIRAJVERSE BRAIN_MIND: CONNECTOR LAYER DEEP SCAN & AUDIT REPORT
+====================================================================================================
+Total Files Scanned: 227 Files (Active Code, Configs, Layouts, Documents)
+Target Directory: e:\Taliyo Tech\VirajVerse\Brain_Mind\Connector
+Language & Ecosystem: Python 3.13, C++ (Win32 Hooks), Java (Android Companion), XML, Markdown
+====================================================================================================
+
+[1] CONNECTOR LAYER KA ASLI KAAM AUR ARCHITECTURE (CORE PURPOSE)
+----------------------------------------------------------------------------------------------------
+Connector Layer Brain_Mind universe ka 'Physical-to-Cognitive Bridge' (Nervous System) hai.
+Iska mukhya kaam Brain Core (Cognitive / Executive / Memory / Decision) ko direct hardware dependencies
+se separate (insulate) rakhna hai:
+
+1. Sensory Ingestion (Inbound):
+   - Physical camera, microphone, screen pixels, clipboard, window states, aur file events ko OS se capture karke
+     standard sensory frames (SensoryReading, AudioPayload, ScreenFrame) me wrap karke Sensory Dispatcher ke
+     through Cognitive Organs (Visual Cortex, Ear, Retina) ko bhejna.
+
+2. Motor Actuation (Outbound):
+   - Executive / Decision systems se aane wale motor action commands (Mouse click, keyboard press, speech TTS,
+     Android touch/gestures) ko hardware drivers tak route karna aur Closed-Loop Execution Verification lena.
+
+3. Multi-Body & Device Management:
+   - Multiple devices (Windows Laptop, Android Phones, Robots, Drones, Cloud Instances) ko register karna,
+     unke health parameters track karna, aur dynamic capability score (FPS/Resolution throttle) negotiate karna.
+
+4. Reality Preservation & Safety:
+   - Dummy ya fake hardware values invent karne par pabandi lagana (Reality Preservation Constitution).
+   - Agar sensor disconnect ya crash ho jaye to seedha ERROR ya None return karna, fake simulated data nahi.
+   - Watchdog ke zariye local crashes detect karna aur Brain Core ko freeze hone se bachana.
+
+
+====================================================================================================
+[2] DETAILED FOLDER-BY-FOLDER & FILE-BY-FILE AUDIT (HAR FILE KA KAAM AUR STATUS)
+====================================================================================================
+
+----------------------------------------------------------------------------------------------------
+A. ROOT LEVEL FILES (20 Files | 111,849 Bytes | 2,110 Lines)
+----------------------------------------------------------------------------------------------------
+1. __init__.py (131 bytes, 6 lines)
+   - Kaam: Connector package ko initialize karta hai aur public interfaces expose karta hai.
+   - Status: [ACTIVE / ESSENTIAL]
+
+2. body_manager.py (3,387 bytes, 90 lines)
+   - Kaam: Multi-body instances (e.g. 'Android Body #1 (Viraj\'s Phone)', 'Laptop Body #1') ko register karta hai,
+     unke canonical names assign karta hai, aur lifecycle (CONNECTED, OFFLINE, DEGRADED) track karta hai.
+   - Status: [ACTIVE / PRODUCTION CORE]
+
+3. capability_negotiation.py (2,708 bytes, 59 lines)
+   - Kaam: Hardware constraints (RAM, CPU, Bandwidth) ke mutabiq dynamic FPS aur Resolution negotiate/throttle karta hai.
+   - Status: [ACTIVE / PRODUCTION CORE]
+
+4. command_router.py (3,938 bytes, 103 lines)
+   - Kaam: Brain Core se aane wale downstream execution commands ko target hardware handler tak bhejta hai
+     aur strict Command Acknowledgment (ACK), latency tracking, aur timeout handle karta hai.
+   - Status: [ACTIVE / PRODUCTION CORE]
+
+5. compatibility.py (2,771 bytes, 62 lines)
+   - Kaam: Brain system requirements aur hardware limits ke beech compatibility score calculate karta hai.
+   - Status: [ACTIVE / CORE]
+
+6. config_manager.py (1,225 bytes, 29 lines)
+   - Kaam: Individual sensory adapters ke dynamic configurations (sampling rate, display resolution) ko manage karta hai.
+   - Status: [ACTIVE / UTILITY]
+
+7. connector_constitution.md (62,590 bytes, 936 lines)
+   - Kaam: Universal Connector Layer ka Supreme Constitution. Ye Reality Preservation, Error Codes, Multi-body
+     rules, Thread Safety aur Zero-Brain-Crash policies define karta hai.
+   - Status: [ACTIVE / CONSTITUTIONAL LAW]
+
+8. connector_event_bus.py (6,629 bytes, 156 lines)
+   - Kaam: Fast pub/sub asynchronous event bus jo sensory streams ko active triggers aur perception system me stream karta hai.
+   - Status: [ACTIVE / HIGH PERFORMANCE CORE]
+
+9. discovery_manager.py (2,678 bytes, 68 lines)
+   - Kaam: Local network me Brain companion devices aur network endpoints ko discover karne ka manager.
+   - Status: [ACTIVE / NETWORKING]
+
+10. health_manager.py (4,320 bytes, 115 lines)
+    - Kaam: Hardware temperature, battery level, CPU load, aur thermal throttling monitor karta hai.
+    - Status: [ACTIVE / TELEMETRY & HEALTH]
+
+11. identity_system.py (944 bytes, 27 lines)
+    - Kaam: Device hardware fingerprints se unique, deterministic Body UUID generate karta hai.
+    - Status: [ACTIVE / SECURITY]
+
+12. migration_matrix.md (2,040 bytes, 12 lines)
+    - Kaam: Connector Constitution migration tracking doc.
+    - Status: [DOCUMENTATION / INFORMATIVE]
+
+13. organ_memory.py (2,493 bytes, 62 lines)
+    - Kaam: Physical hardware organ profiles (camera specs, mic profiles) ko disk par cache karta hai aur cognitive leaks sanitize karta hai.
+    - Status: [ACTIVE / CACHING]
+
+14. organ_registry.py (3,567 bytes, 86 lines)
+    - Kaam: Registered sensory/motor organs ki hierarchical tree structure maintain karta hai.
+    - Status: [ACTIVE / REGISTRY]
+
+15. plugin_loader.py (1,094 bytes, 25 lines)
+    - Kaam: External hardware adapters ko dynamically load karta hai.
+    - Status: [ACTIVE / EXTENSION]
+
+16. security.py (1,985 bytes, 56 lines)
+    - Kaam: Body authentication, organ authorization tokens, aur payload encryption/decryption manage karta hai.
+    - Status: [ACTIVE / SECURITY]
+
+17. telemetry_manager.py (1,243 bytes, 40 lines)
+    - Kaam: Packet transit latency, FPS, aur dropped frames ka telemetry record karta hai.
+    - Status: [ACTIVE / METRICS]
+
+18. time_sync_manager.py (1,612 bytes, 39 lines)
+    - Kaam: Remote bodies (Android/Robot) aur Brain Host ke clock drift offset ko NTP alignment se synchronize karta hai.
+    - Status: [ACTIVE / TIME SYNC]
+
+19. version_manager.py (1,161 bytes, 27 lines)
+    - Kaam: Connector API version compatibility checks karta hai.
+    - Status: [ACTIVE / VERSIONING]
+
+20. watchdog.py (5,333 bytes, 112 lines)
+    - Kaam: Heartbeat ping monitor jo kisi bhi stuck adapter ya driver ko detect karke local recovery trigger karta hai.
+    - Status: [ACTIVE / CRITICAL RESILIENCY]
+
+
+----------------------------------------------------------------------------------------------------
+B. SENSORY & MOTOR ADAPTERS (14 Files | 92,579 Bytes | 2,397 Lines)
+----------------------------------------------------------------------------------------------------
+1. adapters/__init__.py (666 bytes) -> Exposes all active adapters. [ACTIVE]
+2. adapters/base.py (12,145 bytes, 327 lines) -> BaseSensorAdapter base class with lifecycle & error tracking. [ACTIVE CORE]
+3. adapters/screen.py (16,330 bytes, 442 lines) -> High-res Display & Screen capture adapter using win32/PIL driver. [ACTIVE CORE]
+4. adapters/camera.py (13,565 bytes, 368 lines) -> Physical webcam/USB camera sensory adapter. [ACTIVE CORE]
+5. adapters/audio.py (12,107 bytes, 307 lines) -> Microphone sensory input adapter (Inbound Audio to Ear). [ACTIVE CORE]
+6. adapters/audio_connector_adapter.py (3,318 bytes, 75 lines) -> Mouth-to-Speaker motor audio packet routing adapter (Outbound Audio). [ACTIVE CORE]
+7. adapters/android_connector_adapter.py (8,870 bytes, 205 lines) -> Server-side adapter handling WebSocket connection from Android Companion APK. [ACTIVE CORE]
+8. adapters/clipboard.py (3,938 bytes, 115 lines) -> OS clipboard change detection adapter. [ACTIVE]
+9. adapters/file_system.py (4,664 bytes, 134 lines) -> File system directory watcher adapter. [ACTIVE]
+10. adapters/window_state.py (4,778 bytes, 135 lines) -> Active window title, focus, and bounds tracker adapter. [ACTIVE]
+11. adapters/dispatcher.py (2,543 bytes, 67 lines) -> Sensory dispatcher interface routing frames into organ queues. [ACTIVE CORE]
+12. adapters/input_hooks.py (4,644 bytes, 126 lines) -> Python ctypes wrapper for C++ low-level mouse/keyboard hooks. [ACTIVE CORE]
+13. adapters/cpp/include/input_hooks.h (332 bytes, 13 lines) -> C++ header for Win32 low-level hooks. [ACTIVE C++]
+14. adapters/cpp/src/input_hooks.cpp (4,679 bytes, 147 lines) -> Production Win32 C++ low-level event hook implementation. [ACTIVE C++]
+
+
+----------------------------------------------------------------------------------------------------
+C. HARDWARE DRIVERS (7 Files | 34,944 Bytes | 882 Lines)
+----------------------------------------------------------------------------------------------------
+1. drivers/base.py (1,011 bytes, 38 lines) -> BaseDriver abstract class. [ACTIVE CORE]
+2. drivers/android_driver.py (8,227 bytes, 176 lines) -> Android hardware communication driver (Gestures, Payment pre-flight). [ACTIVE CORE]
+3. drivers/audio_driver.py (12,553 bytes, 308 lines) -> Dual-engine audio driver (AudioInputDriver for Mic, AudioDriver for TTS speaker). [ACTIVE CORE]
+4. drivers/camera_driver.py (2,261 bytes, 60 lines) -> OpenCV hardware webcam driver. [ACTIVE CORE]
+5. drivers/screen/pil_driver.py (9,850 bytes, 268 lines) -> Production Win32 ctypes & PIL fast screen capture driver. [ACTIVE CORE]
+6. drivers/screen/__init__.py (67 bytes) -> Driver module init. [ACTIVE]
+7. drivers/input_driver.py (975 bytes, 31 lines) -> [DEAD CODE / UNUSED STUB]
+   * REASON: Is file me read() dummy coordinates return karta hai aur write() me pass likha hai.
+     Asli implementation adapters/input_hooks.py + cpp/src/input_hooks.cpp me hai.
+
+
+----------------------------------------------------------------------------------------------------
+D. DIAGNOSTICS MODULE (4 Files | 3,343 Bytes | 93 Lines)
+----------------------------------------------------------------------------------------------------
+1. diagnostics/crash_report.py (842 bytes, 25 lines) -> Hardware driver exception crash log formatter. [UTILITY / VERIFICATION ONLY]
+2. diagnostics/health_report.py (848 bytes, 24 lines) -> Thermal/battery diagnostic report generator. [UTILITY / VERIFICATION ONLY]
+3. diagnostics/latency_report.py (789 bytes, 21 lines) -> Transit latency report aggregator. [UTILITY / VERIFICATION ONLY]
+4. diagnostics/performance_report.py (864 bytes, 23 lines) -> Packet loss and FPS diagnostic generator. [UTILITY / VERIFICATION ONLY]
+
+
+----------------------------------------------------------------------------------------------------
+E. ACTUATORS FOLDER (15 Files | 6,626 Bytes | 167 Lines) -> [BACKWARD COMPATIBILITY SHIMS]
+----------------------------------------------------------------------------------------------------
+* NOTE: Actuators ko canonical location (Runtime/organs/manipulator/actuators/) me migrate kiya ja chuka hai.
+  Connector/actuators/ ke andar saari files 1-line re-export shims hain taaki purane tests break na hon:
+
+1. actuators/__init__.py (1,922 bytes) -> Explicitly states 'Backward Compatibility Shim'. [COMPATIBILITY SHIM]
+2. actuators/actuator_manager.py (113 bytes) -> Re-exports Runtime ActuatorManager. [COMPATIBILITY SHIM]
+3. actuators/base.py (109 bytes) -> Re-exports Runtime BaseActuatorAdapter. [COMPATIBILITY SHIM]
+4. actuators/capability_registry.py (122 bytes) -> Re-exports Runtime CapabilityRegistry. [COMPATIBILITY SHIM]
+5. actuators/execution_journal.py (106 bytes) -> Re-exports Runtime ExecutionJournal. [COMPATIBILITY SHIM]
+6. actuators/interfaces.py (147 bytes) -> Re-exports Runtime IActuatorManager. [COMPATIBILITY SHIM]
+7. actuators/keyboard.py (121 bytes) -> Re-exports Runtime KeyboardActuator. [COMPATIBILITY SHIM]
+8. actuators/motor_queue.py (98 bytes) -> Re-exports Runtime MotorQueue. [COMPATIBILITY SHIM]
+9. actuators/mouse.py (115 bytes) -> Re-exports Runtime MouseActuator. [COMPATIBILITY SHIM]
+10. actuators/screen.py (101 bytes) -> Re-exports Runtime ScreenActuator. [COMPATIBILITY SHIM]
+11. actuators/session.py (160 bytes) -> Re-exports Runtime ManipulationSessionTracker. [COMPATIBILITY SHIM]
+12. actuators/speaker.py (104 bytes) -> Re-exports Runtime SpeakerActuator. [COMPATIBILITY SHIM]
+13. actuators/touch.py (98 bytes) -> Re-exports Runtime TouchActuator. [COMPATIBILITY SHIM]
+14. actuators/trajectory_engine.py (106 bytes) -> Re-exports Runtime TrajectoryEngine. [COMPATIBILITY SHIM]
+15. actuators/verification_engine.py (3,204 bytes) -> [DUPLICATE CODE]
+    * Canonical active file is Runtime/organs/manipulator/verification_engine.py.
+
+
+----------------------------------------------------------------------------------------------------
+F. ANDROID COMPANION (KOTLIN PROTOTYPES vs FULL JAVA PROJECT)
+----------------------------------------------------------------------------------------------------
+1. Connector/android_companion/ (5 Kotlin Files | 4,435 Bytes | 127 Lines) -> [DEAD / OBSOLETE PROTOTYPES]
+   * BrainAccessibilityService.kt (1.4 KB) -> Incomplete early Kotlin stub.
+   * BrainDeviceAdminReceiver.kt (0.6 KB)  -> Incomplete early Kotlin stub.
+   * BrainWebSocketClient.kt (0.7 KB)      -> Incomplete early Kotlin stub.
+   * FamilySetupWelcomeUI.kt (0.7 KB)      -> Incomplete early Kotlin stub.
+   * ScreenCaptureService.kt (0.9 KB)      -> Incomplete early Kotlin stub.
+   * REASON: Ye 5 Kotlin files early stage ke mock/prototypes the. Inka complete, production-ready,
+     full-fledged version Java me Connector/android_companion_project/ ke andar likha gaya hai.
+
+2. Connector/android_companion_project/ (130 Files | 3.59 MB | 40,920 Lines) -> [ACTIVE / PRODUCTION ANDROID APP]
+   * Complete Android Studio project (Gradle, Manifest, Java Source, XML Layouts, Keystore, Raw Audios).
+   * BrainWebSocketClient.java (91 KB, 1,940 lines) - Full resilient WebSocket client with TLS/WSS, Reconnect, Heartbeats.
+   * BrainAccessibilityService.java (28 KB, 680 lines) - Real Accessibility DOM tree extractor & Gesture dispatcher.
+   * ScreenCaptureService.java (16.5 KB, 390 lines) - Real MediaProjection screen frame streamer.
+   * AntiTheftLocationEngine.java, CallActivity.java, ChatActivity.java, SirenAlertActivity.java, etc.
+
+
+----------------------------------------------------------------------------------------------------
+G. VERIFICATION SUITE (32 Files | 123,000 Bytes | 2,943 Lines) -> [ACTIVE TEST SUITE]
+----------------------------------------------------------------------------------------------------
+1. verification/connector_release_certification.py -> Master entrypoint to execute full certification suite.
+2. verification/core/runner.py -> Core test execution engine with score calculation.
+3. verification/core/base_test.py, registry.py, result.py -> Base classes for test registration and assertions.
+4. 24 Specialized Validation Files:
+   - connector_architecture_validation.py, connector_boundary_validation.py, connector_capability_validation.py,
+     connector_command_router_validation.py, connector_compatibility_validation.py, connector_constitution_validation.py,
+     connector_device_validation.py, connector_driver_validation.py, connector_event_bus_validation.py,
+     connector_freeze_validation.py, connector_multi_body_validation.py, connector_organ_memory_validation.py,
+     connector_performance_validation.py, connector_recovery_validation.py, connector_security_validation.py,
+     connector_sensor_validation.py, connector_stress_validation.py, connector_thread_safety_validation.py,
+     connector_time_sync_validation.py, connector_watchdog_validation.py, etc.
+
+
+====================================================================================================
+[3] EXACT LIST OF UNUSED / DEAD / DUPLICATE / OBSOLETE FILES (JO KISI KAAM KE NAHI HAIN)
+====================================================================================================
+
+Neeche di gayi files ya to empty/mock stubs hain, ya superseded prototype hain, ya backward compatibility
+ke liye chhode gaye shims hain:
+
+----------------------------------------------------------------------------------------------------
+CATEGORY 1: PROTOTYPE / DEAD CODE (Completely Safe to Delete or Archive)
+----------------------------------------------------------------------------------------------------
+1. Connector\drivers\input_driver.py
+   - Reason: Isme sirf dummy {"last_key": None, "mouse_pos": (0, 0)} aur pass hai.
+     Real input capture Connector\adapters\input_hooks.py (C++ Win32 DLL) me hota hai.
+
+2. Connector\android_companion\BrainAccessibilityService.kt
+3. Connector\android_companion\BrainDeviceAdminReceiver.kt
+4. Connector\android_companion\BrainWebSocketClient.kt
+5. Connector\android_companion\FamilySetupWelcomeUI.kt
+6. Connector\android_companion\ScreenCaptureService.kt
+   - Reason: Ye 5 Kotlin files adhuri mock files hain. Inka complete production Java code
+     Connector\android_companion_project\src\com\virajverse\brain\ ke andar hai (91KB client, 28KB service).
+     Ye folder (Connector\android_companion) kisi bhi build process ya runtime me use nahi hota.
+
+----------------------------------------------------------------------------------------------------
+CATEGORY 2: DUPLICATE IMPLEMENTATION
+----------------------------------------------------------------------------------------------------
+7. Connector\actuators\verification_engine.py
+   - Reason: Ye file exact copy hai jo Runtime\organs\manipulator\verification_engine.py me upgraded
+     models (Runtime.organs.manipulator.manipulator_models) ke sath active hai.
+
+----------------------------------------------------------------------------------------------------
+CATEGORY 3: BACKWARD COMPATIBILITY SHIMS (Lightweight re-exports)
+----------------------------------------------------------------------------------------------------
+8. Connector\actuators\actuator_manager.py
+9. Connector\actuators\base.py
+10. Connector\actuators\capability_registry.py
+11. Connector\actuators\execution_journal.py
+12. Connector\actuators\interfaces.py
+13. Connector\actuators\keyboard.py
+14. Connector\actuators\motor_queue.py
+15. Connector\actuators\mouse.py
+16. Connector\actuators\screen.py
+17. Connector\actuators\session.py
+18. Connector\actuators\speaker.py
+19. Connector\actuators\touch.py
+20. Connector\actuators\trajectory_engine.py
+21. Connector\actuators\__init__.py
+    - Reason: Actuator subsystem canonical taur par Runtime\organs\manipulator\actuators\ me shift ho chuka hai.
+      Ye files sirf purani import statements ko forward karti hain.
+
+====================================================================================================
+[4] SUMMARY & RECOMMENDATIONS
+====================================================================================================
+- Total Files in Connector: 227
+- Production Active & Essential Files: 206 Files (Core Managers, Adapters, C++ Hooks, Java Android App, Verification Suite)
+- Pure Dead / Mock / Prototype Files (No purpose): 6 Files (input_driver.py + 5 Kotlin files in android_companion/)
+- Duplicate Legacy File: 1 File (actuators/verification_engine.py)
+- Backward Compatibility Shims: 14 Files (actuators/*.py)
+
+====================================================================================================
+REPORT GENERATED BY: Antigravity Autonomous Brain Engineering Agent
+====================================================================================================

@@ -1,0 +1,3378 @@
+//! `BrainKernel` — unified, pure, zero-dependency, `#![no_std]` cognitive kernel.
+//!
+//! Coordinates:
+//! - O(1) `Arc`-backed Single Coherent World with Bayesian log-odds belief fusion,
+//! - Invariant `SelfLocus` vs drift-guarded evolving `IdentityProfile`,
+//! - Reference-only `MindFrame`, `ConsciousState`, 5-driver `AttentionSystem` (with Bayesian surprise),
+//! - 4-signal structural `Meaning` grounding & ambiguity margin gate,
+//! - Bounded preservative `EpisodicMemory`,
+//! - Contrastive Shannon-IG `KnowledgeBase` (numeric split discovery, distractor rejection, rule flips),
+//! - Prediction-Error `Learning` + Tier-1 Constitutional Lock + `Unknown` suspension,
+//! - Backlog-driven `Consolidation` (splitting/merging/compression),
+//! - `Metacognition` (Brier score, 10-bin ECE, CUSUM drift alarm),
+//! - Multi-step bounded beam `Prediction` planner,
+//! - Side-effect-free Tier-1/Tier-2 `Value` + `VoI`,
+//! - Anytime `Decision` with intent expiration & duplicate-report rejection,
+//! - Pure `Language` translation boundary,
+//! - Exact FIPS 180-4 SHA-256 `state_digest_hex()` for bit-exact live-vs-replay verification.
+
+use alloc::collections::BTreeMap;
+use alloc::format;
+use alloc::string::{String, ToString};
+use alloc::vec::Vec;
+
+use ultron_contracts::{
+    ActionIntent, ActionOutcomeReport, CapabilityAdvertisement, CausalSeq, ChannelHealth,
+    DecisionRegime, EntityId, EpisodeId, EpisodeOutcomeKind, EpisodeRecordEvent, EpistemicStatus,
+    ExecutionStatus, FaultSeverity, FeatureEffect, FeatureMap, FeaturePredicate, FeatureValue,
+    GoalId, GoalOrigin, GoalState, GroundedAssertion, HealthFault, HypothesisId,
+    IdentityComponentKind, KernelError, KernelEvent, LanguageInboundCandidate,
+    LanguageOutboundSpec, MonotonicTick, ObservationEnvelope, ObservationId, OutboundCommKind,
+    ProvenanceId, RelationId, Reliability, ReliabilityOrUnknown, ReversibilityClass, SelfId,
+    Sha256, SignalPayload, StampedEvent, WorldStratum, safe_clamp,
+};
+
+use crate::analogy::{CausalGraph, GraphIsomorphismMatch, match_principle_to_graph};
+use crate::attention::{AttentionDrivers, AttentionSystem, bayesian_surprise};
+use crate::autolearn::{DelayedCauseEstimate, EligibilityBuffer, ObservedDelta, diff_features};
+use crate::bootstrap::InnatePriors;
+use crate::concepts::LatentConceptEngine;
+use crate::consciousness::{AwarenessMode, ConsciousState};
+use crate::decision::{DecisionEngine, DecisionOutput};
+use crate::dialogue::DialogueState;
+use crate::experiments::{
+    ConfoundingReport, RivalHypothesis, check_backdoor_confounding,
+    select_most_informative_experiment,
+};
+use crate::goals::{GoalSystem, ResourceClaim};
+use crate::knowledge::{KnowledgeBase, KnowledgePrinciple, derive_quadratic_features};
+use crate::language::{build_outbound_spec, prepare_inbound_for_mind};
+use crate::learning::{evaluate_prediction_error, guard_constitutional_lock};
+use crate::maintenance::{ConsolidationReport, maybe_consolidate};
+use crate::math_depth::{
+    ClaimEvidence, check_continuous_confounding, discover_causal_dag, fit_ode_euler,
+    fit_polynomial_bic,
+};
+use crate::meaning::{ConstructedMeaning, construct_meaning_structural_with_thresholds};
+use crate::memory::EpisodicMemory;
+use crate::metacognition::MetacognitionEngine;
+use crate::mind::{CognitiveRef, MindFrame};
+use crate::prediction::{
+    ActionCandidate, MultiStepPlan, PredictedTrajectory, plan_hierarchical, plan_mcts_uct,
+    plan_multi_step, rollout_candidate_with_goal,
+};
+use crate::scm::{StructuralCausalModel, StructuralEquation};
+use crate::self_evolve::{EvolutionOutcome, SelfEvolutionEngine};
+use crate::self_identity::{CreatorAuthGuard, IdentityProfile, SelfLocus};
+use crate::skills::MacroSkillLibrary;
+use crate::spatial::{SpatialPose, SpatialWorldIndex, Vec3};
+use crate::tom::{BeliefAsymmetry, TheoryOfMind};
+use crate::value::{CandidateObjectives, compute_pareto_front, evaluate_candidate};
+use crate::world::{SingleWorld, WorldSnapshot};
+
+const DEFAULT_MAX_EPISODES_BEFORE_COMPRESS: usize = 160;
+const MAX_CONT_HISTORY: usize = 48;
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct StepOutput {
+    pub emitted_events: Vec<StampedEvent>,
+    pub outbound_intents: Vec<ActionIntent>,
+    pub outbound_comm: Option<LanguageOutboundSpec>,
+    pub faults: Vec<HealthFault>,
+    pub mind_frame: MindFrame,
+    pub conscious_state: ConsciousState,
+    pub constructed_meanings: Vec<ConstructedMeaning>,
+}
+
+/// The complete pure, `#![no_std]`, zero-dependency ULTRON Brain Kernel.
+#[derive(Clone, Debug)]
+pub struct BrainKernel {
+    pub priors: InnatePriors,
+    self_locus: SelfLocus,
+    identity: IdentityProfile,
+    world: SingleWorld,
+    attention: AttentionSystem,
+    memory: EpisodicMemory,
+    knowledge: KnowledgeBase,
+    metacognition: MetacognitionEngine,
+    goals: GoalSystem,
+    decision: DecisionEngine,
+    concepts: LatentConceptEngine,
+    skills: MacroSkillLibrary,
+    evolution: SelfEvolutionEngine,
+    spatial: SpatialWorldIndex,
+    scm: StructuralCausalModel,
+    tom: TheoryOfMind,
+    dialogue: DialogueState,
+    creator_auth: CreatorAuthGuard,
+    eligibility: EligibilityBuffer,
+    last_observed_features: FeatureMap,
+    numeric_history: Vec<(MonotonicTick, BTreeMap<String, f64>)>,
+    numeric_history_total: usize,
+    last_numeric_discovery_total: usize,
+    active_multi_step_plan: Option<MultiStepPlan>,
+    last_awareness_mode: AwarenessMode,
+    next_seq: CausalSeq,
+    last_tick: MonotonicTick,
+    episode_counter: u64,
+    hypothesis_counter: u64,
+    consolidation_counter: u64,
+    error_accumulator: f64,
+}
+
+impl BrainKernel {
+    /// Day-0 cold-start initialization (`docs/01 §3.6`): zero domain facts, zero memories,
+    /// strictly the 4 innate priors + invariant content-free `SelfId`.
+    pub fn genesis(self_id: SelfId, priors: InnatePriors) -> Result<(Self, StampedEvent), KernelError> {
+        let (self_locus, init_ev) = SelfLocus::initialize(self_id)?;
+        let stamped = StampedEvent {
+            seq: CausalSeq(1),
+            tick: MonotonicTick::ZERO,
+            event: init_ev,
+        };
+        let kernel = Self {
+            self_locus,
+            identity: IdentityProfile::new(),
+            world: SingleWorld::empty(),
+            attention: AttentionSystem::new(8, 0.08, 6)
+                .with_safety_threshold(priors.safety_bypass_threshold),
+            memory: EpisodicMemory::new(),
+            knowledge: KnowledgeBase::with_priors(
+                priors.passive_observation_weight,
+                priors.max_rule_depth,
+            ),
+            metacognition: MetacognitionEngine::new(),
+            goals: GoalSystem::new(),
+            decision: DecisionEngine::new(),
+            concepts: LatentConceptEngine::new(),
+            skills: MacroSkillLibrary::new(),
+            evolution: SelfEvolutionEngine::from_priors(&priors),
+            spatial: SpatialWorldIndex::default(),
+            scm: StructuralCausalModel::new(),
+            tom: TheoryOfMind::new(),
+            dialogue: DialogueState::new(),
+            creator_auth: CreatorAuthGuard::default(),
+            eligibility: EligibilityBuffer::new(6),
+            last_observed_features: FeatureMap::new(),
+            numeric_history: Vec::new(),
+            numeric_history_total: 0,
+            last_numeric_discovery_total: 0,
+            active_multi_step_plan: None,
+            last_awareness_mode: AwarenessMode::ActiveInteractive,
+            priors,
+            next_seq: CausalSeq(2),
+            last_tick: MonotonicTick::ZERO,
+            episode_counter: 0,
+            hypothesis_counter: 0,
+            consolidation_counter: 0,
+            error_accumulator: 0.0,
+        };
+        Ok((kernel, stamped))
+    }
+
+    /// Deterministically reconstructs the entire Brain from its single append-only Event Log.
+    pub fn replay_from_log(
+        priors: InnatePriors,
+        events: &[StampedEvent],
+    ) -> Result<Self, KernelError> {
+        let first = events
+            .first()
+            .ok_or_else(|| KernelError::InvalidEventReplay("event log is empty".to_string()))?;
+        let self_id = match &first.event {
+            KernelEvent::SelfInitialized { self_id } => self_id.clone(),
+            _ => {
+                return Err(KernelError::InvalidEventReplay(
+                    "first event must be SelfInitialized".to_string(),
+                ));
+            }
+        };
+
+        let (mut kernel, _) = Self::genesis(self_id, priors)?;
+        let mut expected_seq = CausalSeq(2);
+        for stamped in events.iter().skip(1) {
+            if stamped.seq != expected_seq {
+                return Err(KernelError::InvalidEventReplay(format!(
+                    "causal sequence gap: expected {}, got {}",
+                    expected_seq.0, stamped.seq.0
+                )));
+            }
+            kernel.apply_replay_event(stamped);
+            expected_seq = expected_seq.next();
+        }
+        kernel.next_seq = expected_seq;
+        Ok(kernel)
+    }
+
+    /// Computes canonical SHA-256 hex digest over all persistent cognitive state.
+    pub fn state_digest_hex(&self) -> String {
+        let mut h = Sha256::new();
+        h.update_str(self.self_locus.id().as_str());
+        h.update_u64(self.next_seq.0);
+        h.update_u64(self.last_tick.0);
+        h.update_u64(self.episode_counter);
+        h.update_u64(self.hypothesis_counter);
+        h.update_u64(self.consolidation_counter);
+        self.world.hash_into(&mut h);
+        self.identity.hash_into(&mut h);
+        self.memory.hash_into(&mut h);
+        self.knowledge.hash_into(&mut h);
+        self.metacognition.hash_into(&mut h);
+        self.goals.hash_into(&mut h);
+        self.decision.hash_into(&mut h);
+        self.concepts.hash_into(&mut h);
+        self.skills.hash_into(&mut h);
+        self.evolution.hash_into(&mut h);
+        self.spatial.hash_into(&mut h);
+        self.scm.hash_into(&mut h);
+        self.tom.hash_into(&mut h);
+        self.dialogue.hash_into(&mut h);
+        self.creator_auth.hash_into(&mut h);
+        h.finalize_hex()
+    }
+
+    fn apply_replay_event(&mut self, stamped: &StampedEvent) {
+        if stamped.tick > self.last_tick {
+            self.last_tick = stamped.tick;
+        }
+        self.world
+            .replay_event(stamped.seq, stamped.tick, &stamped.event);
+        self.identity.replay_event(&stamped.event);
+        self.memory.replay_event(stamped.tick, &stamped.event);
+        self.knowledge.replay_event(&stamped.event);
+        self.goals.replay_event(&stamped.event);
+        self.metacognition.replay_event(&stamped.event);
+        self.decision.replay_event(stamped.tick, &stamped.event);
+        self.concepts.replay_event(&stamped.event);
+        self.skills.replay_event(&stamped.event);
+        self.evolution.replay_event(&stamped.event);
+        self.spatial.replay_event(&stamped.event);
+        self.scm.replay_event(&stamped.event);
+        self.tom.replay_event(&stamped.event);
+        self.dialogue.replay_event(&stamped.event);
+        self.creator_auth.replay_event(&stamped.event);
+        if matches!(
+            &stamped.event,
+            KernelEvent::PolicyEvolved { .. } | KernelEvent::PolicyRolledBack { .. }
+        ) {
+            self.apply_evolved_policy();
+        }
+        match &stamped.event {
+            KernelEvent::EpisodeRecorded(_) => {
+                self.episode_counter = self.episode_counter.saturating_add(1);
+            }
+            KernelEvent::HypothesisRecorded { hypothesis_id, .. } => {
+                // Only advance `hypothesis_counter` for counter-minted IDs (never `dag-`/`poly-`/`ode-`).
+                let id_s = hypothesis_id.as_str();
+                if let Some(num_s) = id_s
+                    .strip_prefix("hyp-")
+                    .or_else(|| id_s.strip_prefix("ana-hyp-"))
+                    .or_else(|| id_s.strip_prefix("delay-hyp-"))
+                    .or_else(|| id_s.strip_prefix("iso-hyp-"))
+                {
+                    if let Ok(v) = num_s.parse::<u64>() {
+                        if v > self.hypothesis_counter {
+                            self.hypothesis_counter = v;
+                        }
+                    }
+                }
+            }
+            KernelEvent::ConsolidationCompleted { .. } => {
+                self.consolidation_counter = self.consolidation_counter.saturating_add(1);
+            }
+            _ => {}
+        }
+    }
+
+    fn stamp(&mut self, tick: MonotonicTick, event: KernelEvent) -> StampedEvent {
+        let seq = self.next_seq;
+        self.next_seq = self.next_seq.next();
+        if tick > self.last_tick {
+            self.last_tick = tick;
+        }
+        StampedEvent { seq, tick, event }
+    }
+
+    pub fn self_id(&self) -> &SelfId {
+        self.self_locus.id()
+    }
+
+    pub fn identity(&self) -> &IdentityProfile {
+        &self.identity
+    }
+
+    /// O(1) structural-sharing immutable snapshot of the single coherent World (`docs/01 §3.5`).
+    pub fn world_snapshot(&self) -> WorldSnapshot {
+        self.world.snapshot()
+    }
+
+    pub fn memory(&self) -> &EpisodicMemory {
+        &self.memory
+    }
+
+    pub fn knowledge(&self) -> &KnowledgeBase {
+        &self.knowledge
+    }
+
+    pub fn goals(&self) -> &GoalSystem {
+        &self.goals
+    }
+
+    pub fn metacognition(&self) -> &MetacognitionEngine {
+        &self.metacognition
+    }
+
+    pub fn pending_intent_count(&self) -> usize {
+        self.decision.pending_count()
+    }
+
+    pub fn last_tick(&self) -> MonotonicTick {
+        self.last_tick
+    }
+
+    pub fn last_observed_features(&self) -> &FeatureMap {
+        &self.last_observed_features
+    }
+
+    pub fn eligibility(&self) -> &EligibilityBuffer {
+        &self.eligibility
+    }
+
+    pub fn concepts(&self) -> &LatentConceptEngine {
+        &self.concepts
+    }
+
+    pub fn skills(&self) -> &MacroSkillLibrary {
+        &self.skills
+    }
+
+    pub fn evolution(&self) -> &SelfEvolutionEngine {
+        &self.evolution
+    }
+
+    pub fn spatial(&self) -> &SpatialWorldIndex {
+        &self.spatial
+    }
+
+    pub fn scm(&self) -> &StructuralCausalModel {
+        &self.scm
+    }
+
+    pub fn tom(&self) -> &TheoryOfMind {
+        &self.tom
+    }
+
+    pub fn dialogue(&self) -> &DialogueState {
+        &self.dialogue
+    }
+
+    pub fn creator_auth(&self) -> &CreatorAuthGuard {
+        &self.creator_auth
+    }
+
+    /// Configures or rotates external HMAC-SHA256 creator secret (zero hardcoded secrets inside
+    /// Brain) while preserving `last_nonce` monotonically so rotation never enables replay.
+    pub fn configure_creator_secret(&mut self, secret: Vec<u8>) {
+        self.creator_auth.rotate_secret(secret);
+    }
+
+    /// Updates a 3D entity pose, flags teleport anomalies explicitly via `HealthFault`.
+    pub fn update_spatial_pose(
+        &mut self,
+        tick: MonotonicTick,
+        entity_id: EntityId,
+        position: Vec3,
+        half_extents: Vec3,
+    ) -> Option<(SpatialPose, Vec<StampedEvent>)> {
+        let (pose, ev) = self
+            .spatial
+            .update_pose(entity_id.clone(), position, half_extents, tick)?;
+        let mut stamped = alloc::vec![self.stamp(tick, ev)];
+        if pose.teleport_detected {
+            let fault = HealthFault {
+                subsystem: "spatial:kinematics".to_string(),
+                severity: FaultSeverity::Warning,
+                code: "SPATIAL_TELEPORT_ANOMALY".to_string(),
+                detail: format!(
+                    "entity {} jumped beyond max_speed_per_tick at tick {}",
+                    entity_id.as_str(),
+                    tick.0
+                ),
+                tick,
+            };
+            stamped.push(self.stamp(tick, KernelEvent::FaultRecorded(fault)));
+        }
+        Some((pose, stamped))
+    }
+
+    /// Links a TMS justification premise (`dependent` inferred from `premise`).
+    pub fn link_premise_dependency(
+        &mut self,
+        tick: MonotonicTick,
+        premise: EntityId,
+        dependent: EntityId,
+    ) -> Option<StampedEvent> {
+        let ev = self.world.link_premise_dependency(premise, dependent)?;
+        let stamped = self.stamp(tick, ev);
+        self.world.sync_cursor(stamped.seq, tick);
+        Some(stamped)
+    }
+
+    /// Executes cycle-safe TMS retraction cascade downgrading downstream `Inferred` beliefs.
+    pub fn retract_belief_cascade(
+        &mut self,
+        tick: MonotonicTick,
+        root_premise: &EntityId,
+        reason: &str,
+    ) -> Vec<StampedEvent> {
+        let evs = self
+            .world
+            .retract_belief_cascade(self.next_seq, tick, root_premise, reason);
+        let mut out = Vec::with_capacity(evs.len());
+        for ev in evs {
+            out.push(self.stamp(tick, ev));
+        }
+        out
+    }
+
+    pub fn register_scm_equation(
+        &mut self,
+        tick: MonotonicTick,
+        eq: StructuralEquation,
+    ) -> Vec<StampedEvent> {
+        let evs = self.scm.register_equation(eq);
+        let mut out = Vec::with_capacity(evs.len());
+        for ev in evs {
+            out.push(self.stamp(tick, ev));
+        }
+        out
+    }
+
+    pub fn scm_intervene(
+        &self,
+        base_env: &BTreeMap<String, f64>,
+        interventions: &BTreeMap<String, f64>,
+    ) -> BTreeMap<String, f64> {
+        self.scm.intervene(base_env, interventions)
+    }
+
+    pub fn scm_counterfactual(
+        &self,
+        observed: &BTreeMap<String, f64>,
+        interventions: &BTreeMap<String, f64>,
+    ) -> BTreeMap<String, f64> {
+        self.scm.counterfactual(observed, interventions)
+    }
+
+    pub fn record_agent_belief(
+        &mut self,
+        tick: MonotonicTick,
+        agent_id: &str,
+        key: String,
+        value: Option<FeatureValue>,
+        status: EpistemicStatus,
+        confidence: Reliability,
+    ) -> Option<StampedEvent> {
+        let ev = self
+            .tom
+            .record_agent_belief(agent_id, key, value, status, confidence, tick)?;
+        Some(self.stamp(tick, ev))
+    }
+
+    pub fn detect_agent_asymmetries(
+        &self,
+        agent_id: &str,
+        brain_features: &FeatureMap,
+    ) -> Vec<BeliefAsymmetry> {
+        self.tom.detect_asymmetries(agent_id, brain_features)
+    }
+
+    pub fn record_dialogue_turn(
+        &mut self,
+        tick: MonotonicTick,
+        agent_id: String,
+        referent_entities: Vec<EntityId>,
+        open_clarification_id: Option<String>,
+        resolved_clarification_id: Option<String>,
+        topic_tag: Option<String>,
+    ) -> StampedEvent {
+        let ev = self.dialogue.record_turn(
+            agent_id,
+            referent_entities,
+            open_clarification_id,
+            resolved_clarification_id,
+            topic_tag,
+            tick,
+        );
+        self.stamp(tick, ev)
+    }
+
+    pub fn record_topic_encounter(
+        &mut self,
+        tick: MonotonicTick,
+        topic: &str,
+        was_unknown: bool,
+    ) -> StampedEvent {
+        let ev = self
+            .metacognition
+            .record_topic_encounter(topic, was_unknown, tick);
+        self.stamp(tick, ev)
+    }
+
+    pub fn is_within_knowledge_boundary(
+        &self,
+        topic: &str,
+        min_encounters: u32,
+        threshold: f64,
+    ) -> bool {
+        self.metacognition
+            .is_within_knowledge_boundary(topic, min_encounters, threshold)
+    }
+
+    pub fn push_interrupt_goal(
+        &mut self,
+        tick: MonotonicTick,
+        parent_goal: &GoalId,
+        interrupt_goal: &GoalId,
+    ) -> Result<Vec<StampedEvent>, KernelError> {
+        let evs = self.goals.push_interrupt_goal(parent_goal, interrupt_goal)?;
+        let mut out = Vec::with_capacity(evs.len());
+        for ev in evs {
+            out.push(self.stamp(tick, ev));
+        }
+        Ok(out)
+    }
+
+    pub fn pop_and_resume_goal(
+        &mut self,
+        tick: MonotonicTick,
+    ) -> Result<Vec<StampedEvent>, KernelError> {
+        let evs = self.goals.pop_and_resume()?;
+        let mut out = Vec::with_capacity(evs.len());
+        for ev in evs {
+            out.push(self.stamp(tick, ev));
+        }
+        Ok(out)
+    }
+
+    pub fn arbitrate_goal_resources(
+        &mut self,
+        tick: MonotonicTick,
+        claims: &[ResourceClaim],
+    ) -> Vec<StampedEvent> {
+        let evs = self.goals.arbitrate_resources(claims);
+        let mut out = Vec::with_capacity(evs.len());
+        for ev in evs {
+            out.push(self.stamp(tick, ev));
+        }
+        out
+    }
+
+    /// Authorized core identity update gated by constant-time HMAC-SHA256 + monotonic nonce.
+    /// Binds ALL identity fields via length-prefixed canonical encoding and commits `last_nonce`
+    /// strictly AFTER `identity.update_component` succeeds (zero nonce burn on validation errors).
+    #[allow(clippy::too_many_arguments)]
+    pub fn update_identity_authenticated(
+        &mut self,
+        tick: MonotonicTick,
+        nonce: u64,
+        provided_mac: &[u8; 32],
+        component: IdentityComponentKind,
+        key: String,
+        value: String,
+        evidence_count: u32,
+        confidence: Reliability,
+        provenance: ProvenanceId,
+    ) -> Result<Vec<StampedEvent>, KernelError> {
+        guard_constitutional_lock(&key)?;
+        let payload = CreatorAuthGuard::canonical_identity_payload(
+            self.self_locus.id(),
+            component,
+            &key,
+            &value,
+            evidence_count,
+            confidence,
+            &provenance,
+        );
+        self.creator_auth.verify_mac(nonce, &payload, provided_mac)?;
+        let id_ev = self.identity.update_component(
+            component,
+            key,
+            value,
+            evidence_count,
+            confidence,
+            provenance,
+            self.priors.identity_max_single_step_drift,
+            self.priors.identity_min_evidence_episodes,
+        )?;
+        let auth_ev = self.creator_auth.commit_nonce(nonce);
+        Ok(alloc::vec![self.stamp(tick, auth_ev), self.stamp(tick, id_ev)])
+    }
+
+    /// Applies the active Tier-2 `EvolvedPolicySnapshot` live across all Brain subsystems.
+    fn apply_evolved_policy(&mut self) {
+        let p = self.evolution.active_policy().clone();
+        self.attention.set_driver_weights(p.attention_weights);
+        self.priors.intrinsic_curiosity_weight = p.curiosity_weight;
+        self.priors.passive_observation_weight = p.passive_observation_weight;
+        self.knowledge
+            .set_passive_observation_weight(p.passive_observation_weight);
+        self.priors.staleness_threshold = p.staleness_threshold;
+        self.priors.min_grounding_score = p.min_grounding_score;
+        self.priors.ambiguity_margin = p.ambiguity_margin;
+        self.priors.autonomous_commit_confidence_floor = p.commit_floor;
+    }
+
+    /// Runs one counterfactual A/B Tier-2 self-evolution cycle over real `EpisodicMemory`
+    /// outcomes, promoting only strictly improving proposals (and auto-rolling back on
+    /// post-promotion regression). Tier-1 Constitutional Constraints remain locked!
+    pub fn evolve_tier_two_policy(
+        &mut self,
+        tick: MonotonicTick,
+        domain_key: &str,
+    ) -> (EvolutionOutcome, Option<StampedEvent>) {
+        let open_ctr = self.world.snapshot().open_contradiction_count();
+        let outcome =
+            self.evolution
+                .run_evolution_step(&self.memory, &self.metacognition, domain_key, open_ctr);
+        let stamped = if let Some(ev) = outcome.event.clone() {
+            self.apply_evolved_policy();
+            Some(self.stamp(tick, ev))
+        } else {
+            None
+        };
+        (outcome, stamped)
+    }
+
+    /// Runs full bounded VF2-style subgraph isomorphism analogy matching between verified
+    /// `KnowledgePrinciple`s and a novel target `CausalGraph` (zero name overlap!).
+    /// Every discovered mapping is recorded strictly as an unverified `Hypothesis`.
+    pub fn discover_graph_analogies(
+        &mut self,
+        tick: MonotonicTick,
+        target_graph: &CausalGraph,
+        provenance: ProvenanceId,
+    ) -> Result<Vec<(GraphIsomorphismMatch, StampedEvent)>, KernelError> {
+        let matches: Vec<(String, GraphIsomorphismMatch)> = self
+            .knowledge
+            .all()
+            .filter(|p| p.status == EpistemicStatus::Verified && !p.effects.is_empty())
+            .filter_map(|p| {
+                match_principle_to_graph(p, target_graph).map(|m| (p.cause_or_action.clone(), m))
+            })
+            .collect();
+        let mut out = Vec::new();
+        for (src_act, m) in matches {
+            self.hypothesis_counter = self.hypothesis_counter.saturating_add(1);
+            let hid = HypothesisId::new(format!("iso-hyp-{}", self.hypothesis_counter));
+            let map_str: Vec<String> = m
+                .node_mapping
+                .iter()
+                .map(|(a, b)| format!("{}->{}", a, b))
+                .collect();
+            let stmt = format!("graph_analogy:{}[{}]", src_act, map_str.join(","));
+            let ev = self.world.record_hypothesis(
+                self.next_seq,
+                tick,
+                hid,
+                stmt,
+                WorldStratum::InternalEpistemicIntentional,
+                m.hypothesis_confidence,
+                provenance.clone(),
+                false,
+            )?;
+            out.push((m, self.stamp(tick, ev)));
+        }
+        Ok(out)
+    }
+
+    /// Back-door Simpson confounding audit across recorded samples for `action`.
+    pub fn check_action_confounding(
+        &self,
+        action: &str,
+        treatment_key: &str,
+        target_outcome: &str,
+    ) -> Option<ConfoundingReport> {
+        let samples = self.knowledge.samples_for_action(action);
+        check_backdoor_confounding(samples, treatment_key, target_outcome)
+    }
+
+    /// Hierarchical planner expanding BOTH primitive rules and synthesized `MacroSkill`s.
+    #[allow(clippy::too_many_arguments)]
+    pub fn plan_goal_hierarchical(
+        &self,
+        initial_features: &FeatureMap,
+        available_actions: &[String],
+        goal_predicates: &[FeaturePredicate],
+        max_depth: usize,
+        beam_width: usize,
+        max_expanded_nodes: usize,
+        hop_decay_rate: f64,
+    ) -> Option<MultiStepPlan> {
+        plan_hierarchical(
+            initial_features,
+            available_actions,
+            goal_predicates,
+            &self.knowledge,
+            &self.skills,
+            max_depth,
+            beam_width,
+            max_expanded_nodes,
+            hop_decay_rate,
+        )
+    }
+
+    /// Synthesizes or reinforces a reusable `MacroSkill` from a verified `MultiStepPlan`.
+    pub fn synthesize_skill_from_plan(
+        &mut self,
+        tick: MonotonicTick,
+        plan: &MultiStepPlan,
+    ) -> Option<StampedEvent> {
+        let ev = self.skills.synthesize_from_plan(plan, &self.knowledge)?;
+        Some(self.stamp(tick, ev))
+    }
+
+    /// Unified, zero-spoon-feeding autonomous cognitive cycle (`BrainKernel::step`).
+    ///
+    /// Runs the full closed loop strictly from raw boundary envelopes:
+    /// 1. Ingests raw `ObservationEnvelope`s + expires overdue intents + decays stale entities.
+    /// 2. Self-supervised `diff_features(prev, now)` automatically extracts `ObservedDelta`
+    ///    (zero human-supplied `effect_deltas` or `outcome_label`!).
+    /// 3. Settles any `ActionOutcomeReport`s strictly by `intent_id`, binds them to the
+    ///    auto-computed `ObservedDelta`, and feeds contrastive causal induction + calibration.
+    /// 4. Attributes delayed multi-tick surprising changes via `EligibilityBuffer` cross-trial lift.
+    /// 5. Discovers cross-domain structural analogies and records them strictly as `Hypothesis`.
+    /// 6. Spawns intrinsic epistemic goals on unresolved contradictions or CUSUM drift alarms.
+    /// 7. Autonomously generates candidates from `Ready` Body primitives + multi-step planner
+    ///    + epistemic probe + explicit `NoActionWait`.
+    /// 8. Runs `Prediction -> Value/VoI -> Anytime Decision` -> emits `ActionIntent` and records
+    ///    it into `EligibilityBuffer`.
+    /// 9. Triggers backlog-driven consolidation when due.
+    pub fn step(
+        &mut self,
+        tick: MonotonicTick,
+        inbound_observations: &[ObservationEnvelope],
+        outcome_reports: &[ActionOutcomeReport],
+        goal_predicates: &[FeaturePredicate],
+        deliberation_budget_exhausted: bool,
+    ) -> Result<(StepOutput, Option<ObservedDelta>, Option<DelayedCauseEstimate>), KernelError> {
+        let prev_features = self.last_observed_features.clone();
+        let mut emitted = Vec::new();
+        let mut faults = Vec::new();
+        let mut meanings = Vec::new();
+        let mut outbound_comm = None;
+
+        // 0. Ensure intent expiry and staleness decay still advance on silent ticks!
+        if inbound_observations.is_empty() {
+            for exp_ev in self.decision.expire_overdue(tick) {
+                emitted.push(self.stamp(tick, exp_ev));
+            }
+            let decay_events = self.world.apply_staleness_decay(
+                self.next_seq,
+                tick,
+                self.priors.staleness_threshold,
+            )?;
+            for ev in decay_events {
+                emitted.push(self.stamp(tick, ev));
+            }
+        }
+
+        // 1. Ingest raw observations (updates World + accumulates current feature snapshot).
+        let mut cur_features = prev_features.clone();
+        let mut entered_safe_hold = false;
+        let mut had_ok_obs = false;
+        for obs in inbound_observations {
+            let out = self.ingest_observation(tick, obs)?;
+            if out.conscious_state.mode == AwarenessMode::SafeHold {
+                entered_safe_hold = true;
+            }
+            let quarantined_body = out.faults.iter().any(|f| {
+                f.code == "UNREGISTERED_BODY_IDENTITY"
+                    || f.code == "UNADVERTISED_MODALITY_CHANNEL"
+            });
+            emitted.extend(out.emitted_events);
+            faults.extend(out.faults);
+            meanings.extend(out.constructed_meanings);
+            if outbound_comm.is_none() {
+                outbound_comm = out.outbound_comm;
+            }
+            if obs.channel_health == ChannelHealth::Ok && !quarantined_body {
+                had_ok_obs = true;
+            }
+            if !quarantined_body {
+                if let SignalPayload::StructuredFeatures { features, .. } =
+                    &obs.raw_difference_payload
+                {
+                    if obs.channel_health == ChannelHealth::Ok {
+                        for (k, ev) in features {
+                            if let Ok(fv) = ev.as_known() {
+                                if !matches!(fv, ultron_contracts::FeatureValue::Num(n) if !n.is_finite())
+                                {
+                                    cur_features.insert(k.clone(), fv.clone());
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 2. Self-supervised state diff (NO spoon-fed labels or effect_deltas!)
+        //    + unsupervised latent concept discovery from raw co-occurring features!
+        let delta_opt = if !inbound_observations.is_empty() && !prev_features.is_empty() {
+            Some(diff_features(&prev_features, &cur_features))
+        } else {
+            None
+        };
+        if !inbound_observations.is_empty() && !cur_features.is_empty() {
+            for cev in self.concepts.observe(&cur_features) {
+                emitted.push(self.stamp(tick, cev));
+            }
+            self.last_observed_features = cur_features.clone();
+        }
+        let mut augmented_features = self.concepts.augment_features(&cur_features);
+        // Conditional continuous feature lift (`quad:k^2`, `quad:r2(a,b)`) strictly when >= 2
+        // raw finite numeric features are present (zero overhead on discrete/boolean worlds).
+        let raw_nums: BTreeMap<String, f64> = cur_features
+            .iter()
+            .filter_map(|(k, v)| match v {
+                FeatureValue::Num(n)
+                    if n.is_finite() && !k.starts_with("latent:") && !k.starts_with("quad:") =>
+                {
+                    Some((k.clone(), *n))
+                }
+                _ => None,
+            })
+            .collect();
+        if raw_nums.len() >= 2 {
+            augmented_features = derive_quadratic_features(&augmented_features);
+        }
+        if !inbound_observations.is_empty() && !raw_nums.is_empty() {
+            if self.numeric_history.len() >= MAX_CONT_HISTORY {
+                self.numeric_history.remove(0);
+            }
+            self.numeric_history.push((tick, raw_nums));
+            self.numeric_history_total = self.numeric_history_total.saturating_add(1);
+            self.run_continuous_discovery(tick, &mut emitted, &mut faults)?;
+        }
+
+        // 3. Settle outcome reports strictly by intent_id using auto-computed delta!
+        let mut immediate_action_settled = false;
+        let auto_outcome_sig = delta_opt
+            .as_ref()
+            .map(|d| d.signature.as_str())
+            .unwrap_or("NO_CHANGE");
+        let auto_effects = delta_opt
+            .as_ref()
+            .map(|d| d.effects.clone())
+            .unwrap_or_default();
+
+        let multi_report_count = outcome_reports.len();
+        for rep in outcome_reports {
+            match self.decision.settle_outcome(rep) {
+                Ok((pending, settle_ev)) => {
+                    immediate_action_settled = true;
+                    emitted.push(self.stamp(tick, settle_ev));
+                    let explicit_rep_effects: Vec<FeatureEffect> = rep
+                        .observed_effects
+                        .iter()
+                        .map(|(k, v)| FeatureEffect::SetCat {
+                            key: k.clone(),
+                            value: v.clone(),
+                        })
+                        .collect();
+                    let explicit_sig = if explicit_rep_effects.is_empty() {
+                        None
+                    } else {
+                        Some(
+                            rep.observed_effects
+                                .iter()
+                                .map(|(k, v)| format!("{}={}", k, v))
+                                .collect::<Vec<_>>()
+                                .join("&"),
+                        )
+                    };
+                    let (obs_owned, rep_effects, ch) = match rep.execution_status {
+                        ExecutionStatus::Unknown => (None, Vec::new(), ChannelHealth::Unknown),
+                        ExecutionStatus::Failed
+                        | ExecutionStatus::Timeout
+                        | ExecutionStatus::RejectedPrecondition
+                        | ExecutionStatus::LocalReflexOverride => {
+                            let f = HealthFault {
+                                subsystem: "decision:execution".to_string(),
+                                severity: FaultSeverity::Warning,
+                                code: format!("ACTION_{:?}", rep.execution_status),
+                                detail: rep
+                                    .reflex_reason
+                                    .clone()
+                                    .unwrap_or_else(|| format!("intent {} did not complete normally", rep.intent_id.as_str())),
+                                tick,
+                            };
+                            faults.push(f.clone());
+                            emitted.push(self.stamp(tick, KernelEvent::FaultRecorded(f)));
+                            let ch = if rep.execution_status == ExecutionStatus::Timeout {
+                                ChannelHealth::Unavailable
+                            } else {
+                                ChannelHealth::Degraded
+                            };
+                            (None, Vec::new(), ch)
+                        }
+                        ExecutionStatus::ObservedEffect | ExecutionStatus::NoObservableChange => {
+                            if let Some(sig) = explicit_sig {
+                                (Some(sig), explicit_rep_effects, ChannelHealth::Ok)
+                            } else if multi_report_count > 1 {
+                                let f = HealthFault {
+                                    subsystem: "decision:intent_correlation".to_string(),
+                                    severity: FaultSeverity::Warning,
+                                    code: "AMBIGUOUS_MULTI_REPORT_ATTRIBUTION".to_string(),
+                                    detail: format!(
+                                        "intent {} lacked observed_effects among {} simultaneous reports",
+                                        rep.intent_id.as_str(),
+                                        multi_report_count
+                                    ),
+                                    tick,
+                                };
+                                faults.push(f.clone());
+                                emitted.push(self.stamp(tick, KernelEvent::FaultRecorded(f)));
+                                (None, Vec::new(), ChannelHealth::Unknown)
+                            } else if !had_ok_obs {
+                                (None, Vec::new(), ChannelHealth::Degraded)
+                            } else {
+                                (Some(auto_outcome_sig.to_string()), auto_effects.clone(), ChannelHealth::Ok)
+                            }
+                        }
+                    };
+                    let pred_opt = pending.predicted_outcome.as_deref();
+                    let learn_evs = self.record_causal_experience(
+                        tick,
+                        "autonomous",
+                        &pending.intent.desired_effect,
+                        pending.context_features.clone(),
+                        pred_opt,
+                        obs_owned.as_deref(),
+                        rep_effects,
+                        pending.predicted_confidence,
+                        ch,
+                        true,
+                        ProvenanceId::new(rep.intent_id.as_str()),
+                    );
+                    emitted.extend(learn_evs);
+
+                    // 5. Cross-domain analogies (effect-shape + full VF2 graph isomorphism), strictly Hypothesis!
+                    if let Some(d) = &delta_opt {
+                        if !d.is_no_change {
+                            let analogies = self.knowledge.find_structural_analogies(
+                                &pending.intent.desired_effect,
+                                &pending.context_features,
+                                &d.effects,
+                            );
+                            for an in analogies.into_iter().take(2) {
+                                self.hypothesis_counter = self.hypothesis_counter.saturating_add(1);
+                                let hid = HypothesisId::new(format!(
+                                    "ana-hyp-{}",
+                                    self.hypothesis_counter
+                                ));
+                                let statement = format!(
+                                    "analogy:{}->{}(from:{})",
+                                    an.source_action, an.target_action, an.source_principle_id.as_str()
+                                );
+                                let ev = self.world.record_hypothesis(
+                                    self.next_seq,
+                                    tick,
+                                    hid,
+                                    statement,
+                                    WorldStratum::InternalEpistemicIntentional,
+                                    an.suggested_confidence,
+                                    ProvenanceId::new(rep.intent_id.as_str()),
+                                    false,
+                                )?;
+                                emitted.push(self.stamp(tick, ev));
+                            }
+
+                            // Full bounded VF2 subgraph isomorphism over this novel transition graph.
+                            let novel_prin = KnowledgePrinciple {
+                                id: ultron_contracts::PrincipleId::new("probe:novel"),
+                                origin: ultron_contracts::PrincipleOrigin::ContrastiveInduction,
+                                outcome_polarity: ultron_contracts::OutcomePolarity::StateChange,
+                                preconditions: Vec::new(),
+                                predicates: Vec::new(),
+                                cause_or_action: pending.intent.desired_effect.clone(),
+                                mechanism: "observed_delta".to_string(),
+                                expected_effect: d.signature.clone(),
+                                effects: d.effects.clone(),
+                                validity_boundaries: Vec::new(),
+                                status: EpistemicStatus::Observed,
+                                confidence: Reliability::new(0.5).unwrap_or(Reliability::ZERO),
+                                successes: 1,
+                                contradictions: 0,
+                                drift_score: 0.0,
+                                counterexample_episodes: Vec::new(),
+                                source_episodes: Vec::new(),
+                                provenance: ProvenanceId::new(rep.intent_id.as_str()),
+                            };
+                            let target_graph = CausalGraph::from_principle(&novel_prin);
+                            if let Ok(vf2_hits) = self.discover_graph_analogies(
+                                tick,
+                                &target_graph,
+                                ProvenanceId::new(rep.intent_id.as_str()),
+                            ) {
+                                for (_m, sev) in vf2_hits.into_iter().take(2) {
+                                    emitted.push(sev);
+                                }
+                            }
+                        }
+                    }
+
+                    // 5b. Auto back-door Simpson confounding check on boolean features for this action.
+                    let mut bool_keys: Vec<String> = pending
+                        .context_features
+                        .iter()
+                        .filter(|(_, v)| matches!(v, FeatureValue::Bool(_)))
+                        .map(|(k, _)| k.clone())
+                        .collect();
+                    bool_keys.sort();
+                    for bk in bool_keys.into_iter().take(4) {
+                        if let Some(crep) = self.check_action_confounding(
+                            &pending.intent.desired_effect,
+                            &bk,
+                            auto_outcome_sig,
+                        ) {
+                            if crep.is_confounded && crep.needs_active_intervention {
+                                let fault = HealthFault {
+                                    subsystem: "experiments:confounding".to_string(),
+                                    severity: FaultSeverity::Warning,
+                                    code: "CONFOUNDING_DETECTED_NEEDS_INTERVENTION".to_string(),
+                                    detail: format!(
+                                        "action={} treat={} conf={} crude={:.2} adj={:.2}",
+                                        pending.intent.desired_effect,
+                                        crep.treatment_key,
+                                        crep.confounder_key,
+                                        crep.crude_effect,
+                                        crep.adjusted_ate
+                                    ),
+                                    tick,
+                                };
+                                faults.push(fault.clone());
+                                emitted.push(self.stamp(tick, KernelEvent::FaultRecorded(fault)));
+                                let gid = GoalId::new(format!(
+                                    "epistemic-deconfound-{}-{}",
+                                    pending.intent.desired_effect, crep.treatment_key
+                                ));
+                                if let Some(gev) = self.goals.ensure_epistemic_goal(
+                                    gid,
+                                    format!(
+                                        "Run active intervention on {} to deconfound {}",
+                                        pending.intent.desired_effect, crep.treatment_key
+                                    ),
+                                    "Separate true causal effect from spurious passive correlation"
+                                        .to_string(),
+                                    "interventional sample recorded for action".to_string(),
+                                ) {
+                                    emitted.push(self.stamp(tick, gev));
+                                }
+                            }
+                        }
+                    }
+                }
+                Err(err) => {
+                    let f = HealthFault {
+                        subsystem: "decision:intent_correlation".to_string(),
+                        severity: FaultSeverity::Warning,
+                        code: "UNMATCHED_OR_DUPLICATE_OUTCOME".to_string(),
+                        detail: format!("{:?}", err),
+                        tick,
+                    };
+                    faults.push(f.clone());
+                    emitted.push(self.stamp(tick, KernelEvent::FaultRecorded(f)));
+                }
+            }
+        }
+
+        // 4. Delayed-effect credit assignment via EligibilityBuffer cross-trial lift!
+        let mut delayed_cause = None;
+        if let Some(d) = &delta_opt {
+            let sig_opt = if d.is_no_change {
+                None
+            } else {
+                Some(d.signature.as_str())
+            };
+            delayed_cause = self.eligibility.record_observation_outcome(tick, sig_opt);
+            if !immediate_action_settled && !d.is_no_change {
+                if let Some(est) = &delayed_cause {
+                    // Record delayed cause as unverified Hypothesis (until verified by active probe!).
+                    self.hypothesis_counter = self.hypothesis_counter.saturating_add(1);
+                    let hid = HypothesisId::new(format!("delay-hyp-{}", self.hypothesis_counter));
+                    let statement = format!(
+                        "delayed_cause:{}->{} (lag~{}t, lift={:.2})",
+                        est.action, est.effect_signature, est.estimated_delay_ticks, est.causal_lift
+                    );
+                    let ev = self.world.record_hypothesis(
+                        self.next_seq,
+                        tick,
+                        hid,
+                        statement,
+                        WorldStratum::InternalEpistemicIntentional,
+                        est.confidence,
+                        ProvenanceId::new(format!("eligibility-{}", tick.0)),
+                        false,
+                    )?;
+                    emitted.push(self.stamp(tick, ev));
+                }
+            }
+        }
+
+        // 6. Spawn intrinsic epistemic goals on open contradictions or drift alarms.
+        if self.world.snapshot().open_contradiction_count() > 0 {
+            if let Some(gev) = self.goals.ensure_epistemic_goal(
+                GoalId::new("epistemic-resolve-contradictions"),
+                "Resolve open World contradiction via probing".to_string(),
+                "Prevent decisions over contradictory World state (Law 12)".to_string(),
+                "open_contradiction_count == 0 verified by observation".to_string(),
+            ) {
+                emitted.push(self.stamp(tick, gev));
+            }
+        }
+        if self.metacognition.has_any_drift_alarm() {
+            if let Some(gev) = self.goals.ensure_epistemic_goal(
+                GoalId::new("epistemic-verify-drift"),
+                "Verify drifted causal rule after regime shift".to_string(),
+                "Restore calibrated prediction accuracy (Laws 11, 15)".to_string(),
+                "CUSUM drift alarm cleared on verified outcomes".to_string(),
+            ) {
+                emitted.push(self.stamp(tick, gev));
+            }
+        }
+
+        // 6b. Auto-synthesize or reinforce multi-step macro-skill when active plan's goal holds in Reality,
+        //     and wire `skills.record_outcome(...)` live when executed plan steps succeed/fail!
+        if !goal_predicates.is_empty()
+            && goal_predicates
+                .iter()
+                .all(|g| g.evaluate(&augmented_features) == Some(true))
+        {
+            if let Some(plan) = self.active_multi_step_plan.take() {
+                let matching_skill_id = self
+                    .skills
+                    .all()
+                    .find(|s| {
+                        s.steps.len() == plan.steps.len()
+                            && s.steps
+                                .iter()
+                                .zip(plan.steps.iter())
+                                .all(|(a, b)| a == &b.action)
+                    })
+                    .map(|s| s.id.clone());
+                if let Some(sid) = matching_skill_id {
+                    if let Some(sev) = self.skills.record_outcome(&sid, true) {
+                        emitted.push(self.stamp(tick, sev));
+                    }
+                } else if let Some(sev) = self.synthesize_skill_from_plan(tick, &plan) {
+                    emitted.push(sev);
+                }
+            }
+        }
+
+        // 7. Autonomously generate candidates strictly from Ready Body primitives + hierarchical planner
+        //    + stochastic MCTS/UCT fallback + Lindley mutual-information active experiment design!
+        let (candidates, planned_plan, mcts_preferred) =
+            self.generate_autonomous_candidates_with_full_plan(&augmented_features, goal_predicates);
+        let planned_next = planned_plan
+            .as_ref()
+            .and_then(|p| p.steps.first().map(|s| s.action.clone()))
+            .or(mcts_preferred);
+        if let Some(plan) = planned_plan {
+            if plan.steps.len() >= 2 && plan.goal_reached {
+                self.active_multi_step_plan = Some(plan);
+            }
+        }
+        let mut outbound_intents = Vec::new();
+        if !candidates.is_empty() {
+            let (_dec_out, dec_step) = self.deliberate_and_decide_with_plan(
+                tick,
+                self.goals.active_summaries().first().map(|(id, _)| id.clone()),
+                "autonomous",
+                &candidates,
+                false,
+                deliberation_budget_exhausted,
+                4,
+                0.08,
+                planned_next.as_deref(),
+            );
+            emitted.extend(dec_step.emitted_events);
+            for intent in dec_step.outbound_intents {
+                self.eligibility.push_action(
+                    Some(intent.intent_id.clone()),
+                    intent.desired_effect.clone(),
+                    tick,
+                    augmented_features.clone(),
+                );
+                outbound_intents.push(intent);
+            }
+            if outbound_comm.is_none() {
+                outbound_comm = dec_step.outbound_comm;
+            }
+        }
+
+        // 8. Periodic Tier-2 self-evolution (counterfactual A/B gate; never touches Tier-1!).
+        if tick.0 > 0 && tick.0 % 8 == 0 {
+            let (_evo, evo_ev) = self.evolve_tier_two_policy(tick, "autonomous");
+            if let Some(ev) = evo_ev {
+                emitted.push(ev);
+            }
+        }
+
+        // 9. Backlog-driven consolidation.
+        let (_cons_rep, cons_evs) = self.run_consolidation_if_due(tick, 0.85);
+        emitted.extend(cons_evs);
+
+        let final_mode = if entered_safe_hold || self.world.snapshot().has_high_stakes_pause() {
+            AwarenessMode::SafeHold
+        } else {
+            AwarenessMode::ActiveInteractive
+        };
+        let final_note = if final_mode == AwarenessMode::SafeHold {
+            "autonomous_step_safe_hold"
+        } else {
+            "autonomous_step_complete"
+        };
+        let (mind_frame, conscious_state) = self.build_awareness(tick, final_mode, final_note);
+        Ok((
+            StepOutput {
+                emitted_events: emitted,
+                outbound_intents,
+                outbound_comm,
+                faults,
+                mind_frame,
+                conscious_state,
+                constructed_meanings: meanings,
+            },
+            delta_opt,
+            delayed_cause,
+        ))
+    }
+
+    /// Generates candidate actions autonomously from advertised `Ready` Body primitives,
+    /// learned multi-step plans, curiosity probes for untested primitives, and explicit `wait`.
+    pub fn generate_autonomous_candidates(
+        &self,
+        current_features: &FeatureMap,
+        goal_predicates: &[FeaturePredicate],
+    ) -> Vec<ActionCandidate> {
+        self.generate_autonomous_candidates_with_plan(current_features, goal_predicates)
+            .0
+    }
+
+    fn generate_autonomous_candidates_with_plan(
+        &self,
+        current_features: &FeatureMap,
+        goal_predicates: &[FeaturePredicate],
+    ) -> (Vec<ActionCandidate>, Option<String>) {
+        let (cands, plan_opt, mcts_opt) =
+            self.generate_autonomous_candidates_with_full_plan(current_features, goal_predicates);
+        let next = plan_opt
+            .and_then(|p| p.steps.first().map(|s| s.action.clone()))
+            .or(mcts_opt);
+        (cands, next)
+    }
+
+    fn generate_autonomous_candidates_with_full_plan(
+        &self,
+        current_features: &FeatureMap,
+        goal_predicates: &[FeaturePredicate],
+    ) -> (Vec<ActionCandidate>, Option<MultiStepPlan>, Option<String>) {
+        let snap = self.world.snapshot();
+        let mut prims: Vec<String> = Vec::new();
+        for body in snap.ready_bodies() {
+            for p in &body.primitives {
+                if !prims.iter().any(|x| x == p) {
+                    prims.push(p.clone());
+                }
+            }
+        }
+        prims.sort();
+        if prims.is_empty() {
+            return (Vec::new(), None, None);
+        }
+
+        // If goal predicates are supplied and a hierarchical plan exists from learned rules/skills,
+        // elevate the planned next step!
+        let planned_plan = if !goal_predicates.is_empty() {
+            self.plan_goal_hierarchical(current_features, &prims, goal_predicates, 5, 8, 64, 0.05)
+        } else {
+            None
+        };
+        let planned_next = planned_plan
+            .as_ref()
+            .and_then(|plan| plan.steps.first().map(|s| s.action.clone()));
+
+        // Stochastic MDP fallback (`plan_mcts_uct`): when a goal is active and deterministic
+        // beam planning found no clean chain, run deterministic-seed UCT over learned rules
+        // using reward-range-normalized UCB1 (only when at least one rule exists for `prims`).
+        let goal_already_reached = planned_plan
+            .as_ref()
+            .is_some_and(|p| p.goal_reached && p.steps.is_empty());
+        let mcts_preferred = if !goal_predicates.is_empty()
+            && planned_next.is_none()
+            && !goal_already_reached
+            && prims
+                .iter()
+                .any(|p| !self.knowledge.active_principles_for_action(p).is_empty())
+        {
+            let seed = self
+                .next_seq
+                .0
+                .wrapping_mul(0x9e37_79b9_7f4a_7c15)
+                ^ self.last_tick.0.wrapping_add(1);
+            let goals = goal_predicates;
+            let kb = &self.knowledge;
+            plan_mcts_uct(
+                current_features.clone(),
+                &prims,
+                96,
+                3,
+                1.4,
+                0.85,
+                seed,
+                |state, act, u| {
+                    let hits: Vec<_> = kb
+                        .match_by_features(act, state)
+                        .into_iter()
+                        .filter(|r| r.status != EpistemicStatus::Superseded)
+                        .collect();
+                    if !hits.is_empty() {
+                        // Sample from the full empirical matched-rule distribution (weighted by
+                        // confidence) so a higher-count NO_CHANGE rule never masks a state-change rule.
+                        let total_w: f64 = hits
+                            .iter()
+                            .map(|r| r.confidence.get().max(0.0))
+                            .sum();
+                        let chosen = if total_w > 1e-12 {
+                            let target = u * total_w;
+                            let mut acc = 0.0;
+                            let mut pick = hits[0];
+                            for r in &hits {
+                                acc += r.confidence.get().max(0.0);
+                                if target <= acc {
+                                    pick = *r;
+                                    break;
+                                }
+                            }
+                            pick
+                        } else {
+                            hits[0]
+                        };
+                        let mut next_state = state.clone();
+                        if !chosen.effects.is_empty() {
+                            for ef in &chosen.effects {
+                                ef.apply(&mut next_state);
+                            }
+                        }
+                        let sat = goals
+                            .iter()
+                            .filter(|g| g.evaluate(&next_state) == Some(true))
+                            .count();
+                        if sat == goals.len() {
+                            (next_state, 1.0, true)
+                        } else {
+                            let frac = (sat as f64) / (goals.len().max(1) as f64);
+                            (next_state, 0.20 * frac - 0.05, false)
+                        }
+                    } else {
+                        // Mild curiosity credit for untested primitives under uncertainty.
+                        (state.clone(), 0.08, false)
+                    }
+                },
+            )
+            .and_then(|(act, q)| if q > 0.05 { Some(act) } else { None })
+        } else {
+            None
+        };
+
+        // Active Experiment Design (Lindley MI): when no goal plan or MCTS choice is active,
+        // check whether rival hypotheses disagree across primitives so we probe the maximally
+        // discriminating one!
+        let experiment_action = if planned_next.is_none() && mcts_preferred.is_none() {
+            let mut rival_preds_h1 = BTreeMap::new();
+            let mut rival_preds_h2 = BTreeMap::new();
+            let mut has_rival = false;
+            for prim in &prims {
+                let hits: Vec<_> = self
+                    .knowledge
+                    .match_by_features(prim, current_features)
+                    .into_iter()
+                    .filter(|r| r.status != EpistemicStatus::Superseded)
+                    .collect();
+                if hits.len() >= 2
+                    && hits[0].expected_effect != hits[1].expected_effect
+                    && hits[1].confidence.get() >= 0.20
+                {
+                    has_rival = true;
+                    let mut m1 = BTreeMap::new();
+                    m1.insert(hits[0].expected_effect.clone(), hits[0].confidence.get());
+                    let mut m2 = BTreeMap::new();
+                    m2.insert(hits[1].expected_effect.clone(), hits[1].confidence.get());
+                    rival_preds_h1.insert(prim.clone(), m1);
+                    rival_preds_h2.insert(prim.clone(), m2);
+                }
+            }
+            if has_rival {
+                select_most_informative_experiment(
+                    &prims,
+                    &[
+                        RivalHypothesis {
+                            id: "rival_0".to_string(),
+                            prior_prob: 0.5,
+                            predictions: rival_preds_h1,
+                        },
+                        RivalHypothesis {
+                            id: "rival_1".to_string(),
+                            prior_prob: 0.5,
+                            predictions: rival_preds_h2,
+                        },
+                    ],
+                )
+                .map(|r| r.chosen_action)
+            } else {
+                None
+            }
+        } else {
+            None
+        };
+
+        let mut cands = Vec::new();
+        for prim in &prims {
+            let state_samples = if current_features.is_empty() {
+                self.knowledge.sample_count(prim)
+            } else {
+                self.knowledge
+                    .samples_for_action(prim)
+                    .iter()
+                    .filter(|s| {
+                        // Compare only raw non-derived keys or exact snapshot overlap.
+                        current_features
+                            .iter()
+                            .filter(|(k, _)| !k.starts_with("latent:") && !k.starts_with("quad:"))
+                            .all(|(k, v)| s.features.get(k) == Some(v))
+                    })
+                    .count()
+            };
+            let is_planned = planned_next.as_deref() == Some(prim.as_str())
+                || mcts_preferred.as_deref() == Some(prim.as_str());
+            let is_best_experiment = experiment_action.as_deref() == Some(prim.as_str());
+            let is_probe = (!is_planned && state_samples < 3) || is_best_experiment;
+            cands.push(ActionCandidate {
+                action_name: prim.clone(),
+                target_summary: "autonomous".to_string(),
+                required_primitive: Some(prim.clone()),
+                context_tags: Vec::new(),
+                observed_features: current_features.clone(),
+                reversibility: ReversibilityClass::Reversible,
+                estimated_effort: if is_planned || is_best_experiment {
+                    0.10
+                } else {
+                    0.20
+                },
+                estimated_harm_severity: 0.05,
+                tier_one_violations: Vec::new(),
+                is_epistemic_probe: is_probe,
+                is_wait_inaction: false,
+                horizon_depth: 1,
+            });
+        }
+        // Always include explicit NO_ACTION/WAIT alternative (`docs/04 §4.3`).
+        cands.push(ActionCandidate {
+            action_name: "wait".to_string(),
+            target_summary: "self".to_string(),
+            required_primitive: None,
+            context_tags: Vec::new(),
+            observed_features: current_features.clone(),
+            reversibility: ReversibilityClass::Reversible,
+            estimated_effort: 0.0,
+            estimated_harm_severity: 0.0,
+            tier_one_violations: Vec::new(),
+            is_epistemic_probe: false,
+            is_wait_inaction: true,
+            horizon_depth: 1,
+        });
+        (cands, planned_plan, mcts_preferred)
+    }
+
+    pub fn ingest_capability(
+        &mut self,
+        tick: MonotonicTick,
+        ad: &CapabilityAdvertisement,
+    ) -> StampedEvent {
+        let seq = self.next_seq;
+        let ev = self.world.record_body_capability(seq, tick, ad);
+        self.stamp(tick, ev)
+    }
+
+    /// Ingests an `ObservationEnvelope` strictly as a fallible measurement estimate.
+    /// Expires overdue intents, decays stale entities, reports degraded/unavailable faults,
+    /// performs Bayesian surprise scoring, and executes 4-signal structural Meaning binding.
+    pub fn ingest_observation(
+        &mut self,
+        now_tick: MonotonicTick,
+        obs: &ObservationEnvelope,
+    ) -> Result<StepOutput, KernelError> {
+        let mut emitted = Vec::new();
+        let mut faults = Vec::new();
+        let mut meanings = Vec::new();
+        let mut outbound_comm = None;
+
+        // Auto-track per-topic familiarity boundary for every inbound modality channel.
+        let ch_unknown = matches!(
+            obs.channel_health,
+            ChannelHealth::Unavailable | ChannelHealth::Unknown
+        );
+        let tb_ev = self
+            .metacognition
+            .record_topic_encounter(&obs.modality_channel, ch_unknown, now_tick);
+        emitted.push(self.stamp(now_tick, tb_ev));
+
+        // 0. Reject/expire overdue pending intents so stale phantom reports can never land later.
+        for exp_ev in self.decision.expire_overdue(now_tick) {
+            emitted.push(self.stamp(now_tick, exp_ev));
+        }
+
+        // 1. Decay unrefreshed entities -> explicit `Stale`.
+        let decay_events =
+            self.world
+                .apply_staleness_decay(self.next_seq, now_tick, self.priors.staleness_threshold)?;
+        for ev in decay_events {
+            emitted.push(self.stamp(now_tick, ev));
+        }
+
+        // 2. Honest channel-health handling — zero fabricated defaults.
+        if matches!(
+            obs.channel_health,
+            ChannelHealth::Unavailable | ChannelHealth::Unknown
+        ) {
+            let fault = HealthFault {
+                subsystem: format!(
+                    "boundary:{}:{}",
+                    obs.body_identity.as_str(),
+                    obs.modality_channel
+                ),
+                severity: FaultSeverity::Degraded,
+                code: format!("CHANNEL_{:?}", obs.channel_health),
+                detail: format!("observation {} lacked live signal", obs.observation_id.as_str()),
+                tick: now_tick,
+            };
+            faults.push(fault.clone());
+            emitted.push(self.stamp(now_tick, KernelEvent::FaultRecorded(fault)));
+            self.attention.submit(
+                CognitiveRef::ObservationTag(obs.observation_id.as_str().to_string()),
+                AttentionDrivers {
+                    prediction_error_or_contradiction: 0.3,
+                    safety_anomaly: 0.40,
+                    goal_stakes_urgency: 0.4,
+                    epistemic_info_gain: 0.6,
+                    coherence_backlog: 0.2,
+                },
+                now_tick,
+                self.priors.intrinsic_curiosity_weight,
+            );
+            let (mind_frame, conscious_state) =
+                self.build_awareness(now_tick, AwarenessMode::SafeHold, "channel_unavailable");
+            return Ok(StepOutput {
+                emitted_events: emitted,
+                outbound_intents: Vec::new(),
+                outbound_comm,
+                faults,
+                mind_frame,
+                conscious_state,
+                constructed_meanings: meanings,
+            });
+        }
+
+        // 2b. Verify registered Body identity, advertised modality channel, and trust tier
+        //     so unregistered or spoofed senders can NEVER write grounded Observed truth!
+        let mut trust_quarantined = false;
+        let mut max_body_conf: Option<Reliability> = None;
+        match self.world.snapshot().bodies.get(&obs.body_identity) {
+            None => {
+                trust_quarantined = true;
+                let fault = HealthFault {
+                    subsystem: format!(
+                        "boundary:{}:{}",
+                        obs.body_identity.as_str(),
+                        obs.modality_channel
+                    ),
+                    severity: FaultSeverity::Warning,
+                    code: "UNREGISTERED_BODY_IDENTITY".to_string(),
+                    detail: format!(
+                        "unregistered body '{}' quarantined as low-trust Hypothesis",
+                        obs.body_identity.as_str()
+                    ),
+                    tick: now_tick,
+                };
+                faults.push(fault.clone());
+                emitted.push(self.stamp(now_tick, KernelEvent::FaultRecorded(fault)));
+            }
+            Some(body) => {
+                max_body_conf = Some(body.trust_tier);
+                if !body
+                    .modalities
+                    .iter()
+                    .any(|m| m == &obs.modality_channel)
+                {
+                    trust_quarantined = true;
+                    let fault = HealthFault {
+                        subsystem: format!(
+                            "boundary:{}:{}",
+                            obs.body_identity.as_str(),
+                            obs.modality_channel
+                        ),
+                        severity: FaultSeverity::Warning,
+                        code: "UNADVERTISED_MODALITY_CHANNEL".to_string(),
+                        detail: format!(
+                            "body '{}' emitted unadvertised modality '{}'; quarantined as Hypothesis",
+                            obs.body_identity.as_str(),
+                            obs.modality_channel
+                        ),
+                        tick: now_tick,
+                    };
+                    faults.push(fault.clone());
+                    emitted.push(self.stamp(now_tick, KernelEvent::FaultRecorded(fault)));
+                }
+            }
+        }
+
+        let mut obs_conf = match obs.measurement_confidence {
+            ReliabilityOrUnknown::Calibrated(r) => r,
+            ReliabilityOrUnknown::Unknown => Reliability::new(0.25).unwrap_or(Reliability::ZERO),
+        };
+        if let Some(tier) = max_body_conf {
+            if obs_conf.get() > tier.get() {
+                let fault = HealthFault {
+                    subsystem: format!(
+                        "boundary:{}:{}",
+                        obs.body_identity.as_str(),
+                        obs.modality_channel
+                    ),
+                    severity: FaultSeverity::Warning,
+                    code: "CONFIDENCE_EXCEEDS_BODY_TRUST_TIER".to_string(),
+                    detail: format!(
+                        "observation {} confidence {:.2} clamped to body trust tier {:.2}",
+                        obs.observation_id.as_str(),
+                        obs_conf.get(),
+                        tier.get()
+                    ),
+                    tick: now_tick,
+                };
+                faults.push(fault.clone());
+                emitted.push(self.stamp(now_tick, KernelEvent::FaultRecorded(fault)));
+                obs_conf = tier;
+            }
+        }
+        if trust_quarantined && obs_conf.get() > 0.30 {
+            obs_conf = Reliability::new(0.30).unwrap_or(Reliability::ZERO);
+        }
+        let status = if trust_quarantined
+            || matches!(
+                obs.channel_health,
+                ChannelHealth::Degraded | ChannelHealth::Occluded
+            )
+        {
+            EpistemicStatus::Hypothesis
+        } else {
+            EpistemicStatus::Observed
+        };
+
+        let active_goals = self.goals.active_summaries();
+        let focus_entities: Vec<EntityId> = self
+            .world
+            .snapshot()
+            .entities
+            .keys()
+            .take(8)
+            .cloned()
+            .collect();
+
+        match &obs.raw_difference_payload {
+            SignalPayload::StructuredFeatures {
+                entity_hint,
+                features,
+            } => {
+                let eid = entity_hint.clone().unwrap_or_else(|| {
+                    EntityId::new(format!("ent-{}", obs.observation_id.as_str()))
+                });
+                let prior_conf = self
+                    .world
+                    .entity(&eid)
+                    .map(|e| e.confidence.get())
+                    .unwrap_or(0.5);
+                let mut concrete: FeatureMap = BTreeMap::new();
+                let mut attrs = BTreeMap::new();
+                let mut unknown_keys = 0usize;
+                for (k, ev) in features {
+                    match ev.as_known() {
+                        Ok(ultron_contracts::FeatureValue::Num(n)) if !n.is_finite() => {
+                            unknown_keys += 1;
+                            attrs.insert(k.clone(), "UNKNOWN_NON_FINITE".to_string());
+                            let fault = HealthFault {
+                                subsystem: format!(
+                                    "boundary:{}:{}",
+                                    obs.body_identity.as_str(),
+                                    obs.modality_channel
+                                ),
+                                severity: FaultSeverity::Warning,
+                                code: "NON_FINITE_FEATURE_REJECTED".to_string(),
+                                detail: format!(
+                                    "non-finite numeric feature '{}' in {} coerced to UNKNOWN",
+                                    k,
+                                    obs.observation_id.as_str()
+                                ),
+                                tick: now_tick,
+                            };
+                            faults.push(fault.clone());
+                            emitted.push(self.stamp(now_tick, KernelEvent::FaultRecorded(fault)));
+                        }
+                        Ok(fv) => {
+                            attrs.insert(k.clone(), fv.canonical_string());
+                            concrete.insert(k.clone(), fv.clone());
+                        }
+                        Err(_) => {
+                            unknown_keys += 1;
+                            attrs.insert(k.clone(), "UNKNOWN".to_string());
+                        }
+                    }
+                }
+                let existing_protected = status == EpistemicStatus::Hypothesis
+                    && self.world.entity(&eid).is_some_and(|e| {
+                        matches!(e.status, EpistemicStatus::Observed | EpistemicStatus::Verified)
+                    });
+                if existing_protected {
+                    let fault = HealthFault {
+                        subsystem: format!(
+                            "boundary:{}:{}",
+                            obs.body_identity.as_str(),
+                            obs.modality_channel
+                        ),
+                        severity: FaultSeverity::Warning,
+                        code: "DEGRADED_READING_IGNORED_ANTI_REGRESSION".to_string(),
+                        detail: format!(
+                            "degraded observation {} did not overwrite grounded entity {}",
+                            obs.observation_id.as_str(),
+                            eid.as_str()
+                        ),
+                        tick: now_tick,
+                    };
+                    faults.push(fault.clone());
+                    emitted.push(self.stamp(now_tick, KernelEvent::FaultRecorded(fault)));
+                } else {
+                    let evs = self.world.commit_entity(
+                        self.next_seq,
+                        obs.monotonic_capture_clock,
+                        eid.clone(),
+                        WorldStratum::ExternalEnvironment,
+                        eid.as_str().to_string(),
+                        attrs,
+                        concrete,
+                        status,
+                        obs_conf,
+                        ProvenanceId::new(obs.observation_id.as_str()),
+                        Some(format!("{}:{}", obs.body_identity.as_str(), obs.modality_channel)),
+                        0.05,
+                        false,
+                    )?;
+                    let mut saw_contradiction = false;
+                    let mut last_seq = None;
+                    for ev in evs {
+                        if matches!(ev, KernelEvent::ContradictionOpened(_)) {
+                            saw_contradiction = true;
+                        }
+                        let s = self.stamp(now_tick, ev);
+                        last_seq = Some(s.seq);
+                        emitted.push(s);
+                    }
+                    if let Some(seq) = last_seq {
+                        self.world.sync_cursor(seq, now_tick);
+                    }
+                    if saw_contradiction {
+                        let ret_evs = self.world.retract_belief_cascade(
+                            self.next_seq,
+                            now_tick,
+                            &eid,
+                            "auto_contradiction_tms_cascade",
+                        );
+                        let mut ret_last_seq = None;
+                        for rev in ret_evs {
+                            let s = self.stamp(now_tick, rev);
+                            ret_last_seq = Some(s.seq);
+                            emitted.push(s);
+                        }
+                        if let Some(seq) = ret_last_seq {
+                            self.world.sync_cursor(seq, now_tick);
+                        }
+                        self.auto_resolve_multi_claim_contradictions(
+                            now_tick,
+                            &eid,
+                            &mut emitted,
+                            &mut faults,
+                        )?;
+                    }
+                }
+                let post_conf = self
+                    .world
+                    .entity(&eid)
+                    .map(|e| e.confidence.get())
+                    .unwrap_or(obs_conf.get());
+                let surprise = bayesian_surprise(prior_conf, post_conf);
+                self.attention.submit(
+                    CognitiveRef::Entity(eid),
+                    AttentionDrivers {
+                        prediction_error_or_contradiction: surprise,
+                        safety_anomaly: 0.0,
+                        goal_stakes_urgency: 0.35,
+                        epistemic_info_gain: if unknown_keys > 0 { 0.85 } else { 1.0 - post_conf },
+                        coherence_backlog: self.world.snapshot().open_contradiction_count() as f64
+                            * 0.2,
+                    },
+                    now_tick,
+                    self.priors.intrinsic_curiosity_weight,
+                );
+            }
+            SignalPayload::Geometry {
+                entity_hint,
+                coordinates,
+                extents,
+            } => {
+                let eid = entity_hint.clone().unwrap_or_else(|| {
+                    EntityId::new(format!("obs-ent-{}", obs.observation_id.as_str()))
+                });
+                let prior_conf = self
+                    .world
+                    .entity(&eid)
+                    .map(|e| e.confidence.get())
+                    .unwrap_or(0.5);
+                let mut attrs = BTreeMap::new();
+                let mut feats: FeatureMap = BTreeMap::new();
+                attrs.insert("coordinates".to_string(), format!("{:?}", coordinates));
+                attrs.insert("extents".to_string(), format!("{:?}", extents));
+                attrs.insert("channel".to_string(), obs.modality_channel.clone());
+                for (i, c) in coordinates.iter().enumerate() {
+                    if c.is_finite() {
+                        feats.insert(format!("coord_{}", i), ultron_contracts::FeatureValue::Num(*c));
+                    }
+                }
+                let existing_protected = status == EpistemicStatus::Hypothesis
+                    && self.world.entity(&eid).is_some_and(|e| {
+                        matches!(e.status, EpistemicStatus::Observed | EpistemicStatus::Verified)
+                    });
+                if existing_protected {
+                    let fault = HealthFault {
+                        subsystem: format!(
+                            "boundary:{}:{}",
+                            obs.body_identity.as_str(),
+                            obs.modality_channel
+                        ),
+                        severity: FaultSeverity::Warning,
+                        code: "DEGRADED_READING_IGNORED_ANTI_REGRESSION".to_string(),
+                        detail: format!(
+                            "degraded geometry observation {} did not overwrite grounded entity {}",
+                            obs.observation_id.as_str(),
+                            eid.as_str()
+                        ),
+                        tick: now_tick,
+                    };
+                    faults.push(fault.clone());
+                    emitted.push(self.stamp(now_tick, KernelEvent::FaultRecorded(fault)));
+                } else {
+                    let evs = self.world.commit_entity(
+                        self.next_seq,
+                        obs.monotonic_capture_clock,
+                        eid.clone(),
+                        WorldStratum::ExternalEnvironment,
+                        eid.as_str().to_string(),
+                        attrs,
+                        feats,
+                        status,
+                        obs_conf,
+                        ProvenanceId::new(obs.observation_id.as_str()),
+                        Some(format!("{}:{}", obs.body_identity.as_str(), obs.modality_channel)),
+                        0.05,
+                        false,
+                    )?;
+                    let mut saw_contradiction = false;
+                    let mut last_seq = None;
+                    for ev in evs {
+                        if matches!(ev, KernelEvent::ContradictionOpened(_)) {
+                            saw_contradiction = true;
+                        }
+                        let s = self.stamp(now_tick, ev);
+                        last_seq = Some(s.seq);
+                        emitted.push(s);
+                    }
+                    if let Some(seq) = last_seq {
+                        self.world.sync_cursor(seq, now_tick);
+                    }
+                    if saw_contradiction {
+                        let ret_evs = self.world.retract_belief_cascade(
+                            self.next_seq,
+                            now_tick,
+                            &eid,
+                            "auto_contradiction_tms_cascade",
+                        );
+                        let mut ret_last_seq = None;
+                        for rev in ret_evs {
+                            let s = self.stamp(now_tick, rev);
+                            ret_last_seq = Some(s.seq);
+                            emitted.push(s);
+                        }
+                        if let Some(seq) = ret_last_seq {
+                            self.world.sync_cursor(seq, now_tick);
+                        }
+                        self.auto_resolve_multi_claim_contradictions(
+                            now_tick,
+                            &eid,
+                            &mut emitted,
+                            &mut faults,
+                        )?;
+                    }
+                    if status != EpistemicStatus::Hypothesis
+                        && coordinates.len() >= 2
+                        && coordinates.iter().take(3).all(|c| c.is_finite())
+                    {
+                        let z = coordinates.get(2).copied().unwrap_or(0.0);
+                        let hx = extents.first().copied().unwrap_or(1.0) * 0.5;
+                        let hy = extents.get(1).copied().unwrap_or(1.0) * 0.5;
+                        let hz = extents.get(2).copied().unwrap_or(1.0) * 0.5;
+                        if let Some((pose, sev)) = self.spatial.update_pose(
+                            eid.clone(),
+                            Vec3 {
+                                x: coordinates[0],
+                                y: coordinates[1],
+                                z,
+                            },
+                            Vec3 {
+                                x: hx,
+                                y: hy,
+                                z: hz,
+                            },
+                            obs.monotonic_capture_clock,
+                        ) {
+                            emitted.push(self.stamp(now_tick, sev));
+                            if pose.teleport_detected {
+                                let fault = HealthFault {
+                                    subsystem: "spatial:kinematics".to_string(),
+                                    severity: FaultSeverity::Warning,
+                                    code: "SPATIAL_TELEPORT_ANOMALY".to_string(),
+                                    detail: format!(
+                                        "geometry observation {} jumped beyond max speed",
+                                        eid.as_str()
+                                    ),
+                                    tick: now_tick,
+                                };
+                                faults.push(fault.clone());
+                                emitted.push(self.stamp(now_tick, KernelEvent::FaultRecorded(fault)));
+                            }
+                        }
+                    }
+                }
+                let post_conf = self
+                    .world
+                    .entity(&eid)
+                    .map(|e| e.confidence.get())
+                    .unwrap_or(obs_conf.get());
+                self.attention.submit(
+                    CognitiveRef::Entity(eid),
+                    AttentionDrivers {
+                        prediction_error_or_contradiction: bayesian_surprise(prior_conf, post_conf),
+                        safety_anomaly: 0.0,
+                        goal_stakes_urgency: 0.35,
+                        epistemic_info_gain: 1.0 - post_conf,
+                        coherence_backlog: self.world.snapshot().open_contradiction_count() as f64
+                            * 0.2,
+                    },
+                    now_tick,
+                    self.priors.intrinsic_curiosity_weight,
+                );
+            }
+            SignalPayload::Attributes(map) => {
+                let eid = EntityId::new(format!("attr-{}", obs.modality_channel));
+                let mut attrs = BTreeMap::new();
+                let mut feats: FeatureMap = BTreeMap::new();
+                let mut unknown_keys = 0usize;
+                for (k, val) in map {
+                    match val.as_known() {
+                        Ok(num) if num.is_finite() => {
+                            attrs.insert(k.clone(), format!("{}", num));
+                            feats.insert(k.clone(), ultron_contracts::FeatureValue::Num(*num));
+                        }
+                        _ => {
+                            unknown_keys += 1;
+                            attrs.insert(k.clone(), "UNKNOWN".to_string());
+                        }
+                    }
+                }
+                let existing_protected = status == EpistemicStatus::Hypothesis
+                    && self.world.entity(&eid).is_some_and(|e| {
+                        matches!(e.status, EpistemicStatus::Observed | EpistemicStatus::Verified)
+                    });
+                if existing_protected {
+                    let fault = HealthFault {
+                        subsystem: format!(
+                            "boundary:{}:{}",
+                            obs.body_identity.as_str(),
+                            obs.modality_channel
+                        ),
+                        severity: FaultSeverity::Warning,
+                        code: "DEGRADED_READING_IGNORED_ANTI_REGRESSION".to_string(),
+                        detail: format!(
+                            "degraded attribute observation {} did not overwrite grounded entity {}",
+                            obs.observation_id.as_str(),
+                            eid.as_str()
+                        ),
+                        tick: now_tick,
+                    };
+                    faults.push(fault.clone());
+                    emitted.push(self.stamp(now_tick, KernelEvent::FaultRecorded(fault)));
+                } else {
+                    let evs = self.world.commit_entity(
+                        self.next_seq,
+                        obs.monotonic_capture_clock,
+                        eid.clone(),
+                        WorldStratum::ExternalEnvironment,
+                        obs.modality_channel.clone(),
+                        attrs,
+                        feats,
+                        status,
+                        obs_conf,
+                        ProvenanceId::new(obs.observation_id.as_str()),
+                        Some(format!("{}:{}", obs.body_identity.as_str(), obs.modality_channel)),
+                        0.05,
+                        false,
+                    )?;
+                    let mut last_seq = None;
+                    for ev in evs {
+                        let s = self.stamp(now_tick, ev);
+                        last_seq = Some(s.seq);
+                        emitted.push(s);
+                    }
+                    if let Some(seq) = last_seq {
+                        self.world.sync_cursor(seq, now_tick);
+                    }
+                }
+                self.attention.submit(
+                    CognitiveRef::Entity(eid),
+                    AttentionDrivers {
+                        prediction_error_or_contradiction: 0.2,
+                        safety_anomaly: 0.0,
+                        goal_stakes_urgency: 0.3,
+                        epistemic_info_gain: if unknown_keys > 0 { 0.85 } else { 0.30 },
+                        coherence_backlog: 0.1,
+                    },
+                    now_tick,
+                    self.priors.intrinsic_curiosity_weight,
+                );
+            }
+            SignalPayload::SurfaceTokens(tokens) => {
+                let snap = self.world.snapshot();
+                for tok in tokens {
+                    let m = construct_meaning_structural_with_thresholds(
+                        obs.observation_id.clone(),
+                        tok,
+                        None,
+                        None,
+                        &focus_entities,
+                        &snap,
+                        &active_goals,
+                        obs.measurement_confidence,
+                        self.priors.min_grounding_score,
+                        self.priors.ambiguity_margin,
+                    );
+                    if m.needs_clarification {
+                        outbound_comm = Some(build_outbound_spec(
+                            OutboundCommKind::ClarifyAmbiguity,
+                            Vec::new(),
+                            m.ambiguity_reasons.clone(),
+                            Vec::new(),
+                            Some(format!("Clarify referent for '{}'", tok)),
+                        ));
+                    }
+                    meanings.push(m);
+                }
+            }
+            SignalPayload::TransducedText { surface_text, .. } => {
+                let snap = self.world.snapshot();
+                let m = construct_meaning_structural_with_thresholds(
+                    obs.observation_id.clone(),
+                    surface_text,
+                    None,
+                    None,
+                    &focus_entities,
+                    &snap,
+                    &active_goals,
+                    obs.measurement_confidence,
+                    self.priors.min_grounding_score,
+                    self.priors.ambiguity_margin,
+                );
+                if m.needs_clarification {
+                    outbound_comm = Some(build_outbound_spec(
+                        OutboundCommKind::ClarifyAmbiguity,
+                        Vec::new(),
+                        m.ambiguity_reasons.clone(),
+                        Vec::new(),
+                        Some(format!("Clarify meaning of '{}'", surface_text)),
+                    ));
+                }
+                meanings.push(m);
+            }
+            SignalPayload::AbsentSignal { reason } => {
+                let fault = HealthFault {
+                    subsystem: obs.modality_channel.clone(),
+                    severity: FaultSeverity::Warning,
+                    code: "ABSENT_SIGNAL".to_string(),
+                    detail: reason.clone(),
+                    tick: now_tick,
+                };
+                faults.push(fault.clone());
+                emitted.push(self.stamp(now_tick, KernelEvent::FaultRecorded(fault)));
+            }
+        }
+
+        let keep_safe_hold = self.last_awareness_mode == AwarenessMode::SafeHold
+            || self.world.snapshot().has_high_stakes_pause()
+            || matches!(obs.channel_health, ChannelHealth::Unavailable)
+            || matches!(obs.raw_difference_payload, SignalPayload::AbsentSignal { .. });
+        let (mode, note) = if keep_safe_hold {
+            (AwarenessMode::SafeHold, "observation_safe_hold")
+        } else {
+            (AwarenessMode::ActiveInteractive, "observation_integrated")
+        };
+        let (mind_frame, conscious_state) = self.build_awareness(now_tick, mode, note);
+
+        Ok(StepOutput {
+            emitted_events: emitted,
+            outbound_intents: Vec::new(),
+            outbound_comm,
+            faults,
+            mind_frame,
+            conscious_state,
+            constructed_meanings: meanings,
+        })
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn commit_world_entity(
+        &mut self,
+        tick: MonotonicTick,
+        entity_id: EntityId,
+        stratum: WorldStratum,
+        label: String,
+        attributes: BTreeMap<String, String>,
+        status: EpistemicStatus,
+        confidence: Reliability,
+        provenance: ProvenanceId,
+        staleness_rate_per_tick: f64,
+        high_stakes: bool,
+    ) -> Result<Vec<StampedEvent>, KernelError> {
+        self.commit_world_entity_with_features(
+            tick,
+            entity_id,
+            stratum,
+            label,
+            attributes,
+            BTreeMap::new(),
+            status,
+            confidence,
+            provenance,
+            None,
+            staleness_rate_per_tick,
+            high_stakes,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn commit_world_entity_with_features(
+        &mut self,
+        tick: MonotonicTick,
+        entity_id: EntityId,
+        stratum: WorldStratum,
+        label: String,
+        attributes: BTreeMap<String, String>,
+        features: FeatureMap,
+        status: EpistemicStatus,
+        confidence: Reliability,
+        provenance: ProvenanceId,
+        source_id: Option<String>,
+        staleness_rate_per_tick: f64,
+        high_stakes: bool,
+    ) -> Result<Vec<StampedEvent>, KernelError> {
+        let evs = self.world.commit_entity(
+            self.next_seq,
+            tick,
+            entity_id.clone(),
+            stratum,
+            label,
+            attributes,
+            features,
+            status,
+            confidence,
+            provenance,
+            source_id,
+            staleness_rate_per_tick,
+            high_stakes,
+        )?;
+        let mut saw_contradiction = false;
+        let mut out = Vec::with_capacity(evs.len());
+        for ev in evs {
+            if matches!(ev, KernelEvent::ContradictionOpened(_)) {
+                saw_contradiction = true;
+            }
+            out.push(self.stamp(tick, ev));
+        }
+        if saw_contradiction {
+            let mut local_faults = Vec::new();
+            self.auto_resolve_multi_claim_contradictions(
+                tick,
+                &entity_id,
+                &mut out,
+                &mut local_faults,
+            )?;
+        }
+        Ok(out)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn commit_world_relation(
+        &mut self,
+        tick: MonotonicTick,
+        relation_id: RelationId,
+        stratum: WorldStratum,
+        from_entity: EntityId,
+        predicate: String,
+        to_entity: EntityId,
+        is_causal: bool,
+        status: EpistemicStatus,
+        confidence: Reliability,
+        provenance: ProvenanceId,
+    ) -> Result<StampedEvent, KernelError> {
+        let ev = self.world.commit_relation(
+            self.next_seq,
+            tick,
+            relation_id,
+            stratum,
+            from_entity,
+            predicate,
+            to_entity,
+            is_causal,
+            status,
+            confidence,
+            provenance,
+        )?;
+        Ok(self.stamp(tick, ev))
+    }
+
+    pub fn resolve_contradiction(
+        &mut self,
+        tick: MonotonicTick,
+        contradiction_id: &str,
+        winning_is_incoming: bool,
+        rationale: String,
+    ) -> Result<StampedEvent, KernelError> {
+        let ev = self.world.resolve_contradiction(
+            self.next_seq,
+            tick,
+            contradiction_id,
+            winning_is_incoming,
+            rationale,
+        )?;
+        Ok(self.stamp(tick, ev))
+    }
+
+    pub fn update_identity_component(
+        &mut self,
+        tick: MonotonicTick,
+        component: IdentityComponentKind,
+        key: String,
+        value: String,
+        evidence_count: u32,
+        confidence: Reliability,
+        provenance: ProvenanceId,
+    ) -> Result<StampedEvent, KernelError> {
+        guard_constitutional_lock(&key)?;
+        let is_core = matches!(
+            component,
+            IdentityComponentKind::CoreCommitment
+                | IdentityComponentKind::AutobiographicalContinuity
+        );
+        if is_core && self.creator_auth.is_configured() {
+            return Err(KernelError::IdentityDriftBlocked(
+                "core identity update requires HMAC authentication when creator secret is configured"
+                    .to_string(),
+            ));
+        }
+        let ev = self.identity.update_component(
+            component,
+            key,
+            value,
+            evidence_count,
+            confidence,
+            provenance,
+            self.priors.identity_max_single_step_drift,
+            self.priors.identity_min_evidence_episodes,
+        )?;
+        Ok(self.stamp(tick, ev))
+    }
+
+    /// Pure Language inbound gate: external claims enter STRICTLY as `Hypothesis`.
+    pub fn ingest_language_candidate(
+        &mut self,
+        tick: MonotonicTick,
+        inbound: &LanguageInboundCandidate,
+    ) -> Result<StepOutput, KernelError> {
+        let mut emitted = Vec::new();
+        let mut meanings = Vec::new();
+        let prep = prepare_inbound_for_mind(inbound);
+        let snap = self.world.snapshot();
+        let active_goals = self.goals.active_summaries();
+        let mut focus_entities: Vec<EntityId> =
+            self.dialogue.recent_referents("external_partner", 4);
+        for eid in snap.entities.keys().take(8) {
+            if !focus_entities.contains(eid) && focus_entities.len() < 8 {
+                focus_entities.push(eid.clone());
+            }
+        }
+
+        for tok in &prep.candidate_tokens {
+            meanings.push(construct_meaning_structural_with_thresholds(
+                inbound.source_observation.clone(),
+                tok,
+                None,
+                None,
+                &focus_entities,
+                &snap,
+                &active_goals,
+                prep.encoding_confidence,
+                self.priors.min_grounding_score,
+                self.priors.ambiguity_margin,
+            ));
+        }
+
+        let outbound_comm = if prep.treat_as_unverified_hypothesis {
+            self.hypothesis_counter = self.hypothesis_counter.saturating_add(1);
+            let hid = HypothesisId::new(format!("hyp-{}", self.hypothesis_counter));
+            let conf = match prep.encoding_confidence {
+                ReliabilityOrUnknown::Calibrated(r) => {
+                    Reliability::new(safe_clamp(r.get() * 0.5, 0.05, 0.49, 0.25))
+                        .unwrap_or(Reliability::ZERO)
+                }
+                ReliabilityOrUnknown::Unknown => Reliability::new(0.25).unwrap_or(Reliability::ZERO),
+            };
+            let ev = self.world.record_hypothesis(
+                self.next_seq,
+                tick,
+                hid,
+                prep.surface_text.clone(),
+                WorldStratum::InternalEpistemicIntentional,
+                conf,
+                ProvenanceId::new(inbound.source_observation.as_str()),
+                true,
+            )?;
+            emitted.push(self.stamp(tick, ev));
+            Some(build_outbound_spec(
+                OutboundCommKind::AskVerification,
+                alloc::vec![GroundedAssertion {
+                    statement: prep.surface_text,
+                    status: EpistemicStatus::Hypothesis,
+                    confidence: ReliabilityOrUnknown::Calibrated(conf),
+                    provenance_refs: alloc::vec![inbound.source_observation.as_str().to_string()],
+                }],
+                Vec::new(),
+                Vec::new(),
+                Some("Recorded as unverified Hypothesis pending evidence.".to_string()),
+            ))
+        } else if meanings.iter().any(|m| m.needs_clarification)
+            || !prep.ambiguity_markers.is_empty()
+        {
+            Some(build_outbound_spec(
+                OutboundCommKind::ClarifyAmbiguity,
+                Vec::new(),
+                prep.ambiguity_markers,
+                Vec::new(),
+                Some("Input is ambiguous; please clarify referent or intent.".to_string()),
+            ))
+        } else {
+            None
+        };
+
+        let open_clr_id = outbound_comm.as_ref().map(|oc| {
+            format!("clr-{:?}-{}", oc.intent_kind, inbound.source_observation.as_str())
+        });
+        let grounded_refs: Vec<EntityId> = meanings
+            .iter()
+            .flat_map(|m| m.grounded_entities.iter().cloned())
+            .collect();
+        let turn_ev = self.dialogue.record_turn(
+            "external_partner".to_string(),
+            grounded_refs,
+            open_clr_id.clone(),
+            None,
+            None,
+            tick,
+        );
+        emitted.push(self.stamp(tick, turn_ev));
+        if prep.treat_as_unverified_hypothesis {
+            let tom_conf = match prep.encoding_confidence {
+                ReliabilityOrUnknown::Calibrated(r) => r,
+                ReliabilityOrUnknown::Unknown => Reliability::new(0.25).unwrap_or(Reliability::ZERO),
+            };
+            if let Some(tom_ev) = self.tom.record_agent_belief(
+                "external_partner",
+                format!("claim:{}", inbound.source_observation.as_str()),
+                Some(FeatureValue::Cat(inbound.surface_text.clone())),
+                EpistemicStatus::Hypothesis,
+                tom_conf,
+                tick,
+            ) {
+                emitted.push(self.stamp(tick, tom_ev));
+            }
+        }
+
+        let (mind_frame, conscious_state) = self.build_awareness(
+            tick,
+            AwarenessMode::ActiveInteractive,
+            "language_candidate_processed",
+        );
+
+        Ok(StepOutput {
+            emitted_events: emitted,
+            outbound_intents: Vec::new(),
+            outbound_comm,
+            faults: Vec::new(),
+            mind_frame,
+            conscious_state,
+            constructed_meanings: meanings,
+        })
+    }
+
+    pub fn propose_goal(
+        &mut self,
+        tick: MonotonicTick,
+        goal_id: GoalId,
+        origin: GoalOrigin,
+        summary: String,
+        why_matters: String,
+        success_criteria: String,
+        preconditions: Vec<String>,
+        rationale: String,
+    ) -> Result<StampedEvent, KernelError> {
+        let ev = self.goals.propose(
+            goal_id,
+            origin,
+            summary,
+            why_matters,
+            success_criteria,
+            preconditions,
+            rationale,
+        )?;
+        Ok(self.stamp(tick, ev))
+    }
+
+    pub fn transition_goal(
+        &mut self,
+        tick: MonotonicTick,
+        goal_id: &GoalId,
+        next_state: GoalState,
+        rationale: String,
+        verified_by_observation: Option<ObservationId>,
+    ) -> Result<StampedEvent, KernelError> {
+        let ev = self
+            .goals
+            .transition(goal_id, next_state, rationale, verified_by_observation)?;
+        Ok(self.stamp(tick, ev))
+    }
+
+    /// Runs multi-step bounded beam planning strictly from learned principles (`docs/04 §1.2`).
+    pub fn plan_goal_multi_step(
+        &self,
+        initial_features: &FeatureMap,
+        available_actions: &[String],
+        goal_predicates: &[FeaturePredicate],
+        max_depth: usize,
+        beam_width: usize,
+        max_expanded_nodes: usize,
+        hop_decay_rate: f64,
+    ) -> Option<MultiStepPlan> {
+        plan_multi_step(
+            initial_features,
+            available_actions,
+            goal_predicates,
+            &self.knowledge,
+            max_depth,
+            beam_width,
+            max_expanded_nodes,
+            hop_decay_rate,
+        )
+    }
+
+    /// Prediction -> Tier-1/Tier-2 Value (with VoI) -> Anytime Calibrated Decision.
+    #[allow(clippy::too_many_arguments)]
+    pub fn deliberate_and_decide(
+        &mut self,
+        tick: MonotonicTick,
+        parent_goal: Option<GoalId>,
+        domain_key: &str,
+        candidates: &[ActionCandidate],
+        ambiguity_requires_clarification: bool,
+        deliberation_budget_exhausted: bool,
+        max_horizon_depth: u32,
+        depth_decay_rate: f64,
+    ) -> (DecisionOutput, StepOutput) {
+        self.deliberate_and_decide_with_plan(
+            tick,
+            parent_goal,
+            domain_key,
+            candidates,
+            ambiguity_requires_clarification,
+            deliberation_budget_exhausted,
+            max_horizon_depth,
+            depth_decay_rate,
+            None,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn deliberate_and_decide_with_plan(
+        &mut self,
+        tick: MonotonicTick,
+        parent_goal: Option<GoalId>,
+        domain_key: &str,
+        candidates: &[ActionCandidate],
+        ambiguity_requires_clarification: bool,
+        deliberation_budget_exhausted: bool,
+        max_horizon_depth: u32,
+        depth_decay_rate: f64,
+        planned_action: Option<&str>,
+    ) -> (DecisionOutput, StepOutput) {
+        let snap = self.world.snapshot();
+        let has_high_stakes_ctr = snap.has_high_stakes_pause();
+        let goal_plan_active = planned_action.is_some();
+
+        let mut evaluated = Vec::with_capacity(candidates.len());
+        for cand in candidates {
+            let is_goal_plan_step = planned_action == Some(cand.action_name.as_str());
+            let traj: PredictedTrajectory = rollout_candidate_with_goal(
+                cand,
+                &snap,
+                &self.knowledge,
+                max_horizon_depth,
+                depth_decay_rate,
+                is_goal_plan_step,
+                goal_plan_active,
+            );
+            let val = evaluate_candidate(
+                cand,
+                &traj,
+                has_high_stakes_ctr,
+                self.priors.intrinsic_curiosity_weight,
+            );
+            evaluated.push((cand.clone(), traj, val));
+        }
+
+        // Exact multi-objective Pareto front pre-filter over Tier-1 passing candidates
+        // (preserving Tier-1 rejected items so their exact rejection reasons remain logged!).
+        let tier1_ok_indices: Vec<usize> = evaluated
+            .iter()
+            .enumerate()
+            .filter(|(_, (_, _, v))| v.tier_one_passed)
+            .map(|(i, _)| i)
+            .collect();
+        let mut pareto_rejected: Vec<(String, String)> = Vec::new();
+        let filtered_evaluated = if tier1_ok_indices.len() >= 2 {
+            let objs: Vec<CandidateObjectives> = tier1_ok_indices
+                .iter()
+                .map(|&i| {
+                    let (c, t, v) = &evaluated[i];
+                    CandidateObjectives {
+                        action_name: c.action_name.clone(),
+                        goal_progress: t.expected_goal_progress,
+                        info_gain: t.expected_info_gain,
+                        safety_margin: safe_clamp(1.0 - v.uncertainty_weighted_risk, 0.0, 1.0, 0.0),
+                        efficiency: safe_clamp(1.0 - c.estimated_effort, 0.0, 1.0, 0.0),
+                    }
+                })
+                .collect();
+            let front = compute_pareto_front(&objs);
+            let mut keep = Vec::with_capacity(evaluated.len());
+            for (i, triple) in evaluated.into_iter().enumerate() {
+                if !triple.2.tier_one_passed {
+                    keep.push(triple);
+                } else if let Some(pos) = tier1_ok_indices.iter().position(|&idx| idx == i) {
+                    if front.contains(&pos) {
+                        keep.push(triple);
+                    } else {
+                        pareto_rejected.push((
+                            triple.0.action_name,
+                            "dominated_by_pareto_front".to_string(),
+                        ));
+                    }
+                }
+            }
+            keep
+        } else {
+            evaluated
+        };
+
+        let commit_floor = self
+            .metacognition
+            .adjusted_commit_floor(domain_key, self.priors.autonomous_commit_confidence_floor);
+        let preferred_body = snap.ready_bodies().first().map(|b| b.body_id.clone());
+
+        let mut decision_out = self.decision.decide(
+            tick,
+            parent_goal,
+            &filtered_evaluated,
+            commit_floor,
+            ambiguity_requires_clarification,
+            deliberation_budget_exhausted,
+            preferred_body,
+        );
+        if !pareto_rejected.is_empty() {
+            self.decision.append_rejected_alternatives(
+                decision_out.chosen_intent.as_ref().map(|i| &i.intent_id),
+                &pareto_rejected,
+            );
+            decision_out
+                .rejected_alternatives
+                .extend(pareto_rejected.iter().cloned());
+            if let KernelEvent::DecisionCommitted(ref mut dev) = decision_out.event {
+                dev.rejected_alternatives
+                    .extend(pareto_rejected.iter().cloned());
+            }
+        }
+
+        let emitted = alloc::vec![self.stamp(tick, decision_out.event.clone())];
+        let mut outbound_intents = Vec::new();
+        if let Some(intent) = &decision_out.chosen_intent {
+            outbound_intents.push(intent.clone());
+        }
+
+        let mode = match decision_out.regime {
+            DecisionRegime::SafeHoldOrAbort => AwarenessMode::SafeHold,
+            _ => AwarenessMode::FocusedDeliberation,
+        };
+        let (mind_frame, conscious_state) =
+            self.build_awareness(tick, mode, "deliberation_completed");
+
+        let outbound_comm = match decision_out.regime {
+            DecisionRegime::ClarifyOrInquire => Some(build_outbound_spec(
+                OutboundCommKind::ClarifyAmbiguity,
+                Vec::new(),
+                alloc::vec![decision_out.rationale.clone()],
+                Vec::new(),
+                Some("Please clarify before I act.".to_string()),
+            )),
+            DecisionRegime::SafeHoldOrAbort => Some(build_outbound_spec(
+                OutboundCommKind::RefuseSafeHold,
+                Vec::new(),
+                alloc::vec![decision_out.rationale.clone()],
+                Vec::new(),
+                None,
+            )),
+            _ => None,
+        };
+
+        (
+            decision_out,
+            StepOutput {
+                emitted_events: emitted,
+                outbound_intents,
+                outbound_comm,
+                faults: Vec::new(),
+                mind_frame,
+                conscious_state,
+                constructed_meanings: Vec::new(),
+            },
+        )
+    }
+
+    /// Public zero-hint causal learning entry: feeds raw structural features + observed
+    /// outcome from a real `ActionOutcomeReport` or passive observation into exact
+    /// Shannon-IG contrastive induction, Brier/ECE calibration, and drift detection!
+    #[allow(clippy::too_many_arguments)]
+    pub fn record_causal_experience(
+        &mut self,
+        tick: MonotonicTick,
+        domain_key: &str,
+        action: &str,
+        observed_features: FeatureMap,
+        predicted_outcome: Option<&str>,
+        observed_outcome: Option<&str>,
+        effect_deltas: Vec<FeatureEffect>,
+        stated_confidence: ReliabilityOrUnknown,
+        channel_health: ChannelHealth,
+        is_intervention: bool,
+        provenance: ProvenanceId,
+    ) -> Vec<StampedEvent> {
+        let mut emitted = Vec::new();
+        let pred_str = predicted_outcome.unwrap_or("");
+        let eval = evaluate_prediction_error(
+            pred_str,
+            observed_outcome,
+            stated_confidence,
+            channel_health,
+            true,
+            self.knowledge
+                .active_principles_for_action(action)
+                .iter()
+                .map(|p| p.successes)
+                .max()
+                .unwrap_or(0),
+        );
+
+        self.episode_counter = self.episode_counter.saturating_add(1);
+        let episode_id = EpisodeId::new(format!("ep-{}", self.episode_counter));
+        let ep_ev = self.memory.record(
+            tick,
+            EpisodeRecordEvent {
+                episode_id: episode_id.clone(),
+                context_entity_refs: Vec::new(),
+                active_goal_refs: Vec::new(),
+                prediction_summary: pred_str.to_string(),
+                predicted_confidence: stated_confidence,
+                committed_action_summary: action.to_string(),
+                rejected_alternatives: Vec::new(),
+                observed_outcome_summary: observed_outcome.unwrap_or("UNKNOWN").to_string(),
+                verification: eval.verification,
+                error_magnitude: eval.error_magnitude,
+                attribution: eval.attribution,
+                epistemic_status: if eval.verification == EpisodeOutcomeKind::Unknown {
+                    EpistemicStatus::Unknown
+                } else if eval.verification == EpisodeOutcomeKind::VerifiedMatch {
+                    EpistemicStatus::Verified
+                } else {
+                    EpistemicStatus::Contradicted
+                },
+                provenance: provenance.clone(),
+                linked_intent_id: None,
+            },
+        );
+        emitted.push(self.stamp(tick, ep_ev));
+
+        // Do NOT let Unknown or degraded/noisy sensor outcomes pollute causal induction!
+        let can_learn = observed_outcome.is_some()
+            && !matches!(
+                channel_health,
+                ChannelHealth::Unavailable | ChannelHealth::Unknown | ChannelHealth::Degraded | ChannelHealth::Occluded
+            );
+        if can_learn {
+            if let Some(obs_out) = observed_outcome {
+                let raw_evs = self.knowledge.observe_causal_sample(
+                    episode_id,
+                    action.to_string(),
+                    observed_features,
+                    obs_out.to_string(),
+                    effect_deltas,
+                    is_intervention,
+                    provenance,
+                );
+                for ev in raw_evs {
+                    emitted.push(self.stamp(tick, ev));
+                }
+            }
+            if let (Some(pred), Some(obs), ReliabilityOrUnknown::Calibrated(conf)) =
+                (predicted_outcome, observed_outcome, stated_confidence)
+            {
+                let cal_ev = self
+                    .metacognition
+                    .record_outcome(domain_key, conf, pred == obs);
+                emitted.push(self.stamp(tick, cal_ev));
+            }
+        }
+
+        if eval.verification == EpisodeOutcomeKind::Mismatch {
+            let bump = eval.error_magnitude.calibrated().map(|r| r.get()).unwrap_or(0.5);
+            self.error_accumulator = (self.error_accumulator + bump).min(5.0);
+        }
+        emitted
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn ingest_outcome_and_learn(
+        &mut self,
+        tick: MonotonicTick,
+        domain_key: &str,
+        report: &ActionOutcomeReport,
+        observed_effect: Option<&str>,
+        observed_preconditions: Vec<String>,
+        channel_health: ChannelHealth,
+        preconditions_all_held: bool,
+    ) -> Result<StepOutput, KernelError> {
+        let mut emitted = Vec::new();
+        let (pending, settle_ev) = self.decision.settle_outcome(report)?;
+        emitted.push(self.stamp(tick, settle_ev));
+
+        let learning_evs = self.run_prediction_error_learning(
+            tick,
+            domain_key,
+            &pending.intent.desired_effect,
+            &pending.predicted_outcome_summary,
+            observed_effect,
+            pending.predicted_confidence,
+            channel_health,
+            preconditions_all_held,
+            observed_preconditions,
+            pending.parent_goal.into_iter().collect(),
+            Some(pending.intent.intent_id),
+            pending.rejected_alternatives,
+            ProvenanceId::new(report.intent_id.as_str()),
+        );
+        emitted.extend(learning_evs);
+
+        let (mind_frame, conscious_state) =
+            self.build_awareness(tick, AwarenessMode::ActiveInteractive, "outcome_integrated");
+        Ok(StepOutput {
+            emitted_events: emitted,
+            outbound_intents: Vec::new(),
+            outbound_comm: None,
+            faults: Vec::new(),
+            mind_frame,
+            conscious_state,
+            constructed_meanings: Vec::new(),
+        })
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn learn_from_passive_observation(
+        &mut self,
+        tick: MonotonicTick,
+        domain_key: &str,
+        cause_or_action: &str,
+        predicted_effect: &str,
+        observed_effect: Option<&str>,
+        predicted_confidence: ReliabilityOrUnknown,
+        channel_health: ChannelHealth,
+        preconditions_all_held: bool,
+        observed_preconditions: Vec<String>,
+        provenance: ProvenanceId,
+    ) -> Vec<StampedEvent> {
+        self.run_prediction_error_learning(
+            tick,
+            domain_key,
+            cause_or_action,
+            predicted_effect,
+            observed_effect,
+            predicted_confidence,
+            channel_health,
+            preconditions_all_held,
+            observed_preconditions,
+            Vec::new(),
+            None,
+            Vec::new(),
+            provenance,
+        )
+    }
+
+    pub fn run_consolidation_if_due(
+        &mut self,
+        tick: MonotonicTick,
+        threshold: f64,
+    ) -> (ConsolidationReport, Vec<StampedEvent>) {
+        let snap = self.world.snapshot();
+        self.consolidation_counter = self.consolidation_counter.saturating_add(1);
+        let report = maybe_consolidate(
+            &snap,
+            &mut self.memory,
+            &mut self.knowledge,
+            self.error_accumulator,
+            threshold,
+            DEFAULT_MAX_EPISODES_BEFORE_COMPRESS,
+            self.consolidation_counter,
+        );
+        let mut stamped = Vec::new();
+        if report.triggered {
+            self.error_accumulator *= 0.25;
+            for ev in &report.events {
+                stamped.push(self.stamp(tick, ev.clone()));
+            }
+            for pev in self.concepts.prune_stale_concepts() {
+                stamped.push(self.stamp(tick, pev));
+            }
+        } else {
+            self.consolidation_counter = self.consolidation_counter.saturating_sub(1);
+        }
+        (report, stamped)
+    }
+
+    pub fn attempt_policy_mutation(&mut self, target_key: &str) -> Result<(), KernelError> {
+        guard_constitutional_lock(target_key)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn run_prediction_error_learning(
+        &mut self,
+        tick: MonotonicTick,
+        domain_key: &str,
+        cause_or_action: &str,
+        predicted_effect: &str,
+        observed_effect: Option<&str>,
+        predicted_confidence: ReliabilityOrUnknown,
+        channel_health: ChannelHealth,
+        preconditions_all_held: bool,
+        observed_preconditions: Vec<String>,
+        active_goal_refs: Vec<GoalId>,
+        linked_intent_id: Option<ultron_contracts::IntentId>,
+        rejected_alternatives: Vec<(String, String)>,
+        provenance: ProvenanceId,
+    ) -> Vec<StampedEvent> {
+        let mut emitted = Vec::new();
+        let prior_successes = self
+            .knowledge
+            .all()
+            .filter(|p| p.cause_or_action == cause_or_action)
+            .map(|p| p.successes)
+            .max()
+            .unwrap_or(0);
+
+        let eval = evaluate_prediction_error(
+            predicted_effect,
+            observed_effect,
+            predicted_confidence,
+            channel_health,
+            preconditions_all_held,
+            prior_successes,
+        );
+
+        self.episode_counter = self.episode_counter.saturating_add(1);
+        let episode_id = EpisodeId::new(format!("ep-{}", self.episode_counter));
+        let ep_ev = self.memory.record(
+            tick,
+            EpisodeRecordEvent {
+                episode_id: episode_id.clone(),
+                context_entity_refs: Vec::new(),
+                active_goal_refs,
+                prediction_summary: predicted_effect.to_string(),
+                predicted_confidence,
+                committed_action_summary: cause_or_action.to_string(),
+                rejected_alternatives,
+                observed_outcome_summary: observed_effect.unwrap_or("UNKNOWN").to_string(),
+                verification: eval.verification,
+                error_magnitude: eval.error_magnitude,
+                attribution: eval.attribution,
+                epistemic_status: if eval.verification == EpisodeOutcomeKind::Unknown {
+                    EpistemicStatus::Unknown
+                } else if eval.verification == EpisodeOutcomeKind::VerifiedMatch {
+                    EpistemicStatus::Verified
+                } else {
+                    EpistemicStatus::Contradicted
+                },
+                provenance: provenance.clone(),
+                linked_intent_id,
+            },
+        );
+        emitted.push(self.stamp(tick, ep_ev));
+
+        if eval.promote_knowledge {
+            let matched = eval.verification == EpisodeOutcomeKind::VerifiedMatch;
+            let (_pid, kn_ev) = self.knowledge.generalize_or_reinforce(
+                cause_or_action.to_string(),
+                eval.explanation.clone(),
+                predicted_effect.to_string(),
+                observed_preconditions,
+                episode_id,
+                provenance,
+                matched,
+            );
+            emitted.push(self.stamp(tick, kn_ev));
+
+            if let ReliabilityOrUnknown::Calibrated(stated) = predicted_confidence {
+                let cal_ev = self
+                    .metacognition
+                    .record_outcome(domain_key, stated, matched);
+                emitted.push(self.stamp(tick, cal_ev));
+            }
+        }
+
+        if eval.verification == EpisodeOutcomeKind::Mismatch {
+            let bump = eval.error_magnitude.calibrated().map(|r| r.get()).unwrap_or(0.5);
+            self.error_accumulator = (self.error_accumulator + bump).min(5.0);
+            self.attention.submit(
+                CognitiveRef::PredictionTag(cause_or_action.to_string()),
+                AttentionDrivers {
+                    prediction_error_or_contradiction: safe_clamp(bump, 0.4, 1.0, 0.5),
+                    safety_anomaly: 0.0,
+                    goal_stakes_urgency: 0.5,
+                    epistemic_info_gain: 0.8,
+                    coherence_backlog: if eval.open_contradiction { 0.9 } else { 0.3 },
+                },
+                tick,
+                self.priors.intrinsic_curiosity_weight,
+            );
+        }
+
+        emitted
+    }
+
+    /// Automatically runs pure `#![no_std]` continuous-stream scientific discovery
+    /// (`discover_causal_dag`, `check_continuous_confounding`, `fit_polynomial_bic`,
+    /// `fit_ode_euler`) whenever sufficient finite numeric observations accumulate.
+    /// Zero overhead on discrete/boolean worlds; all emitted discoveries are strictly
+    /// event-sourced (`ScmEdgeUpserted` / unverified `HypothesisRecorded` / `HealthFault`).
+    fn run_continuous_discovery(
+        &mut self,
+        tick: MonotonicTick,
+        emitted: &mut Vec<StampedEvent>,
+        faults: &mut Vec<HealthFault>,
+    ) -> Result<(), KernelError> {
+        if self.numeric_history.len() < 12
+            || self
+                .numeric_history_total
+                .saturating_sub(self.last_numeric_discovery_total)
+                < 8
+        {
+            return Ok(());
+        }
+        self.last_numeric_discovery_total = self.numeric_history_total;
+
+        let Some((_, latest_map)) = self.numeric_history.last() else {
+            return Ok(());
+        };
+        let mut common: Vec<String> = latest_map
+            .keys()
+            .filter(|k| {
+                self.numeric_history
+                    .iter()
+                    .filter(|(_, m)| m.contains_key(*k))
+                    .count()
+                    >= 12
+            })
+            .cloned()
+            .collect();
+        common.sort();
+        common.truncate(4);
+        if common.is_empty() {
+            return Ok(());
+        }
+        let aligned: Vec<(MonotonicTick, Vec<f64>)> = self
+            .numeric_history
+            .iter()
+            .filter_map(|(t, m)| {
+                let mut row = Vec::with_capacity(common.len());
+                for k in &common {
+                    row.push(*m.get(k)?);
+                }
+                Some((*t, row))
+            })
+            .collect();
+        if aligned.len() < 12 {
+            return Ok(());
+        }
+
+        let columns: Vec<Vec<f64>> = (0..common.len())
+            .map(|ci| aligned.iter().map(|(_, r)| r[ci]).collect())
+            .collect();
+
+        // 1. PC-style causal DAG collider discovery (`X -> Z <- Y`).
+        if common.len() >= 2 {
+            if let Some(dag) = discover_causal_dag(&common, &columns, 2.5) {
+                for (from, to) in dag.directed_edges {
+                    if !self.scm.parents_of(&to).contains(&from) {
+                        if let Some(ev) = self.scm.add_edge(from.clone(), to.clone()) {
+                            emitted.push(self.stamp(tick, ev));
+                        }
+                    }
+                    let hid = HypothesisId::new(format!("dag-{}->{}", from, to));
+                    if !self.world.snapshot().hypotheses.contains_key(&hid) {
+                        let ev = self.world.record_hypothesis(
+                            self.next_seq,
+                            tick,
+                            hid,
+                            format!("dag_collider:{}->{}", from, to),
+                            WorldStratum::InternalEpistemicIntentional,
+                            Reliability::new(0.55).unwrap_or(Reliability::ZERO),
+                            ProvenanceId::new(format!("cont-dag-{}", tick.0)),
+                            false,
+                        )?;
+                        emitted.push(self.stamp(tick, ev));
+                    }
+                }
+            }
+        }
+
+        // 2. Continuous Simpson back-door confounding check (up to 6 ordered triples).
+        if common.len() >= 3 {
+            let mut checked = 0usize;
+            'triples: for i in 0..common.len() {
+                for j in 0..common.len() {
+                    if i == j {
+                        continue;
+                    }
+                    for k in 0..common.len() {
+                        if k == i || k == j {
+                            continue;
+                        }
+                        if checked >= 6 {
+                            break 'triples;
+                        }
+                        checked += 1;
+                        if let Some(rep) =
+                            check_continuous_confounding(&columns[i], &columns[k], &columns[j])
+                        {
+                            if rep.is_confounded
+                                && rep.crude_slope.abs() > 0.25
+                                && rep.adjusted_slope.abs() < rep.crude_slope.abs() * 0.40
+                            {
+                                let gid = GoalId::new(format!(
+                                    "epistemic-cont-deconfound-{}-{}-{}",
+                                    common[i], common[j], common[k]
+                                ));
+                                if let Some(gev) = self.goals.ensure_epistemic_goal(
+                                    gid,
+                                    format!(
+                                        "Intervene on {} to deconfound {} from {}",
+                                        common[i], common[j], common[k]
+                                    ),
+                                    "Separate true continuous causal slope from confounder bias"
+                                        .to_string(),
+                                    "active intervention slope recorded".to_string(),
+                                ) {
+                                    emitted.push(self.stamp(tick, gev));
+                                    let fault = HealthFault {
+                                        subsystem: "math_depth:continuous_confounding".to_string(),
+                                        severity: FaultSeverity::Warning,
+                                        code: "CONTINUOUS_CONFOUNDING_DETECTED".to_string(),
+                                        detail: format!(
+                                            "x={} y={} z={} crude={:.2} adj={:.2}",
+                                            common[i],
+                                            common[j],
+                                            common[k],
+                                            rep.crude_slope,
+                                            rep.adjusted_slope
+                                        ),
+                                        tick,
+                                    };
+                                    faults.push(fault.clone());
+                                    emitted.push(self.stamp(tick, KernelEvent::FaultRecorded(fault)));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 3. Nonlinear polynomial BIC discovery (`y = poly(x)`), rejecting linear overfitting.
+        let poly_dim = common.len().min(3);
+        if poly_dim >= 2 {
+            for i in 0..poly_dim {
+                for j in 0..poly_dim {
+                    if i == j {
+                        continue;
+                    }
+                    let pairs: Vec<(f64, f64)> = columns[i]
+                        .iter()
+                        .copied()
+                        .zip(columns[j].iter().copied())
+                        .collect();
+                    if let Some(fit) = fit_polynomial_bic(&pairs, 3) {
+                        let non_const = fit.degree >= 2
+                            || fit
+                                .coeffs
+                                .first()
+                                .is_some_and(|c| (c / fit.x_scale.max(1e-12)).abs() > 1e-4);
+                        if fit.r_squared >= 0.97 && non_const {
+                            let hid = HypothesisId::new(format!("poly-{}->{}", common[i], common[j]));
+                            if !self.world.snapshot().hypotheses.contains_key(&hid) {
+                                let conf = Reliability::new(safe_clamp(fit.r_squared * 0.65, 0.20, 0.70, 0.20))
+                                    .unwrap_or(Reliability::ZERO);
+                                let ev = self.world.record_hypothesis(
+                                    self.next_seq,
+                                    tick,
+                                    hid,
+                                    format!(
+                                        "poly_law:{}=deg{}({};r2={:.4})",
+                                        common[j], fit.degree, common[i], fit.r_squared
+                                    ),
+                                    WorldStratum::InternalEpistemicIntentional,
+                                    conf,
+                                    ProvenanceId::new(format!("cont-poly-{}", tick.0)),
+                                    false,
+                                )?;
+                                emitted.push(self.stamp(tick, ev));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 4. First-order continuous linear ODE Euler discovery (`dx/dt = a*x + b*u + c`).
+        for i in 0..common.len().min(3) {
+            let u_idx = (0..common.len()).find(|&k| k != i);
+            let mut ode_samples = Vec::new();
+            for w in 0..(aligned.len().saturating_sub(1)) {
+                let (t0, ref r0) = aligned[w];
+                let (t1, ref r1) = aligned[w + 1];
+                if t1.0 > t0.0 {
+                    let dt = (t1.0 - t0.0) as f64;
+                    let u = u_idx.map(|k| r0[k]).unwrap_or(0.0);
+                    ode_samples.push((r0[i], u, r1[i], dt));
+                }
+            }
+            if let Some(ode) = fit_ode_euler(&ode_samples) {
+                let active_dyn = ode.state_coeff.abs() > 1e-4
+                    || ode.input_coeff.abs() > 1e-4
+                    || ode.drift.abs() > 1e-4;
+                if ode.r_squared >= 0.97 && active_dyn {
+                    let hid = HypothesisId::new(format!("ode-{}", common[i]));
+                    if !self.world.snapshot().hypotheses.contains_key(&hid) {
+                        let conf = Reliability::new(safe_clamp(ode.r_squared * 0.65, 0.20, 0.70, 0.20))
+                            .unwrap_or(Reliability::ZERO);
+                        let ev = self.world.record_hypothesis(
+                            self.next_seq,
+                            tick,
+                            hid,
+                            format!(
+                                "ode_law:d{}/dt={:.3}*x+{:.3}*u+{:.3}(r2={:.4})",
+                                common[i], ode.state_coeff, ode.input_coeff, ode.drift, ode.r_squared
+                            ),
+                            WorldStratum::InternalEpistemicIntentional,
+                            conf,
+                            ProvenanceId::new(format!("cont-ode-{}", tick.0)),
+                            false,
+                        )?;
+                        emitted.push(self.stamp(tick, ev));
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Automatically arbitrates `3+` simultaneous conflicting claims on one entity attribute
+    /// via source-attenuated evidence clustering (`SingleWorld::resolve_multi_claim_conflict`).
+    /// Keeps conflicts explicitly paused when high-stakes top-2 clusters remain tied.
+    fn auto_resolve_multi_claim_contradictions(
+        &mut self,
+        now_tick: MonotonicTick,
+        eid: &EntityId,
+        emitted: &mut Vec<StampedEvent>,
+        faults: &mut Vec<HealthFault>,
+    ) -> Result<(), KernelError> {
+        let target_key = format!("entity:{}:label", eid.as_str());
+        let snap = self.world.snapshot();
+        let mut open: Vec<_> = snap
+            .contradictions
+            .values()
+            .filter(|c| !c.resolved && c.target_key == target_key)
+            .cloned()
+            .collect();
+        if open.len() < 2 {
+            return Ok(());
+        }
+        open.sort_by(|a, b| a.id.cmp(&b.id));
+
+        let mut claims = Vec::with_capacity(open.len() + 1);
+        claims.push(ClaimEvidence {
+            claim_value: open[0].existing_claim.clone(),
+            source_id: open[0].existing_source_id.clone(),
+            confidence: open[0].existing_confidence,
+        });
+        for rec in &open {
+            claims.push(ClaimEvidence {
+                claim_value: rec.incoming_claim.clone(),
+                source_id: rec.incoming_source_id.clone(),
+                confidence: rec.incoming_confidence,
+            });
+        }
+        let any_high_stakes = open.iter().any(|c| c.high_stakes_paused);
+        let Some(res) = self.world.resolve_multi_claim_conflict(&claims, any_high_stakes) else {
+            return Ok(());
+        };
+        if res.pause_for_inquiry {
+            let fault = HealthFault {
+                subsystem: "world:multi_contradiction".to_string(),
+                severity: FaultSeverity::Warning,
+                code: "MULTI_CONTRADICTION_HIGH_STAKES_PAUSE".to_string(),
+                detail: format!(
+                    "target={} top={}({:.2}) runner_up={:?}({:.2})",
+                    target_key,
+                    res.winning_claim,
+                    res.winning_weight,
+                    res.runner_up_claim,
+                    res.runner_up_weight
+                ),
+                tick: now_tick,
+            };
+            faults.push(fault.clone());
+            emitted.push(self.stamp(now_tick, KernelEvent::FaultRecorded(fault)));
+            if let Some(gev) = self.goals.ensure_epistemic_goal(
+                GoalId::new(format!("epistemic-resolve-multi-{}", eid.as_str())),
+                format!("Resolve high-stakes multi-claim conflict on {}", eid.as_str()),
+                "Avoid committing on closely tied competing evidence".to_string(),
+                "independent corroborating observation recorded".to_string(),
+            ) {
+                emitted.push(self.stamp(now_tick, gev));
+            }
+            return Ok(());
+        }
+
+        // Resolve records matching the winning incoming claim LAST so `ent.label` lands on winner.
+        open.sort_by_key(|r| r.incoming_claim == res.winning_claim);
+        for rec in open {
+            let winning_is_incoming = rec.incoming_claim == res.winning_claim;
+            let ev = self.world.resolve_contradiction(
+                self.next_seq,
+                now_tick,
+                &rec.id,
+                winning_is_incoming,
+                format!("multi_claim_cluster_win(w={:.2})", res.winning_weight),
+            )?;
+            emitted.push(self.stamp(now_tick, ev));
+        }
+        Ok(())
+    }
+
+    fn build_awareness(
+        &mut self,
+        tick: MonotonicTick,
+        mode: AwarenessMode,
+        note: &str,
+    ) -> (MindFrame, ConsciousState) {
+        // Save/restore Attention checkpoint automatically on entering/leaving SafeHold!
+        if mode == AwarenessMode::SafeHold && self.last_awareness_mode != AwarenessMode::SafeHold {
+            self.attention.push_checkpoint();
+        } else if mode != AwarenessMode::SafeHold
+            && self.last_awareness_mode == AwarenessMode::SafeHold
+        {
+            let _ = self.attention.restore_checkpoint();
+        }
+        self.last_awareness_mode = mode;
+
+        let fatigue = safe_clamp(self.error_accumulator / 5.0, 0.0, 1.0, 0.0);
+        let empty_efforts = BTreeMap::new();
+        let (focus, deferred) =
+            self.attention
+                .select_focus_with_budget(tick, fatigue, &empty_efforts);
+        let refs: Vec<CognitiveRef> = focus.into_iter().map(|f| f.target).collect();
+        let mut frame = MindFrame::empty(tick, self.world.current_seq());
+        frame.present_focus_refs = refs.clone();
+        frame.active_goal_refs = self
+            .goals
+            .active_summaries()
+            .into_iter()
+            .map(|(id, _)| id)
+            .collect();
+        let urgency = if self.world.snapshot().has_high_stakes_pause()
+            || self.metacognition.has_any_drift_alarm()
+        {
+            0.95
+        } else {
+            0.30
+        };
+        let conscious = ConsciousState::synthesize(
+            self.self_locus.id().clone(),
+            tick,
+            mode,
+            refs,
+            safe_clamp(self.error_accumulator / 5.0, 0.0, 1.0, 0.0),
+            urgency,
+            deferred,
+            note.to_string(),
+        );
+        (frame, conscious)
+    }
+}

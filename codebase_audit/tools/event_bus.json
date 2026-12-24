@@ -1,0 +1,351 @@
+{
+ "pubs": {
+  "vision_topic": [
+   [
+    "Connector/verification/connector_event_bus_validation.py",
+    40,
+    "ConnectorEventBusValidation.run"
+   ],
+   [
+    "Connector/verification/connector_event_bus_validation.py",
+    49,
+    "ConnectorEventBusValidation.run"
+   ],
+   [
+    "Connector/verification/connector_event_bus_validation.py",
+    59,
+    "ConnectorEventBusValidation.run"
+   ],
+   [
+    "Connector/verification/connector_event_bus_validation.py",
+    74,
+    "ConnectorEventBusValidation.run"
+   ]
+  ],
+  "stress_topic": [
+   [
+    "Connector/verification/connector_stress_validation.py",
+    52,
+    "ConnectorStressValidation.publisher"
+   ]
+  ],
+  "topic_A": [
+   [
+    "Connector/verification/connector_thread_safety_validation.py",
+    55,
+    "ConnectorThreadSafetyValidation.publisher_thread"
+   ]
+  ],
+  "speech": [
+   [
+    "Runtime/organs/mouth/system.py",
+    102,
+    "MouthSystem.synthesize_vocal_acoustics"
+   ]
+  ],
+  "SubsystemFailed": [
+   [
+    "systems/executive/executive.py",
+    1321,
+    "Executive._handle_subsystem_failure"
+   ]
+  ],
+  "SubsystemDegraded": [
+   [
+    "systems/executive/executive.py",
+    1333,
+    "Executive._handle_subsystem_failure"
+   ],
+   [
+    "systems/executive/executive.py",
+    4373,
+    "Executive.get_health"
+   ],
+   [
+    "systems/executive/executive.py",
+    4377,
+    "Executive.get_health"
+   ]
+  ],
+  "SubsystemRecovered": [
+   [
+    "systems/executive/executive.py",
+    1344,
+    "Executive._handle_subsystem_recovery"
+   ]
+  ],
+  "current_decision": [
+   [
+    "systems/executive/executive.py",
+    1998,
+    "Executive._handle_living_interrupt"
+   ]
+  ],
+  "homeostasis_snapshot": [
+   [
+    "systems/executive/executive.py",
+    2218,
+    "Executive._run_autonomous_living_tick"
+   ]
+  ],
+  "current_observation": [
+   [
+    "systems/executive/executive.py",
+    2255,
+    "Executive._run_autonomous_living_tick"
+   ]
+  ],
+  "ReplayStarted": [
+   [
+    "systems/executive/executive.py",
+    4316,
+    "Executive.execute_replay"
+   ]
+  ],
+  "ReplayStepExecuted": [
+   [
+    "systems/executive/executive.py",
+    4321,
+    "Executive.execute_replay"
+   ]
+  ],
+  "chat": [
+   [
+    "systems/executive/executive.py",
+    4964,
+    "Executive._emit_living_output"
+   ]
+  ],
+  "BrainStateChanged": [
+   [
+    "systems/executive/lifecycle_manager.py",
+    46,
+    "LifecycleManager.transition_to"
+   ]
+  ],
+  "ExecutiveBootCompleted": [
+   [
+    "systems/executive/lifecycle_manager.py",
+    48,
+    "LifecycleManager.transition_to"
+   ]
+  ],
+  "learning_cycle_completed": [
+   [
+    "systems/learning/history/backends.py",
+    229,
+    "EventBusBackend.append"
+   ]
+  ]
+ },
+ "subs": {
+  "*": [
+   [
+    "Connector/connector_event_bus.py",
+    80,
+    "ConnectorStreamBridge.__init__"
+   ],
+   [
+    "Connector/verification/connector_event_bus_validation.py",
+    48,
+    "ConnectorEventBusValidation.run"
+   ],
+   [
+    "Runtime/connector/runtime_connector_bridge.py",
+    67,
+    "RuntimeConnectorBridge.__init__"
+   ],
+   [
+    "Runtime/tools/boundary_concurrency_forensic_engine.py",
+    116,
+    "BoundaryConcurrencyForensicEngine.run_concurrent_live_test"
+   ]
+  ],
+  "vision_topic": [
+   [
+    "Connector/verification/connector_event_bus_validation.py",
+    39,
+    "ConnectorEventBusValidation.run"
+   ],
+   [
+    "Connector/verification/connector_event_bus_validation.py",
+    69,
+    "ConnectorEventBusValidation.run"
+   ],
+   [
+    "Connector/verification/connector_event_bus_validation.py",
+    70,
+    "ConnectorEventBusValidation.run"
+   ]
+  ],
+  "stress_topic": [
+   [
+    "Connector/verification/connector_stress_validation.py",
+    47,
+    "ConnectorStressValidation.run"
+   ]
+  ],
+  "topic_A": [
+   [
+    "Connector/verification/connector_thread_safety_validation.py",
+    49,
+    "ConnectorThreadSafetyValidation.subscriber_thread"
+   ]
+  ],
+  "chat": [
+   [
+    "Runtime/network/ws_server.py",
+    1124,
+    "_setup_connector_eventbus_bridge"
+   ]
+  ],
+  "speech": [
+   [
+    "Runtime/network/ws_server.py",
+    1125,
+    "_setup_connector_eventbus_bridge"
+   ]
+  ],
+  "telemetry": [
+   [
+    "Runtime/network/ws_server.py",
+    1126,
+    "_setup_connector_eventbus_bridge"
+   ]
+  ],
+  "vitals": [
+   [
+    "Runtime/network/ws_server.py",
+    1127,
+    "_setup_connector_eventbus_bridge"
+   ]
+  ]
+ },
+ "orphan_pubs": {
+  "SubsystemFailed": [
+   [
+    "systems/executive/executive.py",
+    1321,
+    "Executive._handle_subsystem_failure"
+   ]
+  ],
+  "SubsystemDegraded": [
+   [
+    "systems/executive/executive.py",
+    1333,
+    "Executive._handle_subsystem_failure"
+   ],
+   [
+    "systems/executive/executive.py",
+    4373,
+    "Executive.get_health"
+   ],
+   [
+    "systems/executive/executive.py",
+    4377,
+    "Executive.get_health"
+   ]
+  ],
+  "SubsystemRecovered": [
+   [
+    "systems/executive/executive.py",
+    1344,
+    "Executive._handle_subsystem_recovery"
+   ]
+  ],
+  "current_decision": [
+   [
+    "systems/executive/executive.py",
+    1998,
+    "Executive._handle_living_interrupt"
+   ]
+  ],
+  "homeostasis_snapshot": [
+   [
+    "systems/executive/executive.py",
+    2218,
+    "Executive._run_autonomous_living_tick"
+   ]
+  ],
+  "current_observation": [
+   [
+    "systems/executive/executive.py",
+    2255,
+    "Executive._run_autonomous_living_tick"
+   ]
+  ],
+  "ReplayStarted": [
+   [
+    "systems/executive/executive.py",
+    4316,
+    "Executive.execute_replay"
+   ]
+  ],
+  "ReplayStepExecuted": [
+   [
+    "systems/executive/executive.py",
+    4321,
+    "Executive.execute_replay"
+   ]
+  ],
+  "BrainStateChanged": [
+   [
+    "systems/executive/lifecycle_manager.py",
+    46,
+    "LifecycleManager.transition_to"
+   ]
+  ],
+  "ExecutiveBootCompleted": [
+   [
+    "systems/executive/lifecycle_manager.py",
+    48,
+    "LifecycleManager.transition_to"
+   ]
+  ],
+  "learning_cycle_completed": [
+   [
+    "systems/learning/history/backends.py",
+    229,
+    "EventBusBackend.append"
+   ]
+  ]
+ },
+ "orphan_subs": {
+  "*": [
+   [
+    "Connector/connector_event_bus.py",
+    80,
+    "ConnectorStreamBridge.__init__"
+   ],
+   [
+    "Connector/verification/connector_event_bus_validation.py",
+    48,
+    "ConnectorEventBusValidation.run"
+   ],
+   [
+    "Runtime/connector/runtime_connector_bridge.py",
+    67,
+    "RuntimeConnectorBridge.__init__"
+   ],
+   [
+    "Runtime/tools/boundary_concurrency_forensic_engine.py",
+    116,
+    "BoundaryConcurrencyForensicEngine.run_concurrent_live_test"
+   ]
+  ],
+  "telemetry": [
+   [
+    "Runtime/network/ws_server.py",
+    1126,
+    "_setup_connector_eventbus_bridge"
+   ]
+  ],
+  "vitals": [
+   [
+    "Runtime/network/ws_server.py",
+    1127,
+    "_setup_connector_eventbus_bridge"
+   ]
+  ]
+ }
+}

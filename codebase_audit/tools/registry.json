@@ -1,0 +1,2222 @@
+{
+ "duplicates": {},
+ "duplicate_groups": 0,
+ "duplicate_files": 0,
+ "db_handles": {
+  "with sqlite3.connect(self._db_path) as conn:": [
+   [
+    "systems/causal_reasoning/graph.py",
+    127
+   ],
+   [
+    "systems/causal_reasoning/graph.py",
+    151
+   ],
+   [
+    "systems/causal_reasoning/graph.py",
+    178
+   ],
+   [
+    "systems/causal_reasoning/graph.py",
+    366
+   ],
+   [
+    "systems/world_model/system.py",
+    95
+   ],
+   [
+    "systems/world_model/system.py",
+    154
+   ]
+  ],
+  "conn = sqlite3.connect(self.db_path)": [
+   [
+    "systems/value/history/backends.py",
+    42
+   ],
+   [
+    "systems/value/history/backends.py",
+    62
+   ],
+   [
+    "systems/value/history/backends.py",
+    74
+   ],
+   [
+    "systems/value/history/backends.py",
+    90
+   ],
+   [
+    "systems/value/history/backends.py",
+    106
+   ]
+  ],
+  "db_path = os.path.normpath(os.path.join(os.path.dirname(__file__), \"..\", \"..\", \"..\", \"Runtime\", \"core\", \"evolution_store.db\"))": [
+   [
+    "systems/emotion/core/empathy_mirror.py",
+    34
+   ],
+   [
+    "systems/goal/planner/htn_planner.py",
+    56
+   ],
+   [
+    "systems/long_term_memory/pipeline/acquisition.py",
+    159
+   ]
+  ],
+  "with sqlite3.connect(db_path) as conn:": [
+   [
+    "systems/emotion/core/empathy_mirror.py",
+    36
+   ],
+   [
+    "systems/goal/planner/htn_planner.py",
+    58
+   ],
+   [
+    "systems/long_term_memory/pipeline/acquisition.py",
+    161
+   ]
+  ],
+  "conn = sqlite3.connect(": [
+   [
+    "systems/language/history/backend.py",
+    56
+   ],
+   [
+    "systems/long_term_memory/store/sqlite_engine.py",
+    163
+   ],
+   [
+    "systems/self_modification/evolution_engine.py",
+    128
+   ]
+  ],
+  "db_path = WORKSPACE / \"systems\" / \"world_model\" / \"data\" / \"world_memory.db\"": [
+   [
+    "observatory/backend/telemetry_tap.py",
+    398
+   ],
+   [
+    "observatory/backend/test_observatory_performance.py",
+    115
+   ],
+   [
+    "observatory/backend/test_what_ultron_sees.py",
+    306
+   ]
+  ],
+  "default_ltm = os.path.join(os.path.dirname(__file__), \"long_term_memory\", \"data\", \"ltm_memory.db\")": [
+   [
+    "systems/brain_builder.py",
+    71
+   ],
+   [
+    "systems/language/backup/brain_builder_pre_root_cause_fix.py",
+    71
+   ]
+  ],
+  "self._conn = sqlite3.connect(": [
+   [
+    "systems/goal/persistence/goal_store.py",
+    133
+   ],
+   [
+    "systems/learning/persistence/learning_store.py",
+    93
+   ]
+  ],
+  "_canonical_lang_db = os.path.normpath(os.path.join(_project_root, \"data\", \"language_history.db\"))": [
+   [
+    "systems/language/backup/factory_pre_task001_1792522000.py",
+    68
+   ],
+   [
+    "systems/language/factory.py",
+    58
+   ]
+  ],
+  "_subsystem_lang_db = os.path.join(_subsystem_dir, \"data\", \"language_history.db\")": [
+   [
+    "systems/language/backup/factory_pre_task001_1792522000.py",
+    69
+   ],
+   [
+    "systems/language/factory.py",
+    59
+   ]
+  ],
+  "ltm_db_path = os.path.join(os.path.dirname(__file__), \"systems\", \"long_term_memory\", \"data\", \"ltm_memory.db\")": [
+   [
+    "boot_manager.py",
+    168
+   ]
+  ],
+  "ltm_db_path = os.path.join(os.path.dirname(__file__), \"data\", \"ltm_memory.db\")": [
+   [
+    "boot_manager.py",
+    170
+   ]
+  ],
+  "\"causal_memory.db\": os.path.join(base_dir, \"systems\", \"causal_reasoning\", \"data\", \"causal_memory.db\"),": [
+   [
+    "restore_db.py",
+    14
+   ]
+  ],
+  "\"cbr_cases.db\": os.path.join(base_dir, \"systems\", \"long_term_memory\", \"data\", \"cbr_cases.db\"),": [
+   [
+    "restore_db.py",
+    15
+   ]
+  ],
+  "\"goals.db\": os.path.join(base_dir, \"systems\", \"goal\", \"data\", \"goals.db\"),": [
+   [
+    "restore_db.py",
+    16
+   ]
+  ],
+  "\"ltm_memory.db\": os.path.join(base_dir, \"systems\", \"long_term_memory\", \"data\", \"ltm_memory.db\"),": [
+   [
+    "restore_db.py",
+    17
+   ]
+  ],
+  "\"world_memory.db\": os.path.join(base_dir, \"systems\", \"world_model\", \"data\", \"world_memory.db\"),": [
+   [
+    "restore_db.py",
+    18
+   ]
+  ],
+  "ltm_db_path = os.path.join(PROJECT_ROOT, \"systems\", \"long_term_memory\", \"data\", \"ltm_memory.db\")": [
+   [
+    "run_ultron.py",
+    296
+   ]
+  ],
+  "ltm_db_path = os.path.join(PROJECT_ROOT, \"data\", \"ltm_memory.db\")": [
+   [
+    "run_ultron.py",
+    298
+   ]
+  ],
+  "_DB_STORE_PATH: pathlib.Path = _PROJECT_ROOT / \"Runtime\" / \"core\" / \"self_identity.db\"": [
+   [
+    "self.py",
+    13
+   ]
+  ],
+  "db_file = _DB_STORE_PATH if _IDENTITY_STORE_PATH == (_PROJECT_ROOT / \"Runtime\" / \"core\" / \"identity_store.json\") else _IDENTITY_STORE_PATH.with_suffix(\".db\")": [
+   [
+    "self.py",
+    32
+   ]
+  ],
+  "default_prod_ltm = os.path.normpath(os.path.join(os.path.dirname(__file__), \"long_term_memory\", \"data\", \"ltm_memory.db\"))": [
+   [
+    "systems/brain_builder.py",
+    163
+   ]
+  ],
+  "custom_goals_path = os.path.join(custom_dir, \"goals.db\")": [
+   [
+    "systems/brain_builder.py",
+    168
+   ]
+  ],
+  "custom_cbr_path = os.path.join(custom_dir, \"cbr_cases.db\")": [
+   [
+    "systems/brain_builder.py",
+    169
+   ]
+  ],
+  "self._db_path = os.path.join(data_dir, \"causal_memory.db\")": [
+   [
+    "systems/causal_reasoning/graph.py",
+    122
+   ]
+  ],
+  "subsystem_db = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), \"data\", \"decision_history.db\")": [
+   [
+    "systems/decision/history/backend.py",
+    60
+   ]
+  ],
+  "self._conn = sqlite3.connect(self.db_path, check_same_thread=False)": [
+   [
+    "systems/decision/history/backend.py",
+    70
+   ]
+  ],
+  "cbr_db = getattr(cbr_eng, \"_db_path\", None) or \"systems/goal/data/cbr_cases.db\"": [
+   [
+    "systems/executive/executive.py",
+    5999
+   ]
+  ],
+  "for db_file in (\"long_term_memory.db\", \"goal_history.db\"):": [
+   [
+    "systems/executive/resource_manager.py",
+    96
+   ]
+  ],
+  "def __init__(self, db_path: str = \"data/goals.db\") -> None:": [
+   [
+    "systems/goal/persistence/goal_store.py",
+    111
+   ]
+  ],
+  "db_path = os.path.join(data_dir, \"cbr_cases.db\")": [
+   [
+    "systems/goal/planner/cbr_engine.py",
+    48
+   ]
+  ],
+  "self._conn = sqlite3.connect(\":memory:\", check_same_thread=False)": [
+   [
+    "systems/goal/planner/cbr_engine.py",
+    76
+   ]
+  ],
+  "return sqlite3.connect(self._db_path)": [
+   [
+    "systems/goal/planner/cbr_engine.py",
+    78
+   ]
+  ],
+  "def __init__(self, world_model: Optional[Any] = None, db_path: str = \"data/goals.db\", working_memory: Optional[Any] = None, cbr_db_path: Optional[str] = None) -": [
+   [
+    "systems/goal/system.py",
+    59
+   ]
+  ],
+  "if db_path == \"data/goals.db\":": [
+   [
+    "systems/goal/system.py",
+    60
+   ]
+  ],
+  "subsystem_goal_db = os.path.join(os.path.dirname(__file__), \"data\", \"goals.db\")": [
+   [
+    "systems/goal/system.py",
+    61
+   ]
+  ],
+  "_DB_PATH: pathlib.Path = _PROJECT_ROOT / \"Runtime\" / \"core\" / \"self_identity.db\"": [
+   [
+    "systems/identity/self_store.py",
+    17
+   ]
+  ],
+  "conn = sqlite3.connect(str(self.db_path), timeout=10.0, check_same_thread=False)": [
+   [
+    "systems/identity/self_store.py",
+    68
+   ]
+  ],
+  "self._conn = sqlite3.connect(self._database_path, check_same_thread=False)": [
+   [
+    "systems/learning/history/backends.py",
+    65
+   ]
+  ],
+  "def __init__(self, db_path: str = \"data/learning_evidence.db\") -> None:": [
+   [
+    "systems/learning/persistence/learning_store.py",
+    81
+   ]
+  ]
+ },
+ "event_orphan_pubs": {
+  "SubsystemFailed": [
+   [
+    "systems/executive/executive.py",
+    1321,
+    "Executive._handle_subsystem_failure"
+   ]
+  ],
+  "SubsystemDegraded": [
+   [
+    "systems/executive/executive.py",
+    1333,
+    "Executive._handle_subsystem_failure"
+   ],
+   [
+    "systems/executive/executive.py",
+    4373,
+    "Executive.get_health"
+   ],
+   [
+    "systems/executive/executive.py",
+    4377,
+    "Executive.get_health"
+   ]
+  ],
+  "SubsystemRecovered": [
+   [
+    "systems/executive/executive.py",
+    1344,
+    "Executive._handle_subsystem_recovery"
+   ]
+  ],
+  "current_decision": [
+   [
+    "systems/executive/executive.py",
+    1998,
+    "Executive._handle_living_interrupt"
+   ]
+  ],
+  "homeostasis_snapshot": [
+   [
+    "systems/executive/executive.py",
+    2218,
+    "Executive._run_autonomous_living_tick"
+   ]
+  ],
+  "current_observation": [
+   [
+    "systems/executive/executive.py",
+    2255,
+    "Executive._run_autonomous_living_tick"
+   ]
+  ],
+  "ReplayStarted": [
+   [
+    "systems/executive/executive.py",
+    4316,
+    "Executive.execute_replay"
+   ]
+  ],
+  "ReplayStepExecuted": [
+   [
+    "systems/executive/executive.py",
+    4321,
+    "Executive.execute_replay"
+   ]
+  ],
+  "BrainStateChanged": [
+   [
+    "systems/executive/lifecycle_manager.py",
+    46,
+    "LifecycleManager.transition_to"
+   ]
+  ],
+  "ExecutiveBootCompleted": [
+   [
+    "systems/executive/lifecycle_manager.py",
+    48,
+    "LifecycleManager.transition_to"
+   ]
+  ],
+  "learning_cycle_completed": [
+   [
+    "systems/learning/history/backends.py",
+    229,
+    "EventBusBackend.append"
+   ]
+  ]
+ },
+ "event_orphan_subs": {
+  "*": [
+   [
+    "Connector/connector_event_bus.py",
+    80,
+    "ConnectorStreamBridge.__init__"
+   ],
+   [
+    "Connector/verification/connector_event_bus_validation.py",
+    48,
+    "ConnectorEventBusValidation.run"
+   ],
+   [
+    "Runtime/connector/runtime_connector_bridge.py",
+    67,
+    "RuntimeConnectorBridge.__init__"
+   ],
+   [
+    "Runtime/tools/boundary_concurrency_forensic_engine.py",
+    116,
+    "BoundaryConcurrencyForensicEngine.run_concurrent_live_test"
+   ]
+  ],
+  "telemetry": [
+   [
+    "Runtime/network/ws_server.py",
+    1126,
+    "_setup_connector_eventbus_bridge"
+   ]
+  ],
+  "vitals": [
+   [
+    "Runtime/network/ws_server.py",
+    1127,
+    "_setup_connector_eventbus_bridge"
+   ]
+  ]
+ },
+ "findings_top": {
+  "PRINT_DEBUG": [
+   [
+    "boot_manager.py",
+    76,
+    "print(\"\\n\" + \"=\" * 70)"
+   ],
+   [
+    "boot_manager.py",
+    77,
+    "print(\"\ud83e\udde0 UNIVERSE #1 BRAIN \u2014 AGI BOOT SEQUENCE IGNITION\")"
+   ],
+   [
+    "boot_manager.py",
+    78,
+    "print(\"=\" * 70)"
+   ],
+   [
+    "boot_manager.py",
+    125,
+    "print(\"\\n\" + \"\u274c\" * 35)"
+   ],
+   [
+    "boot_manager.py",
+    126,
+    "print(f\"\u274c BOOT ABORTED: {reason}\")"
+   ],
+   [
+    "boot_manager.py",
+    127,
+    "print(\"\u274c\" * 35 + \"\\n\")"
+   ],
+   [
+    "boot_manager.py",
+    135,
+    "print(\"\\nPHASE 1: RUNTIME BOOT\")"
+   ],
+   [
+    "boot_manager.py",
+    136,
+    "print(\"=\" * 70)"
+   ],
+   [
+    "boot_manager.py",
+    139,
+    "print(\"\u2192 Booting Runtime...\")"
+   ],
+   [
+    "boot_manager.py",
+    140,
+    "print(\"  \u2022 Hardware Discovery\")"
+   ],
+   [
+    "boot_manager.py",
+    141,
+    "print(\"  \u2022 Driver Loading\")"
+   ],
+   [
+    "boot_manager.py",
+    142,
+    "print(\"  \u2022 Organ Registration\")"
+   ]
+  ],
+  "SQLITE_HANDLE": [
+   [
+    "boot_manager.py",
+    168,
+    "ltm_db_path = os.path.join(os.path.dirname(__file__), \"systems\", \"long_term_memory\", \"data\", \"ltm_me"
+   ],
+   [
+    "boot_manager.py",
+    170,
+    "ltm_db_path = os.path.join(os.path.dirname(__file__), \"data\", \"ltm_memory.db\")"
+   ],
+   [
+    "restore_db.py",
+    14,
+    "\"causal_memory.db\": os.path.join(base_dir, \"systems\", \"causal_reasoning\", \"data\", \"causal_memory.db\""
+   ],
+   [
+    "restore_db.py",
+    15,
+    "\"cbr_cases.db\": os.path.join(base_dir, \"systems\", \"long_term_memory\", \"data\", \"cbr_cases.db\"),"
+   ],
+   [
+    "restore_db.py",
+    16,
+    "\"goals.db\": os.path.join(base_dir, \"systems\", \"goal\", \"data\", \"goals.db\"),"
+   ],
+   [
+    "restore_db.py",
+    17,
+    "\"ltm_memory.db\": os.path.join(base_dir, \"systems\", \"long_term_memory\", \"data\", \"ltm_memory.db\"),"
+   ],
+   [
+    "restore_db.py",
+    18,
+    "\"world_memory.db\": os.path.join(base_dir, \"systems\", \"world_model\", \"data\", \"world_memory.db\"),"
+   ],
+   [
+    "run_ultron.py",
+    296,
+    "ltm_db_path = os.path.join(PROJECT_ROOT, \"systems\", \"long_term_memory\", \"data\", \"ltm_memory.db\")"
+   ],
+   [
+    "run_ultron.py",
+    298,
+    "ltm_db_path = os.path.join(PROJECT_ROOT, \"data\", \"ltm_memory.db\")"
+   ],
+   [
+    "self.py",
+    13,
+    "_DB_STORE_PATH: pathlib.Path = _PROJECT_ROOT / \"Runtime\" / \"core\" / \"self_identity.db\""
+   ],
+   [
+    "self.py",
+    32,
+    "db_file = _DB_STORE_PATH if _IDENTITY_STORE_PATH == (_PROJECT_ROOT / \"Runtime\" / \"core\" / \"identity_"
+   ],
+   [
+    "systems/brain_builder.py",
+    71,
+    "default_ltm = os.path.join(os.path.dirname(__file__), \"long_term_memory\", \"data\", \"ltm_memory.db\")"
+   ]
+  ],
+  "HARDCODED_PORT": [
+   [
+    "boot_manager.py",
+    650,
+    "start_telemetry_bridge_server(host=\"0.0.0.0\", port=8766, brain_instance=self.brain)"
+   ],
+   [
+    "wake_brain_v3.py",
+    185,
+    "print(\"  WebSocket (UI)  : ONLINE \ud83c\udf10 (ws://localhost:7000 \u2014 Presentation Layer)\")"
+   ],
+   [
+    "Runtime/core/bootstrap.py",
+    581,
+    "\"Target Connector registry URL: ws://localhost:8000/eventbus\","
+   ],
+   [
+    "Runtime/core/bootstrap.py",
+    584,
+    "metadata = {\"target_url\": \"ws://localhost:8000/eventbus\"}"
+   ],
+   [
+    "Runtime/services/update_manager.py",
+    18,
+    "def check_and_download_update(self, manifest_url: str = \"http://localhost:8080/manifest.json\") -> bo"
+   ],
+   [
+    "observatory/backend/server.py",
+    345,
+    "print(f\"[*] Initializing Visual Cortex Observatory on http://127.0.0.1:8088\")"
+   ]
+  ],
+  "SWALLOWED_RETURN_DEFAULT": [
+   [
+    "boot_manager.py",
+    119,
+    "except -> return False"
+   ],
+   [
+    "boot_manager.py",
+    153,
+    "except -> return False"
+   ],
+   [
+    "boot_manager.py",
+    215,
+    "except -> return False"
+   ],
+   [
+    "boot_manager.py",
+    304,
+    "except -> return False"
+   ],
+   [
+    "boot_manager.py",
+    341,
+    "except -> return False"
+   ],
+   [
+    "boot_manager.py",
+    737,
+    "except -> return False"
+   ],
+   [
+    "brain.py",
+    387,
+    "except -> return False"
+   ],
+   [
+    "brain.py",
+    459,
+    "except -> return False"
+   ],
+   [
+    "brain.py",
+    473,
+    "except -> return None"
+   ],
+   [
+    "run_ultron.py",
+    286,
+    "except -> return False"
+   ],
+   [
+    "run_ultron.py",
+    306,
+    "except -> return False"
+   ],
+   [
+    "run_ultron.py",
+    330,
+    "except -> return False"
+   ]
+  ],
+  "BROAD_EXCEPT": [
+   [
+    "boot_manager.py",
+    119,
+    "except Exception"
+   ],
+   [
+    "boot_manager.py",
+    153,
+    "except Exception"
+   ],
+   [
+    "boot_manager.py",
+    215,
+    "except Exception"
+   ],
+   [
+    "boot_manager.py",
+    304,
+    "except Exception"
+   ],
+   [
+    "boot_manager.py",
+    341,
+    "except Exception"
+   ],
+   [
+    "boot_manager.py",
+    382,
+    "except Exception"
+   ],
+   [
+    "boot_manager.py",
+    412,
+    "except Exception"
+   ],
+   [
+    "boot_manager.py",
+    618,
+    "except Exception"
+   ],
+   [
+    "boot_manager.py",
+    643,
+    "except Exception"
+   ],
+   [
+    "boot_manager.py",
+    652,
+    "except Exception"
+   ],
+   [
+    "boot_manager.py",
+    633,
+    "except Exception"
+   ],
+   [
+    "boot_manager.py",
+    737,
+    "except Exception"
+   ]
+  ],
+  "SLEEP": [
+   [
+    "brain.py",
+    455,
+    "time.sleep(0.1)"
+   ],
+   [
+    "cli_chat.py",
+    22,
+    "time.sleep(1.5) # Wait for background thread to fully terminate and clear backlog logs"
+   ],
+   [
+    "run_ultron.py",
+    464,
+    "time.sleep(0.1)"
+   ],
+   [
+    "run_ultron.py",
+    477,
+    "time.sleep(0.1)"
+   ],
+   [
+    "ultron_cli.py",
+    76,
+    "time.sleep(1.0)"
+   ],
+   [
+    "ultron_cli.py",
+    286,
+    "time.sleep(0.04)"
+   ],
+   [
+    "ultron_cli.py",
+    511,
+    "time.sleep(0.02)"
+   ],
+   [
+    "ultron_cli.py",
+    556,
+    "time.sleep(0.03)"
+   ],
+   [
+    "wake_brain_v3.py",
+    196,
+    "time.sleep(0.1)"
+   ],
+   [
+    "wake_brain_v3.py",
+    244,
+    "time.sleep(0.1)"
+   ],
+   [
+    "wake_brain_v3.py",
+    252,
+    "time.sleep(0.5)"
+   ],
+   [
+    "systems/decision/history/backend.py",
+    252,
+    "time.sleep(self._FLUSH_INTERVAL_SEC)"
+   ]
+  ],
+  "SILENT_EXCEPT_PASS": [
+   [
+    "brain.py",
+    67,
+    "except Exception: pass"
+   ],
+   [
+    "brain.py",
+    57,
+    "except Exception: pass"
+   ],
+   [
+    "brain.py",
+    185,
+    "except Exception: pass"
+   ],
+   [
+    "brain.py",
+    237,
+    "except Exception: pass"
+   ],
+   [
+    "run_ultron.py",
+    147,
+    "except Exception: pass"
+   ],
+   [
+    "run_ultron.py",
+    153,
+    "except Exception: pass"
+   ],
+   [
+    "run_ultron.py",
+    541,
+    "except Exception: pass"
+   ],
+   [
+    "ultron_cli.py",
+    106,
+    "except Exception: pass"
+   ],
+   [
+    "ultron_cli.py",
+    117,
+    "except Exception: pass"
+   ],
+   [
+    "ultron_cli.py",
+    363,
+    "except ValueError: pass"
+   ],
+   [
+    "ultron_cli.py",
+    462,
+    "except Exception: pass"
+   ],
+   [
+    "ultron_cli.py",
+    433,
+    "except Exception: pass"
+   ]
+  ],
+  "WHILE_TRUE": [
+   [
+    "cli_chat.py",
+    27,
+    "while True:"
+   ],
+   [
+    "ultron_cli.py",
+    583,
+    "while True:"
+   ],
+   [
+    "systems/decision/history/backend.py",
+    251,
+    "while True:"
+   ],
+   [
+    "systems/language/pipeline/reference_resolver.py",
+    133,
+    "while True:"
+   ],
+   [
+    "systems/prediction/queue_manager.py",
+    87,
+    "while True:"
+   ],
+   [
+    "systems/value/history/backends.py",
+    215,
+    "while True:"
+   ],
+   [
+    "Runtime/organs/eye/system.py",
+    230,
+    "while True:"
+   ],
+   [
+    "Runtime/network/ws_server.py",
+    528,
+    "while True:"
+   ],
+   [
+    "Runtime/network/ws_server.py",
+    530,
+    "while True:"
+   ],
+   [
+    "Runtime/network/ws_server.py",
+    723,
+    "while True:"
+   ],
+   [
+    "Connector/sandbox_body_agent.py",
+    199,
+    "while True:"
+   ]
+  ],
+  "WHILE_TRUE_LOOP": [
+   [
+    "cli_chat.py",
+    27,
+    "main"
+   ],
+   [
+    "ultron_cli.py",
+    583,
+    "UltronConsole.start_repl"
+   ],
+   [
+    "systems/decision/history/backend.py",
+    251,
+    "CloudHistoryBackend._flush_loop"
+   ],
+   [
+    "systems/language/pipeline/reference_resolver.py",
+    133,
+    "ReferenceResolver._find_first_pronoun"
+   ],
+   [
+    "systems/prediction/queue_manager.py",
+    87,
+    "PredictionQueueManager._worker_loop"
+   ],
+   [
+    "systems/value/history/backends.py",
+    215,
+    "CloudBackend._flush_loop"
+   ],
+   [
+    "Runtime/organs/eye/system.py",
+    230,
+    "Eye.get_correlated_observation_packet"
+   ],
+   [
+    "Runtime/network/ws_server.py",
+    528,
+    "_remote_frame_worker_loop"
+   ],
+   [
+    "Runtime/network/ws_server.py",
+    530,
+    "_remote_frame_worker_loop"
+   ],
+   [
+    "Runtime/network/ws_server.py",
+    723,
+    "handle_client"
+   ],
+   [
+    "Connector/sandbox_body_agent.py",
+    199,
+    "SimpleWebSocketClient.recv_json"
+   ]
+  ],
+  "HARDCODED_WIN_PATH": [
+   [
+    "restore_db.py",
+    6,
+    "base_dir = r\"E:\\Taliyo Tech\\VirajVerse\\Brain_Mind\""
+   ],
+   [
+    "Runtime/organs/eye/sensory_recorder.py",
+    22,
+    "def __init__(self, log_path: str = r\"E:\\Taliyo Tech\\VirajVerse\\Brain_Mind\\scratch\\sensory_record.jso"
+   ],
+   [
+    "Runtime/runtime_verification/docs_verification.py",
+    4,
+    "base_dir = r\"e:\\Taliyo Tech\\VirajVerse\\Brain_Mind\\Runtime\""
+   ]
+  ],
+  "DEFAULT_ZERO": [
+   [
+    "wake_brain_v3.py",
+    91,
+    "print(f\"  \u2502 Fatigue      {_homeostasis_bar(snap.get('fatigue', 0.0))}  {snap.get('fatigue', 0.0)*100"
+   ],
+   [
+    "wake_brain_v3.py",
+    93,
+    "print(f\"  \u2502 Stress       {_homeostasis_bar(snap.get('stress', 0.0))}  {snap.get('stress', 0.0)*100:5"
+   ],
+   [
+    "wake_brain_v3.py",
+    95,
+    "print(f\"  \u2502 Sleep-Need   {_homeostasis_bar(snap.get('sleep_need', 0.0))}  {snap.get('sleep_need', 0."
+   ],
+   [
+    "wake_brain_v3.py",
+    96,
+    "print(f\"  \u2502 Pred-Error   {_homeostasis_bar(snap.get('prediction_error', 0.0))}  {snap.get('predictio"
+   ],
+   [
+    "systems/attention/engines/biasing.py",
+    27,
+    "novelty = node.attributes.get(\"novelty_score\", 0.0)"
+   ],
+   [
+    "systems/attention/engines/biasing.py",
+    38,
+    "return float(path_weights.get(node.node_id, 0.0))"
+   ],
+   [
+    "systems/attention/system.py",
+    385,
+    "fatigue = context.emotional_state.get(\"fatigue\", 0.0) if context.emotional_state else 0.0"
+   ],
+   [
+    "systems/attention/system.py",
+    405,
+    "stress = context.emotional_state.get(\"stress\", 0.0) if context.emotional_state else 0.0"
+   ],
+   [
+    "systems/attention/system.py",
+    572,
+    "self._active_focus_scores.get(node_id, 0.0)"
+   ],
+   [
+    "systems/causal_reasoning/engine.py",
+    428,
+    "min_strength = query.get(\"min_strength\", 0.0) if isinstance(query, dict) else getattr(query, \"min_st"
+   ],
+   [
+    "systems/causal_reasoning/engine.py",
+    960,
+    "parent_vals = {p: ctx.get(p, 0.0) for p in eq.parents}"
+   ],
+   [
+    "systems/causal_reasoning/engine.py",
+    997,
+    "parent_vals = {p: observed_history.get(p, 0.0) for p in eq.parents}"
+   ]
+  ],
+  "MODEL_WEIGHTS": [
+   [
+    "models/model_registry.py",
+    7,
+    "2. Eliminates duplicate weight loading across subsystems (SentenceTransformers, FastEmbed, PyTorch, "
+   ],
+   [
+    "systems/language/pipeline/fast_semantic_model.py",
+    5,
+    "Local Path: models/weights/intent/paraphrase-multilingual-MiniLM-L12-v2/"
+   ],
+   [
+    "systems/language/pipeline/fast_semantic_model.py",
+    8,
+    "1. Clean abstraction (isolates SentenceTransformers dependency)"
+   ],
+   [
+    "systems/language/pipeline/fast_semantic_model.py",
+    27,
+    "MODEL_NAME = \"sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2\""
+   ],
+   [
+    "systems/language/pipeline/fast_semantic_model.py",
+    58,
+    "from sentence_transformers import SentenceTransformer"
+   ],
+   [
+    "systems/long_term_memory/store/embedding.py",
+    491,
+    "\"\"\"Attempts to load local embedding model via fastembed or sentence-transformers with permanent proj"
+   ],
+   [
+    "systems/long_term_memory/store/embedding.py",
+    510,
+    "if f.endswith(\".onnx\") and os.path.getsize(os.path.join(root, f)) > 1024 * 1024:"
+   ],
+   [
+    "systems/long_term_memory/store/embedding.py",
+    521,
+    "from sentence_transformers import SentenceTransformer"
+   ],
+   [
+    "systems/long_term_memory/store/embedding.py",
+    527,
+    "from sentence_transformers import SentenceTransformer"
+   ],
+   [
+    "systems/long_term_memory/store/embedding.py",
+    565,
+    "raise RuntimeError(\"Local Jina model not initialized. (Install fastembed or sentence-transformers)\")"
+   ],
+   [
+    "systems/perception/pipeline/face_detector.py",
+    5,
+    "1. Uses OpenCV YuNet ONNX model (face_detection_yunet_2023mar.onnx) for multi-angle face detection."
+   ],
+   [
+    "systems/perception/pipeline/face_detector.py",
+    29,
+    "model_path = os.path.join(base_dir, \"data\", \"faces\", \"face_detection_yunet_2023mar.onnx\")"
+   ]
+  ],
+  "RANDOM_SYNTHETIC": [
+   [
+    "systems/causal_reasoning/models.py",
+    197,
+    "return 1.0 if random.random() < p else 0.0"
+   ],
+   [
+    "systems/causal_reasoning/models.py",
+    202,
+    "return random.gauss(mean, std)"
+   ],
+   [
+    "systems/long_term_memory/store/embedding.py",
+    223,
+    "rng = random.Random(f\"{self._random_seed}_{i}\")"
+   ],
+   [
+    "Runtime/runtime_verification/test_eye_organ_forensics.py",
+    702,
+    "noise_frame = np.random.randint(0, 256, (h, w, 3), dtype=np.uint8)"
+   ],
+   [
+    "Runtime/tools/eye_forensic_engine.py",
+    220,
+    "desc_f = cpp_rp.extract_frame_descriptors(dynamic_frame, w, h, random.randint(1, 1000), time.time(),"
+   ],
+   [
+    "Runtime/tools/eye_forensic_engine.py",
+    223,
+    "rx1, ry1 = round(random.uniform(0.1, 0.3), 3), round(random.uniform(0.1, 0.3), 3)"
+   ],
+   [
+    "Runtime/tools/eye_forensic_engine.py",
+    224,
+    "rx2, ry2 = round(random.uniform(0.6, 0.9), 3), round(random.uniform(0.6, 0.9), 3)"
+   ],
+   [
+    "Runtime/tools/eye_forensic_engine.py",
+    234,
+    "num_entities = random.randint(3, 6)"
+   ],
+   [
+    "Runtime/tools/eye_forensic_engine.py",
+    240,
+    "node.weight = random.uniform(0.80, 0.98)"
+   ],
+   [
+    "Runtime/tools/eye_forensic_engine.py",
+    241,
+    "node.position = [random.uniform(-1.0, 1.0), random.uniform(-0.5, 0.5), random.uniform(1.0, 3.0)]"
+   ],
+   [
+    "Runtime/tools/eye_forensic_engine.py",
+    275,
+    "img = np.random.randint(0, 256, (h, w, 3), dtype=np.uint8)"
+   ],
+   [
+    "Runtime/tools/eye_forensic_engine.py",
+    279,
+    "desc = extractor.extract_frame_descriptors(img, frame_id=random.randint(1, 100), timestamp=time.time"
+   ]
+  ],
+  "STUB_MARKER": [
+   [
+    "systems/executive/compatibility.py",
+    50,
+    "# 2. Schema and API compatibility checking (Stub implementation)"
+   ],
+   [
+    "Runtime/core/models.py",
+    29,
+    "status: str  # \"PASS\", \"FAIL\", \"SKIPPED\", \"NOT IMPLEMENTED\""
+   ],
+   [
+    "Runtime/runtime_verification/docs_verification.py",
+    22,
+    "# Placeholder keywords"
+   ],
+   [
+    "Runtime/runtime_verification/docs_verification.py",
+    23,
+    "placeholders = [\"TODO\", \"TBD\", \"LOREM IPSUM\", \"PLACEHOLDER\"]"
+   ],
+   [
+    "Runtime/runtime_verification/docs_verification.py",
+    49,
+    "violations.append(f\"{rel_path}: Contains placeholder text '{p}'\")"
+   ],
+   [
+    "Runtime/runtime_verification/docs_verification.py",
+    67,
+    "print(f\"Total Placeholder Violations: {len(violations)}\")"
+   ],
+   [
+    "Runtime/runtime_verification/test_identity.py",
+    181,
+    "# If salvaging is not implemented in config.py, let's report it"
+   ],
+   [
+    "Connector/adapters/input_hooks.py",
+    61,
+    "self._reason = f\"NOT_IMPLEMENTED: Keyboard/Mouse monitoring hooks not implemented: {e}\""
+   ]
+  ],
+  "GLOBAL_MUTABLE": [
+   [
+    "systems/executive/connector_device_adapter.py",
+    70,
+    "_NO_OP_ACTIONS = {"
+   ],
+   [
+    "systems/language/constants/metadata.py",
+    9,
+    "CAPABILITIES = {"
+   ],
+   [
+    "systems/language/system.py",
+    28,
+    "_DEFAULT_DISCOURSE_STOPWORDS = {"
+   ]
+  ],
+  "SHELL_TRUE": [
+   [
+    "systems/perception/system.py",
+    845,
+    "shell=True,"
+   ],
+   [
+    "systems/perception/system.py",
+    852,
+    "shell=True,"
+   ],
+   [
+    "Runtime/core/environment_scanner.py",
+    38,
+    "shell=True,"
+   ],
+   [
+    "Runtime/core/environment_scanner.py",
+    44,
+    "shell=True,"
+   ],
+   [
+    "Runtime/core/hardware_discovery/linux.py",
+    150,
+    "out = subprocess.check_output(\"nvidia-smi --query-gpu=name,memory.total --format=csv,noheader,nounit"
+   ],
+   [
+    "Runtime/core/hardware_discovery/macos.py",
+    126,
+    "out = subprocess.check_output(\"system_profiler SPDisplaysDataType\", shell=True).decode(\"utf-8\")"
+   ],
+   [
+    "Runtime/core/hardware_discovery/macos.py",
+    140,
+    "out = subprocess.check_output(\"pmset -g batt\", shell=True).decode(\"utf-8\")"
+   ],
+   [
+    "Runtime/core/hardware_discovery/macos.py",
+    154,
+    "out = subprocess.check_output(\"system_profiler SPCameraDataType\", shell=True).decode(\"utf-8\")"
+   ],
+   [
+    "Runtime/core/hardware_discovery/macos.py",
+    168,
+    "out = subprocess.check_output(\"system_profiler SPAudioDataType\", shell=True).decode(\"utf-8\")"
+   ],
+   [
+    "Runtime/core/hardware_discovery/windows.py",
+    108,
+    "shell=True,"
+   ],
+   [
+    "Runtime/core/hardware_discovery/windows.py",
+    114,
+    "shell=True,"
+   ],
+   [
+    "Runtime/core/hardware_discovery/windows.py",
+    150,
+    "shell=True,"
+   ]
+  ],
+  "BARE_EXCEPT": [
+   [
+    "Runtime/api.py",
+    176,
+    "def unmount_organs(organs: Dict[str, Any]) -> None:"
+   ],
+   [
+    "Runtime/api.py",
+    186,
+    "def unmount_organs(organs: Dict[str, Any]) -> None:"
+   ],
+   [
+    "Runtime/api.py",
+    196,
+    "def unmount_organs(organs: Dict[str, Any]) -> None:"
+   ]
+  ],
+  "NOT_IMPLEMENTED": [
+   [
+    "Runtime/core/adapters/base_adapter.py",
+    130,
+    "raise NotImplementedError"
+   ],
+   [
+    "Runtime/core/adapters/battery_adapter.py",
+    26,
+    "raise NotImplementedError"
+   ],
+   [
+    "Runtime/core/adapters/bluetooth_adapter.py",
+    14,
+    "raise NotImplementedError"
+   ],
+   [
+    "Runtime/core/adapters/camera_adapter.py",
+    37,
+    "raise NotImplementedError"
+   ],
+   [
+    "Runtime/core/adapters/display_adapter.py",
+    14,
+    "raise NotImplementedError"
+   ],
+   [
+    "Runtime/core/adapters/ethernet_adapter.py",
+    14,
+    "raise NotImplementedError"
+   ],
+   [
+    "Runtime/core/adapters/gpio_adapter.py",
+    20,
+    "raise NotImplementedError"
+   ],
+   [
+    "Runtime/core/adapters/gps_adapter.py",
+    14,
+    "raise NotImplementedError"
+   ],
+   [
+    "Runtime/core/adapters/gpu_adapter.py",
+    26,
+    "raise NotImplementedError"
+   ],
+   [
+    "Runtime/core/adapters/keyboard_adapter.py",
+    14,
+    "raise NotImplementedError"
+   ],
+   [
+    "Runtime/core/adapters/microphone_adapter.py",
+    31,
+    "raise NotImplementedError"
+   ],
+   [
+    "Runtime/core/adapters/mouse_adapter.py",
+    14,
+    "raise NotImplementedError"
+   ]
+  ]
+ },
+ "finding_counts": {
+  "PRINT_DEBUG": 692,
+  "SQLITE_HANDLE": 73,
+  "HARDCODED_PORT": 6,
+  "SWALLOWED_RETURN_DEFAULT": 81,
+  "BROAD_EXCEPT": 1140,
+  "SLEEP": 79,
+  "SILENT_EXCEPT_PASS": 451,
+  "WHILE_TRUE": 11,
+  "WHILE_TRUE_LOOP": 11,
+  "HARDCODED_WIN_PATH": 3,
+  "DEFAULT_ZERO": 150,
+  "MODEL_WEIGHTS": 19,
+  "RANDOM_SYNTHETIC": 20,
+  "STUB_MARKER": 8,
+  "GLOBAL_MUTABLE": 3,
+  "SHELL_TRUE": 27,
+  "BARE_EXCEPT": 3,
+  "NOT_IMPLEMENTED": 23
+ },
+ "dead_modules": [
+  "Connector/__init__.py",
+  "Connector/actuators/__init__.py",
+  "Connector/actuators/base.py",
+  "Connector/actuators/capability_registry.py",
+  "Connector/actuators/execution_journal.py",
+  "Connector/actuators/interfaces.py",
+  "Connector/actuators/motor_queue.py",
+  "Connector/actuators/screen.py",
+  "Connector/actuators/session.py",
+  "Connector/actuators/speaker.py",
+  "Connector/actuators/touch.py",
+  "Connector/actuators/trajectory_engine.py",
+  "Connector/adapters/__init__.py",
+  "Connector/config_manager.py",
+  "Connector/diagnostics/crash_report.py",
+  "Connector/discovery_manager.py",
+  "Connector/drivers/base.py",
+  "Connector/plugin_loader.py",
+  "Connector/verification/__init__.py",
+  "Connector/verification/connector_adapter_validation.py",
+  "Connector/verification/connector_constitution_validation.py",
+  "Connector/verification/connector_driver_validation.py",
+  "Connector/verification/core/__init__.py",
+  "Runtime/__init__.py",
+  "Runtime/bodies/__init__.py",
+  "Runtime/connector/__init__.py",
+  "Runtime/core/adapters/__init__.py",
+  "Runtime/core/adapters/battery_adapter.py",
+  "Runtime/core/adapters/bluetooth_adapter.py",
+  "Runtime/core/adapters/display_adapter.py",
+  "Runtime/core/adapters/ethernet_adapter.py",
+  "Runtime/core/adapters/gpio_adapter.py",
+  "Runtime/core/adapters/gps_adapter.py",
+  "Runtime/core/adapters/gpu_adapter.py",
+  "Runtime/core/adapters/keyboard_adapter.py",
+  "Runtime/core/adapters/mouse_adapter.py",
+  "Runtime/core/adapters/network_adapter.py",
+  "Runtime/core/adapters/speaker_adapter.py",
+  "Runtime/core/adapters/storage_adapter.py",
+  "Runtime/core/adapters/touchscreen_adapter.py",
+  "Runtime/core/adapters/usb_adapter.py",
+  "Runtime/core/adapters/wifi_adapter.py",
+  "Runtime/core/capability_registry.py",
+  "Runtime/core/events/__init__.py",
+  "Runtime/core/events/dispatcher.py",
+  "Runtime/core/events/publisher.py",
+  "Runtime/core/events/subscriber.py",
+  "Runtime/core/registry/__init__.py",
+  "Runtime/drivers/__init__.py",
+  "Runtime/drivers/screen/__init__.py",
+  "Runtime/lifecycle/state.py",
+  "Runtime/lifecycle/state_enums.py",
+  "Runtime/maintenance/__init__.py",
+  "Runtime/maintenance/background_queue.py",
+  "Runtime/organs/__init__.py",
+  "Runtime/organs/ear/__init__.py",
+  "Runtime/organs/ear/ear_interfaces.py",
+  "Runtime/organs/eye/__init__.py",
+  "Runtime/organs/eye/cortex.py",
+  "Runtime/organs/eye/evidence.py",
+  "Runtime/organs/eye/models/confidence_vector.py",
+  "Runtime/organs/manipulator/actuators/__init__.py",
+  "Runtime/organs/manipulator/actuators/base.py",
+  "Runtime/organs/manipulator/actuators/interfaces.py",
+  "Runtime/organs/manipulator/interfaces.py",
+  "Runtime/organs/manipulator/organ.py",
+  "Runtime/organs/mouth/__init__.py",
+  "Runtime/organs/mouth/mouth_interfaces.py",
+  "Runtime/runtime_verification/__init__.py",
+  "Runtime/runtime_verification/docs_verification.py",
+  "interfaces/__init__.py",
+  "interfaces/brain_interfaces.py",
+  "interfaces/manipulator_interfaces.py",
+  "models/__init__.py",
+  "models/cognitive_state.py",
+  "systems/__init__.py",
+  "systems/attention/__init__.py",
+  "systems/causal_reasoning/__init__.py",
+  "systems/common/__init__.py",
+  "systems/decision/__init__.py",
+  "systems/decision/abstractions/__init__.py",
+  "systems/decision/abstractions/budget_manager.py",
+  "systems/decision/abstractions/history_backend.py",
+  "systems/decision/abstractions/hook_registry.py",
+  "systems/decision/abstractions/statistics.py",
+  "systems/decision/evidence/__init__.py",
+  "systems/decision/serialization/migration.py",
+  "systems/emotion/__init__.py",
+  "systems/emotion/interfaces.py",
+  "systems/executive/__init__.py",
+  "systems/executive/resource/__init__.py",
+  "systems/goal/__init__.py",
+  "systems/goal/interfaces.py",
+  "systems/goal/manager/__init__.py",
+  "systems/goal/persistence/__init__.py",
+  "systems/goal/planner/__init__.py",
+  "systems/goal/prioritizer/__init__.py",
+  "systems/goal/registry/__init__.py",
+  "systems/goal/tracker/__init__.py",
+  "systems/identity/__init__.py",
+  "systems/identity/constants/metadata.py",
+  "systems/identity/interfaces.py",
+  "systems/identity/serialization/__init__.py",
+  "systems/language/__init__.py",
+  "systems/language/constants/metadata.py",
+  "systems/language/foundation/__init__.py",
+  "systems/language/grounding/__init__.py",
+  "systems/language/interfaces.py",
+  "systems/language/replay/manager.py",
+  "systems/language/serialization/__init__.py",
+  "systems/language/serialization/migration.py",
+  "systems/language/validation/acquisition_validator.py",
+  "systems/learning/__init__.py",
+  "systems/learning/budget/estimator.py",
+  "systems/learning/context.py",
+  "systems/learning/persistence/__init__.py",
+  "systems/learning/serialization/migration.py",
+  "systems/long_term_memory/__init__.py",
+  "systems/maintenance/__init__.py",
+  "systems/metacognition/__init__.py",
+  "systems/perception/__init__.py",
+  "systems/perception/pipeline/__init__.py",
+  "systems/prediction/__init__.py",
+  "systems/prediction/interfaces.py",
+  "systems/prediction/predictors/__init__.py",
+  "systems/prediction/predictors/base.py",
+  "systems/prediction/theory_of_mind/__init__.py",
+  "systems/prediction/validation_engine.py",
+  "systems/primitives/__init__.py",
+  "systems/self_modification/__init__.py",
+  "systems/value/__init__.py",
+  "systems/value/abstractions/generic_budget.py",
+  "systems/value/abstractions/generic_hook.py",
+  "systems/value/abstractions/generic_preference.py",
+  "systems/value/abstractions/generic_stats.py",
+  "systems/value/interfaces.py",
+  "systems/value/tradeoff/comparator.py",
+  "systems/working_memory/__init__.py",
+  "systems/world_model/__init__.py",
+  "systems/world_model/context/__init__.py",
+  "systems/world_model/exceptions.py",
+  "systems/world_model/graph/indexes/__init__.py",
+  "systems/world_model/pipeline/conflict/__init__.py",
+  "systems/world_model/pipeline/sync.py",
+  "systems/world_model/pipeline/transactions/__init__.py",
+  "systems/world_model/query/__init__.py"
+ ],
+ "unreferenced_modules": [
+  "Connector/__init__.py",
+  "Connector/actuators/__init__.py",
+  "Connector/actuators/base.py",
+  "Connector/actuators/capability_registry.py",
+  "Connector/actuators/execution_journal.py",
+  "Connector/actuators/interfaces.py",
+  "Connector/actuators/motor_queue.py",
+  "Connector/actuators/screen.py",
+  "Connector/actuators/session.py",
+  "Connector/actuators/speaker.py",
+  "Connector/actuators/touch.py",
+  "Connector/actuators/trajectory_engine.py",
+  "Connector/adapters/__init__.py",
+  "Connector/adapters/clipboard.py",
+  "Connector/adapters/file_system.py",
+  "Connector/adapters/input_hooks.py",
+  "Connector/adapters/window_state.py",
+  "Connector/config_manager.py",
+  "Connector/diagnostics/crash_report.py",
+  "Connector/discovery_manager.py",
+  "Connector/drivers/base.py",
+  "Connector/plugin_loader.py",
+  "Connector/verification/__init__.py",
+  "Connector/verification/connector_actuator_validation.py",
+  "Connector/verification/connector_adapter_validation.py",
+  "Connector/verification/connector_api_validation.py",
+  "Connector/verification/connector_architecture_validation.py",
+  "Connector/verification/connector_boundary_validation.py",
+  "Connector/verification/connector_capability_validation.py",
+  "Connector/verification/connector_command_router_validation.py",
+  "Connector/verification/connector_compatibility_validation.py",
+  "Connector/verification/connector_constitution_validation.py",
+  "Connector/verification/connector_device_validation.py",
+  "Connector/verification/connector_driver_validation.py",
+  "Connector/verification/connector_event_bus_validation.py",
+  "Connector/verification/connector_freeze_validation.py",
+  "Connector/verification/connector_multi_body_validation.py",
+  "Connector/verification/connector_organ_memory_validation.py",
+  "Connector/verification/connector_performance_validation.py",
+  "Connector/verification/connector_recovery_validation.py",
+  "Connector/verification/connector_release_certification.py",
+  "Connector/verification/connector_security_validation.py",
+  "Connector/verification/connector_stress_validation.py",
+  "Connector/verification/connector_thread_safety_validation.py",
+  "Connector/verification/connector_time_sync_validation.py",
+  "Connector/verification/connector_watchdog_validation.py",
+  "Connector/verification/core/__init__.py",
+  "Runtime/__init__.py",
+  "Runtime/bodies/__init__.py",
+  "Runtime/connector/__init__.py",
+  "Runtime/core/adapters/__init__.py",
+  "Runtime/core/adapters/battery_adapter.py",
+  "Runtime/core/adapters/bluetooth_adapter.py",
+  "Runtime/core/adapters/display_adapter.py",
+  "Runtime/core/adapters/ethernet_adapter.py",
+  "Runtime/core/adapters/gpio_adapter.py",
+  "Runtime/core/adapters/gps_adapter.py",
+  "Runtime/core/adapters/gpu_adapter.py",
+  "Runtime/core/adapters/keyboard_adapter.py",
+  "Runtime/core/adapters/microphone_adapter.py",
+  "Runtime/core/adapters/mouse_adapter.py",
+  "Runtime/core/adapters/network_adapter.py",
+  "Runtime/core/adapters/serial_adapter.py",
+  "Runtime/core/adapters/speaker_adapter.py",
+  "Runtime/core/adapters/storage_adapter.py",
+  "Runtime/core/adapters/touchscreen_adapter.py",
+  "Runtime/core/adapters/usb_adapter.py",
+  "Runtime/core/adapters/wifi_adapter.py",
+  "Runtime/core/capability_registry.py",
+  "Runtime/core/events/__init__.py",
+  "Runtime/core/events/dispatcher.py",
+  "Runtime/core/events/publisher.py",
+  "Runtime/core/events/subscriber.py",
+  "Runtime/core/registry/__init__.py",
+  "Runtime/drivers/__init__.py",
+  "Runtime/drivers/screen/__init__.py",
+  "Runtime/lifecycle/state.py",
+  "Runtime/lifecycle/state_enums.py",
+  "Runtime/maintenance/__init__.py",
+  "Runtime/maintenance/background_queue.py",
+  "Runtime/maintenance/device_sleep.py",
+  "Runtime/maintenance/organ_sleep.py",
+  "Runtime/maintenance/report.py",
+  "Runtime/maintenance/scheduler.py",
+  "Runtime/maintenance/supervisor.py",
+  "Runtime/managers/adapter_manager.py",
+  "Runtime/organs/__init__.py",
+  "Runtime/organs/ear/__init__.py",
+  "Runtime/organs/ear/ear_interfaces.py",
+  "Runtime/organs/eye/__init__.py",
+  "Runtime/organs/eye/cortex.py",
+  "Runtime/organs/eye/evidence.py",
+  "Runtime/organs/eye/models/confidence_vector.py",
+  "Runtime/organs/manipulator/actuators/__init__.py",
+  "Runtime/organs/manipulator/actuators/base.py",
+  "Runtime/organs/manipulator/actuators/interfaces.py",
+  "Runtime/organs/manipulator/interfaces.py",
+  "Runtime/organs/manipulator/organ.py",
+  "Runtime/organs/mouth/__init__.py",
+  "Runtime/organs/mouth/mouth_interfaces.py",
+  "Runtime/runtime_verification/__init__.py",
+  "Runtime/runtime_verification/docs_verification.py",
+  "Runtime/runtime_verification/test_eye_organ_forensics.py",
+  "Runtime/runtime_verification/test_foundation.py",
+  "Runtime/runtime_verification/test_identity.py",
+  "Runtime/runtime_verification/test_reality_preservation.py",
+  "Runtime/services/update_manager.py",
+  "cli_chat.py",
+  "interfaces/__init__.py",
+  "interfaces/brain_interfaces.py",
+  "interfaces/manipulator_interfaces.py",
+  "models/__init__.py",
+  "models/cognitive_state.py",
+  "observatory/backend/test_observatory_performance.py",
+  "systems/__init__.py",
+  "systems/attention/__init__.py",
+  "systems/brain_builder.py",
+  "systems/causal_reasoning/__init__.py",
+  "systems/common/__init__.py",
+  "systems/decision/__init__.py",
+  "systems/decision/abstractions/__init__.py",
+  "systems/decision/abstractions/budget_manager.py",
+  "systems/decision/abstractions/history_backend.py",
+  "systems/decision/abstractions/hook_registry.py",
+  "systems/decision/abstractions/statistics.py",
+  "systems/decision/analysis/candidate_generator.py",
+  "systems/decision/analysis/explanation_generator.py",
+  "systems/decision/budget/manager.py",
+  "systems/decision/config_loader.py",
+  "systems/decision/evidence/__init__.py",
+  "systems/decision/health/monitor.py",
+  "systems/decision/ranking/scorer.py",
+  "systems/decision/replay.py",
+  "systems/decision/serialization/migration.py",
+  "systems/decision/validation/validators.py",
+  "systems/emotion/__init__.py",
+  "systems/emotion/interfaces.py",
+  "systems/executive/__init__.py",
+  "systems/executive/decision_engine.py",
+  "systems/executive/device_adapters.py",
+  "systems/executive/resource/__init__.py",
+  "systems/goal/__init__.py",
+  "systems/goal/interfaces.py",
+  "systems/goal/manager/__init__.py",
+  "systems/goal/persistence/__init__.py",
+  "systems/goal/planner/__init__.py",
+  "systems/goal/planner/constraint_builder.py",
+  "systems/goal/prioritizer/__init__.py",
+  "systems/goal/registry/__init__.py",
+  "systems/goal/registry/persistence.py",
+  "systems/goal/tracker/__init__.py",
+  "systems/identity/__init__.py",
+  "systems/identity/constants/metadata.py",
+  "systems/identity/interfaces.py",
+  "systems/identity/replay/manager.py",
+  "systems/identity/serialization/__init__.py",
+  "systems/identity/serialization/deserializer.py",
+  "systems/language/__init__.py",
+  "systems/language/backup/factory_pre_task001_1792522000.py",
+  "systems/language/backup/system_pre_task001_1792522000.py",
+  "systems/language/config_loader.py",
+  "systems/language/constants/metadata.py",
+  "systems/language/foundation/__init__.py",
+  "systems/language/grounding/__init__.py",
+  "systems/language/interfaces.py",
+  "systems/language/replay/manager.py",
+  "systems/language/serialization/__init__.py",
+  "systems/language/serialization/migration.py",
+  "systems/language/validation/acquisition_validator.py",
+  "systems/learning/__init__.py",
+  "systems/learning/budget/estimator.py",
+  "systems/learning/config_loader.py",
+  "systems/learning/context.py",
+  "systems/learning/persistence/__init__.py",
+  "systems/learning/serialization/migration.py",
+  "systems/long_term_memory/__init__.py",
+  "systems/maintenance/__init__.py",
+  "systems/metacognition/__init__.py",
+  "systems/perception/__init__.py",
+  "systems/perception/pipeline/__init__.py",
+  "systems/prediction/__init__.py",
+  "systems/prediction/interfaces.py",
+  "systems/prediction/predictors/__init__.py",
+  "systems/prediction/predictors/base.py",
+  "systems/prediction/theory_of_mind/__init__.py",
+  "systems/prediction/validation_engine.py",
+  "systems/primitives/__init__.py",
+  "systems/self_modification/__init__.py",
+  "systems/value/__init__.py",
+  "systems/value/abstractions/generic_budget.py",
+  "systems/value/abstractions/generic_hook.py",
+  "systems/value/abstractions/generic_preference.py",
+  "systems/value/abstractions/generic_stats.py",
+  "systems/value/interfaces.py",
+  "systems/value/tradeoff/comparator.py",
+  "systems/working_memory/__init__.py",
+  "systems/world_model/__init__.py",
+  "systems/world_model/context/__init__.py",
+  "systems/world_model/exceptions.py",
+  "systems/world_model/graph/indexes/__init__.py",
+  "systems/world_model/pipeline/conflict/__init__.py",
+  "systems/world_model/pipeline/conflict/confidence.py",
+  "systems/world_model/pipeline/sync.py",
+  "systems/world_model/pipeline/transactions/__init__.py",
+  "systems/world_model/query/__init__.py",
+  "test_executive_holistic_routing.py",
+  "test_executive_implicit_routing.py"
+ ],
+ "top_in_degree": [
+  [
+   "external",
+   274
+  ],
+  [
+   "systems/executive/executive.py",
+   243
+  ],
+  [
+   "Runtime/tools/runtime_forensic_engine.py",
+   233
+  ],
+  [
+   "models/cycle_models.py",
+   226
+  ],
+  [
+   "Runtime/organs/eye/models/eye_models.py",
+   170
+  ],
+  [
+   "systems/language/models.py",
+   125
+  ],
+  [
+   "systems/language/foundation/lexical_store.py",
+   111
+  ],
+  [
+   "models/knowledge_rep.py",
+   94
+  ],
+  [
+   "observatory/backend/telemetry_tap.py",
+   90
+  ],
+  [
+   "Runtime/organs/eye/system.py",
+   87
+  ],
+  [
+   "systems/language/registry.py",
+   81
+  ],
+  [
+   "brain.py",
+   71
+  ],
+  [
+   "systems/decision/models.py",
+   62
+  ],
+  [
+   "Runtime/organs/ear/ear_models.py",
+   61
+  ],
+  [
+   "Connector/connector_event_bus.py",
+   60
+  ],
+  [
+   "systems/prediction/models.py",
+   60
+  ],
+  [
+   "Runtime/core/context.py",
+   60
+  ],
+  [
+   "Runtime/network/ws_server.py",
+   57
+  ],
+  [
+   "systems/learning/models.py",
+   55
+  ],
+  [
+   "Runtime/tools/manipulator_all_actions_proof.py",
+   55
+  ],
+  [
+   "Runtime/organs/manipulator/system.py",
+   53
+  ],
+  [
+   "Runtime/organs/manipulator/manipulator_models.py",
+   49
+  ],
+  [
+   "systems/language/pipeline/semantic_interpreter.py",
+   48
+  ],
+  [
+   "systems/goal/models.py",
+   46
+  ],
+  [
+   "systems/perception/system.py",
+   45
+  ]
+ ],
+ "top_out_degree": [
+  [
+   "systems/executive/executive.py",
+   519
+  ],
+  [
+   "Runtime/tools/runtime_forensic_engine.py",
+   152
+  ],
+  [
+   "Runtime/tools/ear_forensic_engine.py",
+   126
+  ],
+  [
+   "Runtime/runtime_verification/test_eye_organ_forensics.py",
+   122
+  ],
+  [
+   "systems/language/system.py",
+   121
+  ],
+  [
+   "Runtime/tools/mouth_forensic_engine.py",
+   121
+  ],
+  [
+   "Runtime/tools/manipulator_forensic_engine.py",
+   120
+  ],
+  [
+   "Runtime/tools/eye_forensic_engine.py",
+   114
+  ],
+  [
+   "systems/world_model/system.py",
+   98
+  ],
+  [
+   "systems/long_term_memory/system.py",
+   95
+  ],
+  [
+   "systems/language/backup/factory_pre_task001_1792522000.py",
+   93
+  ],
+  [
+   "systems/language/factory.py",
+   92
+  ],
+  [
+   "systems/brain_builder.py",
+   90
+  ],
+  [
+   "systems/world_model/graph/core_graph.py",
+   89
+  ],
+  [
+   "systems/language/backup/brain_builder_pre_root_cause_fix.py",
+   88
+  ]
+ ],
+ "cross_slice": [
+  [
+   "s08_systems_language_learning",
+   "s08_systems_language_learning",
+   1137
+  ],
+  [
+   "s16_runtime_services_supervisors",
+   "s15_runtime_organs",
+   629
+  ],
+  [
+   "s15_runtime_organs",
+   "s15_runtime_organs",
+   562
+  ],
+  [
+   "s16_runtime_services_supervisors",
+   "s16_runtime_services_supervisors",
+   491
+  ],
+  [
+   "s06_systems_executive",
+   "s06_systems_executive",
+   440
+  ],
+  [
+   "s07_systems_goal_identity",
+   "s07_systems_goal_identity",
+   313
+  ],
+  [
+   "s13_systems_working_memory_world_model",
+   "s13_systems_working_memory_world_model",
+   270
+  ],
+  [
+   "s09_systems_long_term_memory_maintenance",
+   "s09_systems_long_term_memory_maintenance",
+   236
+  ],
+  [
+   "s05_systems_decision_emotion",
+   "s05_systems_decision_emotion",
+   152
+  ],
+  [
+   "s00_root_entrypoints",
+   "s00_root_entrypoints",
+   134
+  ],
+  [
+   "s10_systems_metacognition_perception",
+   "s10_systems_metacognition_perception",
+   128
+  ],
+  [
+   "s18_connector_body_adapters",
+   "s17_connector_core",
+   128
+  ],
+  [
+   "s12_systems_self_modification_value",
+   "s12_systems_self_modification_value",
+   127
+  ],
+  [
+   "s11_systems_prediction_primitives",
+   "s11_systems_prediction_primitives",
+   122
+  ],
+  [
+   "s19_config_observatory",
+   "s19_config_observatory",
+   115
+  ],
+  [
+   "s04_systems_attention_causal_common",
+   "s04_systems_attention_causal_common",
+   114
+  ],
+  [
+   "s06_systems_executive",
+   "s01_models",
+   93
+  ],
+  [
+   "s09_systems_long_term_memory_maintenance",
+   "s01_models",
+   60
+  ],
+  [
+   "s07_systems_goal_identity",
+   "OUTSIDE",
+   54
+  ],
+  [
+   "s15_runtime_organs",
+   "s16_runtime_services_supervisors",
+   43
+  ],
+  [
+   "s08_systems_language_learning",
+   "OUTSIDE",
+   41
+  ],
+  [
+   "s18_connector_body_adapters",
+   "s01_models",
+   40
+  ],
+  [
+   "s00_root_entrypoints",
+   "s01_models",
+   36
+  ],
+  [
+   "s17_connector_core",
+   "s17_connector_core",
+   36
+  ],
+  [
+   "s10_systems_metacognition_perception",
+   "s01_models",
+   35
+  ],
+  [
+   "s06_systems_executive",
+   "s08_systems_language_learning",
+   34
+  ],
+  [
+   "s12_systems_self_modification_value",
+   "OUTSIDE",
+   34
+  ],
+  [
+   "s18_connector_body_adapters",
+   "s18_connector_body_adapters",
+   34
+  ],
+  [
+   "s08_systems_language_learning",
+   "s01_models",
+   32
+  ],
+  [
+   "s19_config_observatory",
+   "s15_runtime_organs",
+   31
+  ]
+ ],
+ "files_zero_edges": [
+  "Connector/__init__.py",
+  "Connector/actuators/__init__.py",
+  "Connector/actuators/base.py",
+  "Connector/actuators/capability_registry.py",
+  "Connector/actuators/execution_journal.py",
+  "Connector/actuators/interfaces.py",
+  "Connector/actuators/motor_queue.py",
+  "Connector/actuators/screen.py",
+  "Connector/actuators/session.py",
+  "Connector/actuators/speaker.py",
+  "Connector/actuators/touch.py",
+  "Connector/actuators/trajectory_engine.py",
+  "Connector/adapters/__init__.py",
+  "Connector/config_manager.py",
+  "Connector/diagnostics/crash_report.py",
+  "Connector/discovery_manager.py",
+  "Connector/drivers/base.py",
+  "Connector/plugin_loader.py",
+  "Connector/verification/__init__.py",
+  "Connector/verification/connector_adapter_validation.py",
+  "Connector/verification/connector_constitution_validation.py",
+  "Connector/verification/connector_driver_validation.py",
+  "Connector/verification/core/__init__.py",
+  "Runtime/__init__.py",
+  "Runtime/bodies/__init__.py",
+  "Runtime/connector/__init__.py",
+  "Runtime/core/adapters/__init__.py",
+  "Runtime/core/adapters/battery_adapter.py",
+  "Runtime/core/adapters/bluetooth_adapter.py",
+  "Runtime/core/adapters/display_adapter.py",
+  "Runtime/core/adapters/ethernet_adapter.py",
+  "Runtime/core/adapters/gpio_adapter.py",
+  "Runtime/core/adapters/gps_adapter.py",
+  "Runtime/core/adapters/gpu_adapter.py",
+  "Runtime/core/adapters/keyboard_adapter.py",
+  "Runtime/core/adapters/mouse_adapter.py",
+  "Runtime/core/adapters/network_adapter.py",
+  "Runtime/core/adapters/speaker_adapter.py",
+  "Runtime/core/adapters/storage_adapter.py",
+  "Runtime/core/adapters/touchscreen_adapter.py",
+  "Runtime/core/adapters/usb_adapter.py",
+  "Runtime/core/adapters/wifi_adapter.py",
+  "Runtime/core/capability_registry.py",
+  "Runtime/core/events/__init__.py",
+  "Runtime/core/events/dispatcher.py",
+  "Runtime/core/events/publisher.py",
+  "Runtime/core/events/subscriber.py",
+  "Runtime/core/registry/__init__.py",
+  "Runtime/drivers/__init__.py",
+  "Runtime/drivers/screen/__init__.py",
+  "Runtime/lifecycle/state.py",
+  "Runtime/lifecycle/state_enums.py",
+  "Runtime/maintenance/__init__.py",
+  "Runtime/maintenance/background_queue.py",
+  "Runtime/organs/__init__.py",
+  "Runtime/organs/ear/__init__.py",
+  "Runtime/organs/ear/ear_interfaces.py",
+  "Runtime/organs/eye/__init__.py",
+  "Runtime/organs/eye/cortex.py",
+  "Runtime/organs/eye/evidence.py",
+  "Runtime/organs/eye/models/confidence_vector.py",
+  "Runtime/organs/manipulator/actuators/__init__.py",
+  "Runtime/organs/manipulator/actuators/base.py",
+  "Runtime/organs/manipulator/actuators/interfaces.py",
+  "Runtime/organs/manipulator/interfaces.py",
+  "Runtime/organs/manipulator/organ.py",
+  "Runtime/organs/mouth/__init__.py",
+  "Runtime/organs/mouth/mouth_interfaces.py",
+  "Runtime/runtime_verification/__init__.py",
+  "Runtime/runtime_verification/docs_verification.py",
+  "interfaces/__init__.py",
+  "interfaces/brain_interfaces.py",
+  "interfaces/manipulator_interfaces.py",
+  "models/__init__.py",
+  "models/cognitive_state.py",
+  "systems/__init__.py",
+  "systems/attention/__init__.py",
+  "systems/causal_reasoning/__init__.py",
+  "systems/common/__init__.py",
+  "systems/decision/__init__.py",
+  "systems/decision/abstractions/__init__.py",
+  "systems/decision/abstractions/budget_manager.py",
+  "systems/decision/abstractions/history_backend.py",
+  "systems/decision/abstractions/hook_registry.py",
+  "systems/decision/abstractions/statistics.py",
+  "systems/decision/evidence/__init__.py",
+  "systems/decision/serialization/migration.py",
+  "systems/emotion/__init__.py",
+  "systems/emotion/interfaces.py",
+  "systems/executive/__init__.py",
+  "systems/executive/resource/__init__.py",
+  "systems/goal/__init__.py",
+  "systems/goal/interfaces.py",
+  "systems/goal/manager/__init__.py",
+  "systems/goal/persistence/__init__.py",
+  "systems/goal/planner/__init__.py",
+  "systems/goal/prioritizer/__init__.py",
+  "systems/goal/registry/__init__.py",
+  "systems/goal/tracker/__init__.py",
+  "systems/identity/__init__.py",
+  "systems/identity/constants/metadata.py",
+  "systems/identity/interfaces.py",
+  "systems/identity/serialization/__init__.py",
+  "systems/language/__init__.py",
+  "systems/language/constants/metadata.py",
+  "systems/language/foundation/__init__.py",
+  "systems/language/grounding/__init__.py",
+  "systems/language/interfaces.py",
+  "systems/language/replay/manager.py",
+  "systems/language/serialization/__init__.py",
+  "systems/language/serialization/migration.py",
+  "systems/language/validation/acquisition_validator.py",
+  "systems/learning/__init__.py",
+  "systems/learning/budget/estimator.py",
+  "systems/learning/context.py",
+  "systems/learning/persistence/__init__.py",
+  "systems/learning/serialization/migration.py",
+  "systems/long_term_memory/__init__.py",
+  "systems/maintenance/__init__.py",
+  "systems/metacognition/__init__.py",
+  "systems/perception/__init__.py",
+  "systems/perception/pipeline/__init__.py",
+  "systems/prediction/__init__.py",
+  "systems/prediction/interfaces.py",
+  "systems/prediction/predictors/__init__.py",
+  "systems/prediction/predictors/base.py",
+  "systems/prediction/theory_of_mind/__init__.py",
+  "systems/prediction/validation_engine.py",
+  "systems/primitives/__init__.py",
+  "systems/self_modification/__init__.py",
+  "systems/value/__init__.py",
+  "systems/value/abstractions/generic_budget.py",
+  "systems/value/abstractions/generic_hook.py",
+  "systems/value/abstractions/generic_preference.py",
+  "systems/value/abstractions/generic_stats.py",
+  "systems/value/interfaces.py",
+  "systems/value/tradeoff/comparator.py",
+  "systems/working_memory/__init__.py",
+  "systems/world_model/__init__.py",
+  "systems/world_model/context/__init__.py",
+  "systems/world_model/exceptions.py",
+  "systems/world_model/graph/indexes/__init__.py",
+  "systems/world_model/pipeline/conflict/__init__.py",
+  "systems/world_model/pipeline/sync.py",
+  "systems/world_model/pipeline/transactions/__init__.py",
+  "systems/world_model/query/__init__.py"
+ ]
+}
