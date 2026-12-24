@@ -14,6 +14,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "ultron-runtime"
+version = "0.1.0"
+dependencies = [
+ "ultron-contracts",
+ "ultron-core",
+ "ultron-store",
+]
+
+[[package]]
 name = "ultron-store"
 version = "0.1.0"
 dependencies = [

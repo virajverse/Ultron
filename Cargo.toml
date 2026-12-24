@@ -4,6 +4,7 @@ members = [
     "crates/ultron-contracts",
     "crates/ultron-core",
     "crates/ultron-store",
+    "crates/ultron-runtime",
 ]
 
 [workspace.package]

@@ -1,0 +1,11 @@
+[package]
+name = "ultron-runtime"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Outer-ring continuous runtime host and HTTP gateway wiring BrainKernel with PersistentBrainStore."
+
+[dependencies]
+ultron-contracts = { path = "../ultron-contracts" }
+ultron-core = { path = "../ultron-core" }
+ultron-store = { path = "../ultron-store" }
