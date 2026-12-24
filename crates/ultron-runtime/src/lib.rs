@@ -225,6 +225,8 @@ impl UltronRuntime {
         goal_predicates: &[FeaturePredicate],
         deliberation_budget_exhausted: bool,
     ) -> Result<(MonotonicTick, StepOutput, Vec<HealthFault>), (u16, String)> {
+        let prev_brain = self.brain.clone();
+        let prev_tick = self.server_tick;
         let batch_tick = self.next_server_tick();
         let mut runtime_faults = Vec::new();
 
@@ -269,22 +271,32 @@ impl UltronRuntime {
             }
         }
 
-        let (out, _delta, _delayed) = self
-            .brain
-            .step(
-                batch_tick,
-                &observations,
-                &outcomes,
-                goal_predicates,
-                deliberation_budget_exhausted,
-            )
-            .map_err(|e| (500, format!("step failed: {:?}", e)))?;
-
-        self.store
-            .append_batch(&out.emitted_events)
-            .map_err(|e| (500, e.detail))?;
-        self.record_faults(&out.faults);
         self.record_faults(&runtime_faults);
+        let step_res = self.brain.step(
+            batch_tick,
+            &observations,
+            &outcomes,
+            goal_predicates,
+            deliberation_budget_exhausted,
+        );
+        let (out, _delta, _delayed) = match step_res {
+            Ok(v) => v,
+            Err(e) => {
+                // Roll back kernel & tick atomically so live memory never drifts ahead of WAL!
+                self.brain = prev_brain;
+                self.server_tick = prev_tick;
+                self.server_tick_hint.store(prev_tick, Ordering::Release);
+                return Err((500, format!("step failed: {:?}", e)));
+            }
+        };
+
+        if let Err(e) = self.store.append_batch(&out.emitted_events) {
+            self.brain = prev_brain;
+            self.server_tick = prev_tick;
+            self.server_tick_hint.store(prev_tick, Ordering::Release);
+            return Err((500, e.detail));
+        }
+        self.record_faults(&out.faults);
         Ok((batch_tick, out, runtime_faults))
     }
 
@@ -783,6 +795,8 @@ impl UltronRuntime {
             })
             .unwrap_or_default();
 
+        let prev_brain = self.brain.clone();
+        let prev_tick = self.server_tick;
         let tick = self.next_server_tick();
         let ad = CapabilityAdvertisement {
             body_identity: BodyId::new(body_id),
@@ -800,9 +814,12 @@ impl UltronRuntime {
             },
         };
         let ev = self.brain.ingest_capability(tick, &ad);
-        self.store
-            .append_batch(std::slice::from_ref(&ev))
-            .map_err(|e| (500, e.detail))?;
+        if let Err(e) = self.store.append_batch(std::slice::from_ref(&ev)) {
+            self.brain = prev_brain;
+            self.server_tick = prev_tick;
+            self.server_tick_hint.store(prev_tick, Ordering::Release);
+            return Err((500, e.detail));
+        }
         let resp = format!(
             "{{\"ok\":true,\"body_id\":{},\"health\":{},\"seq\":{},\"tick\":{},\"state_digest\":{}}}",
             json_escape(body_id),
@@ -915,6 +932,8 @@ impl UltronRuntime {
         let rep = parse_outcome_obj(obj, tick_hint)?;
 
         if mode == "direct" {
+            let prev_brain = self.brain.clone();
+            let prev_tick = self.server_tick;
             let tick = self.next_server_tick();
             let domain_key = obj
                 .get("domain_key")
@@ -956,23 +975,31 @@ impl UltronRuntime {
                 });
                 rep_clamped.monotonic_completion_clock = tick;
             }
-            let out = self
-                .brain
-                .ingest_outcome_and_learn(
-                    tick,
-                    domain_key,
-                    &rep_clamped,
-                    observed_effect,
-                    observed_preconditions,
-                    channel_health,
-                    preconditions_all_held,
-                )
-                .map_err(|e| (400, format!("{:?}", e)))?;
-            self.store
-                .append_batch(&out.emitted_events)
-                .map_err(|e| (500, e.detail))?;
-            self.record_faults(&out.faults);
             self.record_faults(&rt_faults);
+            let out = match self.brain.ingest_outcome_and_learn(
+                tick,
+                domain_key,
+                &rep_clamped,
+                observed_effect,
+                observed_preconditions,
+                channel_health,
+                preconditions_all_held,
+            ) {
+                Ok(v) => v,
+                Err(e) => {
+                    self.brain = prev_brain;
+                    self.server_tick = prev_tick;
+                    self.server_tick_hint.store(prev_tick, Ordering::Release);
+                    return Err((400, format!("{:?}", e)));
+                }
+            };
+            if let Err(e) = self.store.append_batch(&out.emitted_events) {
+                self.brain = prev_brain;
+                self.server_tick = prev_tick;
+                self.server_tick_hint.store(prev_tick, Ordering::Release);
+                return Err((500, e.detail));
+            }
+            self.record_faults(&out.faults);
             let mut all_faults = out.faults.clone();
             all_faults.extend(rt_faults);
             return Ok(step_output_to_json(
@@ -1077,6 +1104,8 @@ impl UltronRuntime {
             .and_then(JsonVal::as_bool)
             .unwrap_or(true);
 
+        let prev_brain = self.brain.clone();
+        let prev_tick = self.server_tick;
         let tick = self.next_server_tick();
         let inbound = LanguageInboundCandidate {
             source_observation: ObservationId::new(src_obs),
@@ -1087,13 +1116,21 @@ impl UltronRuntime {
             is_question,
             is_external_claim,
         };
-        let out = self
-            .brain
-            .ingest_language_candidate(tick, &inbound)
-            .map_err(|e| (400, format!("{:?}", e)))?;
-        self.store
-            .append_batch(&out.emitted_events)
-            .map_err(|e| (500, e.detail))?;
+        let out = match self.brain.ingest_language_candidate(tick, &inbound) {
+            Ok(v) => v,
+            Err(e) => {
+                self.brain = prev_brain;
+                self.server_tick = prev_tick;
+                self.server_tick_hint.store(prev_tick, Ordering::Release);
+                return Err((400, format!("{:?}", e)));
+            }
+        };
+        if let Err(e) = self.store.append_batch(&out.emitted_events) {
+            self.brain = prev_brain;
+            self.server_tick = prev_tick;
+            self.server_tick_hint.store(prev_tick, Ordering::Release);
+            return Err((500, e.detail));
+        }
         self.record_faults(&out.faults);
         Ok(step_output_to_json(
             tick,
@@ -1110,10 +1147,12 @@ impl UltronRuntime {
             .as_obj()
             .ok_or((400, "JSON body must be an object".to_string()))?;
         let action = req_non_empty_str(obj, "action")?;
+        let prev_brain = self.brain.clone();
+        let prev_tick = self.server_tick;
         let tick = self.next_server_tick();
 
-        let emitted: Vec<StampedEvent> = match action {
-            "propose" => {
+        let emitted_res: Result<Vec<StampedEvent>, (u16, String)> = match action {
+            "propose" => (|| {
                 let gid = GoalId::new(req_non_empty_str(obj, "goal_id")?);
                 let origin = match obj.get("origin").and_then(JsonVal::as_str) {
                     Some(s) => parse_goal_origin(s)?,
@@ -1158,9 +1197,9 @@ impl UltronRuntime {
                         rationale,
                     )
                     .map_err(|e| (400, format!("{:?}", e)))?;
-                vec![ev]
-            }
-            "transition" => {
+                Ok(vec![ev])
+            })(),
+            "transition" => (|| {
                 let gid = GoalId::new(req_non_empty_str(obj, "goal_id")?);
                 let state = parse_goal_state(req_non_empty_str(obj, "state")?)?;
                 let rationale = obj
@@ -1177,20 +1216,20 @@ impl UltronRuntime {
                     .brain
                     .transition_goal(tick, &gid, state, rationale, verified_obs)
                     .map_err(|e| (400, format!("{:?}", e)))?;
-                vec![ev]
-            }
-            "push_interrupt" => {
+                Ok(vec![ev])
+            })(),
+            "push_interrupt" => (|| {
                 let parent = GoalId::new(req_non_empty_str(obj, "parent_goal_id")?);
                 let interrupt = GoalId::new(req_non_empty_str(obj, "interrupt_goal_id")?);
                 self.brain
                     .push_interrupt_goal(tick, &parent, &interrupt)
-                    .map_err(|e| (400, format!("{:?}", e)))?
-            }
+                    .map_err(|e| (400, format!("{:?}", e)))
+            })(),
             "pop_resume" => self
                 .brain
                 .pop_and_resume_goal(tick)
-                .map_err(|e| (400, format!("{:?}", e)))?,
-            "arbitrate" => {
+                .map_err(|e| (400, format!("{:?}", e))),
+            "arbitrate" => (|| {
                 let arr = obj
                     .get("claims")
                     .and_then(JsonVal::as_arr)
@@ -1209,15 +1248,25 @@ impl UltronRuntime {
                             .unwrap_or(0.5),
                     });
                 }
-                self.brain.arbitrate_goal_resources(tick, &claims)
-            }
-            other => {
-                return Err((400, format!("unknown goal action '{}'", other)));
+                Ok(self.brain.arbitrate_goal_resources(tick, &claims))
+            })(),
+            other => Err((400, format!("unknown goal action '{}'", other))),
+        };
+        let emitted = match emitted_res {
+            Ok(v) => v,
+            Err(e) => {
+                self.brain = prev_brain;
+                self.server_tick = prev_tick;
+                self.server_tick_hint.store(prev_tick, Ordering::Release);
+                return Err(e);
             }
         };
-        self.store
-            .append_batch(&emitted)
-            .map_err(|e| (500, e.detail))?;
+        if let Err(e) = self.store.append_batch(&emitted) {
+            self.brain = prev_brain;
+            self.server_tick = prev_tick;
+            self.server_tick_hint.store(prev_tick, Ordering::Release);
+            return Err((500, e.detail));
+        }
         Ok(format!(
             "{{\"ok\":true,\"action\":{},\"tick\":{},\"emitted_events\":{},\"interrupt_stack_depth\":{},\"state_digest\":{}}}",
             json_escape(action),
@@ -1243,14 +1292,27 @@ impl UltronRuntime {
             .and_then(JsonVal::as_str)
             .unwrap_or("explicit_operator_resolution")
             .to_string();
+        let prev_brain = self.brain.clone();
+        let prev_tick = self.server_tick;
         let tick = self.next_server_tick();
-        let ev = self
+        let ev = match self
             .brain
             .resolve_contradiction(tick, cid, winning_is_incoming, rationale)
-            .map_err(|e| (400, format!("{:?}", e)))?;
-        self.store
-            .append_batch(std::slice::from_ref(&ev))
-            .map_err(|e| (500, e.detail))?;
+        {
+            Ok(v) => v,
+            Err(e) => {
+                self.brain = prev_brain;
+                self.server_tick = prev_tick;
+                self.server_tick_hint.store(prev_tick, Ordering::Release);
+                return Err((400, format!("{:?}", e)));
+            }
+        };
+        if let Err(e) = self.store.append_batch(std::slice::from_ref(&ev)) {
+            self.brain = prev_brain;
+            self.server_tick = prev_tick;
+            self.server_tick_hint.store(prev_tick, Ordering::Release);
+            return Err((500, e.detail));
+        }
         Ok(format!(
             "{{\"ok\":true,\"contradiction_id\":{},\"winning_is_incoming\":{},\"seq\":{},\"tick\":{},\"open_contradictions\":{},\"state_digest\":{}}}",
             json_escape(cid),
@@ -1364,7 +1426,6 @@ impl UltronRuntime {
                 ))
             }
             "decide" => {
-                let tick = self.next_server_tick();
                 let parent_goal = obj
                     .get("parent_goal_id")
                     .and_then(JsonVal::as_str)
@@ -1401,6 +1462,9 @@ impl UltronRuntime {
                         self.brain.last_observed_features(),
                     )?);
                 }
+                let prev_brain = self.brain.clone();
+                let prev_tick = self.server_tick;
+                let tick = self.next_server_tick();
                 let (dec_out, step_out) = self.brain.deliberate_and_decide(
                     tick,
                     parent_goal,
@@ -1411,9 +1475,12 @@ impl UltronRuntime {
                     max_horizon,
                     depth_decay,
                 );
-                self.store
-                    .append_batch(&step_out.emitted_events)
-                    .map_err(|e| (500, e.detail))?;
+                if let Err(e) = self.store.append_batch(&step_out.emitted_events) {
+                    self.brain = prev_brain;
+                    self.server_tick = prev_tick;
+                    self.server_tick_hint.store(prev_tick, Ordering::Release);
+                    return Err((500, e.detail));
+                }
                 let rejected: Vec<String> = dec_out
                     .rejected_alternatives
                     .iter()
@@ -1484,24 +1551,34 @@ impl UltronRuntime {
             .map_err(|_| (400, format!("invalid 'confidence': {}", conf_raw)))?;
         let provenance = ProvenanceId::new(req_non_empty_str(obj, "provenance")?);
 
+        let prev_brain = self.brain.clone();
+        let prev_tick = self.server_tick;
         let tick = self.next_server_tick();
-        let evs = self
-            .brain
-            .update_identity_authenticated(
-                tick,
-                nonce,
-                &mac,
-                component,
-                key,
-                value,
-                evidence_count,
-                confidence,
-                provenance,
-            )
-            .map_err(|e| (403, format!("{:?}", e)))?;
-        self.store
-            .append_batch(&evs)
-            .map_err(|e| (500, e.detail))?;
+        let evs = match self.brain.update_identity_authenticated(
+            tick,
+            nonce,
+            &mac,
+            component,
+            key,
+            value,
+            evidence_count,
+            confidence,
+            provenance,
+        ) {
+            Ok(v) => v,
+            Err(e) => {
+                self.brain = prev_brain;
+                self.server_tick = prev_tick;
+                self.server_tick_hint.store(prev_tick, Ordering::Release);
+                return Err((403, format!("{:?}", e)));
+            }
+        };
+        if let Err(e) = self.store.append_batch(&evs) {
+            self.brain = prev_brain;
+            self.server_tick = prev_tick;
+            self.server_tick_hint.store(prev_tick, Ordering::Release);
+            return Err((500, e.detail));
+        }
         Ok(format!(
             "{{\"ok\":true,\"tick\":{},\"nonce\":{},\"emitted_events\":{},\"state_digest\":{}}}",
             tick.0,
@@ -2059,13 +2136,17 @@ pub fn handle_connection_with_inbox(
             .ok()
             .and_then(|v| v.as_obj().and_then(|o| o.get("flush_inbox").and_then(JsonVal::as_bool)))
             .unwrap_or(false);
-        let (f_obs, f_out, f_goals) = if flush_inbox {
+        let (f_obs, f_out, f_goals, f_faults) = if flush_inbox {
             match inbox.0.lock() {
-                Ok(mut g) => g.drain_batch(),
-                Err(_) => (Vec::new(), Vec::new(), Vec::new()),
+                Ok(mut g) => {
+                    let (o, r, gp) = g.drain_batch();
+                    let fl = g.sweep_watchdogs(now_ms());
+                    (o, r, gp, fl)
+                }
+                Err(_) => (Vec::new(), Vec::new(), Vec::new(), Vec::new()),
             }
         } else {
-            (Vec::new(), Vec::new(), Vec::new())
+            (Vec::new(), Vec::new(), Vec::new(), Vec::new())
         };
         let mut rt = match runtime.lock() {
             Ok(g) => g,
@@ -2077,6 +2158,9 @@ pub fn handle_connection_with_inbox(
                 );
             }
         };
+        if !f_faults.is_empty() {
+            rt.record_watchdog_faults(f_faults);
+        }
         let (status, json) = match rt.handle_step_json(&body, f_obs, f_out, f_goals) {
             Ok(s) => (200, s),
             Err((code, msg)) => (code, format!("{{\"error\":{}}}", json_escape(&msg))),

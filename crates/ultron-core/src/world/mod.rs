@@ -347,11 +347,18 @@ impl SingleWorld {
 
             // Preserve `Verified` on corroborating `Observed` updates of the same claim instead of
             // regressing or tripping IllegalEpistemicTransition.
+            // Preserve `Contradicted` on non-beating follow-up observations/hypotheses while a
+            // contradiction remains open (`Law 12`: never silently clear conflicts or abort ticks!).
             let next_status = if !has_conflict
                 && existing.status == EpistemicStatus::Verified
                 && status == EpistemicStatus::Observed
             {
                 EpistemicStatus::Verified
+            } else if existing.status == EpistemicStatus::Contradicted
+                && matches!(status, EpistemicStatus::Observed | EpistemicStatus::Hypothesis)
+                && !incoming_beats
+            {
+                EpistemicStatus::Contradicted
             } else {
                 status
             };

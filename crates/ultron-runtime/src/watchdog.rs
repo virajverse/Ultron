@@ -312,6 +312,7 @@ pub struct BodyInbox {
     pub watchdogs: BTreeMap<String, BodyWatchdog>,
     pub latest_obs: BTreeMap<(String, String), ObservationEnvelope>,
     pub priority_queue: VecDeque<PriorityItem>,
+    pub pending_faults: VecDeque<HealthFault>,
     pub goal_predicates: Vec<FeaturePredicate>,
     pub total_enqueued: u64,
     pub total_coalesced: u64,
@@ -335,7 +336,9 @@ impl BodyInbox {
     }
 
     pub fn has_pending(&self) -> bool {
-        !self.latest_obs.is_empty() || !self.priority_queue.is_empty()
+        !self.latest_obs.is_empty()
+            || !self.priority_queue.is_empty()
+            || !self.pending_faults.is_empty()
     }
 
     /// Admits one observation using latest-wins coalescing per `(body_id, channel)` for normal
@@ -353,6 +356,19 @@ impl BodyInbox {
 
         if client_declared_future_clock {
             self.total_clock_clamps = self.total_clock_clamps.saturating_add(1);
+            if self.pending_faults.len() < MAX_PRIORITY_ITEMS {
+                self.pending_faults.push_back(HealthFault {
+                    subsystem: format!("runtime:clock:{}:{}", body_key, ch_key),
+                    severity: FaultSeverity::Warning,
+                    code: "CLIENT_CLOCK_CLAMPED".to_string(),
+                    detail: format!(
+                        "obs '{}' declared future capture_clock {} on enqueue; clamped",
+                        obs.observation_id.as_str(),
+                        obs.monotonic_capture_clock.0
+                    ),
+                    tick: MonotonicTick::ZERO,
+                });
+            }
         }
         let (muted, circuit_blocked, fps_override) = {
             let wd = self.ensure_watchdog(&body_key, timestamp_ms);
@@ -437,9 +453,12 @@ impl BodyInbox {
         (obs_out, outcomes_out, goals)
     }
 
-    /// Runs watchdog sweep across all registered/seen bodies.
+    /// Runs watchdog sweep across all registered/seen bodies and drains queued runtime faults.
     pub fn sweep_watchdogs(&mut self, timestamp_ms: u64) -> Vec<HealthFault> {
         let mut faults = Vec::new();
+        while let Some(f) = self.pending_faults.pop_front() {
+            faults.push(f);
+        }
         for wd in self.watchdogs.values_mut() {
             if let Some(f) = wd.sweep(timestamp_ms) {
                 faults.push(f);

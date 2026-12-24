@@ -365,21 +365,40 @@ fn test_core14_endpoints_same_tick_contradiction_causal_learning_hmac_and_restar
         assert!(!ctrs.is_empty(), "same-tick contradiction must open! state={s1_body}");
         let cid = ctrs[0].as_obj().unwrap().get("id").unwrap().as_str().unwrap().to_string();
 
-        // 3. POST /contradictions/resolve clears the contradiction explicitly.
-        let res_body = format!(
-            "{{\"contradiction_id\":\"{cid}\",\"winning_is_incoming\":false,\"rationale\":\"sensor_a_corroborated\"}}"
+        // 2b. Regression from live Colab run: follow-up observation + rogue future clock on an
+        //     UNRESOLVED Contradicted entity (`valve_1`) MUST NOT fail with IllegalEpistemicTransition,
+        //     MUST keep `open_contradictions >= 1`, MUST clamp clock, and MUST keep WAL contiguous!
+        let (st_unres_obs, unres_obs_resp) = http_req(
+            addr,
+            "POST",
+            "/observe",
+            Some(token),
+            r#"{"body_id":"sensor_a","channel":"vision","entity_id":"valve_1","confidence":0.9,"tick":1000000000000000,"features":{"open":true}}"#,
         );
-        let (st_res, res_resp) =
-            http_req(addr, "POST", "/contradictions/resolve", Some(token), &res_body);
-        assert_eq!(st_res, 200, "resolve failed: {res_resp}");
-        assert!(res_resp.contains("\"open_contradictions\":0"), "{res_resp}");
+        assert_eq!(
+            st_unres_obs, 200,
+            "follow-up observation on unresolved Contradicted entity must succeed: {unres_obs_resp}"
+        );
+        assert!(unres_obs_resp.contains("CLIENT_CLOCK_CLAMPED"), "{unres_obs_resp}");
+        let (st_s1b, s1b_body) = http_req(addr, "GET", "/state", Some(token), "");
+        assert_eq!(st_s1b, 200);
+        let s1b = parse_json(&s1b_body).unwrap();
+        assert!(
+            s1b.as_obj().unwrap().get("open_contradictions").unwrap().as_u64().unwrap() >= 1,
+            "unresolved contradiction must NOT vanish on non-beating follow-up observation: {s1b_body}"
+        );
+        assert!(
+            s1b.as_obj().unwrap().get("tick").unwrap().as_u64().unwrap() < 1000,
+            "clock clamp failed on unresolved Contradicted entity: {s1b_body}"
+        );
 
-        // 4. Active causal learning via POST /outcome!
+        // 2c. Active causal learning via POST /outcome on the SAME unresolved Contradicted entity
+        //     must also succeed cleanly without breaking WAL sequence continuity!
         let outcome_body = format!(
             "{{\"intent_id\":\"{saved_intent_id}\",\"execution_status\":\"ObservedEffect\",\"observed_effects\":{{\"lit\":\"true\"}},\"observations\":[{{\"body_id\":\"sensor_a\",\"channel\":\"vision\",\"entity_id\":\"valve_1\",\"confidence\":0.9,\"features\":{{\"open\":true,\"lit\":true}}}}]}}"
         );
         let (st_out, out_resp) = http_req(addr, "POST", "/outcome", Some(token), &outcome_body);
-        assert_eq!(st_out, 200, "outcome failed: {out_resp}");
+        assert_eq!(st_out, 200, "outcome on Contradicted entity failed: {out_resp}");
 
         let (st_kn, kn_body) = http_req(addr, "GET", "/knowledge", Some(token), "");
         assert_eq!(st_kn, 200, "knowledge failed: {kn_body}");
@@ -388,6 +407,15 @@ fn test_core14_endpoints_same_tick_contradiction_causal_learning_hmac_and_restar
             kn.as_obj().unwrap().get("episodes_total").unwrap().as_u64().unwrap() >= 1,
             "expected recorded episode in /knowledge: {kn_body}"
         );
+
+        // 3. POST /contradictions/resolve clears the contradiction explicitly.
+        let res_body = format!(
+            "{{\"contradiction_id\":\"{cid}\",\"winning_is_incoming\":false,\"rationale\":\"sensor_a_corroborated\"}}"
+        );
+        let (st_res, res_resp) =
+            http_req(addr, "POST", "/contradictions/resolve", Some(token), &res_body);
+        assert_eq!(st_res, 200, "resolve failed: {res_resp}");
+        assert!(res_resp.contains("\"open_contradictions\":0"), "{res_resp}");
 
         // 5. All remaining SignalPayload variants via POST /observe!
         for payload in [
