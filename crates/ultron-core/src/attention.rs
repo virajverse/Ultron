@@ -240,6 +240,28 @@ impl AttentionSystem {
             existing.last_touched_tick = tick;
             existing.waiting_ticks = 0;
         } else {
+            const MAX_ATTENTION_ITEMS: usize = 256;
+            if self.items.len() >= MAX_ATTENTION_ITEMS {
+                // Evict lowest-salience non-safety item first; fall back to oldest item if full of bypasses.
+                let victim = self
+                    .items
+                    .iter()
+                    .filter(|(_, it)| !it.safety_bypass)
+                    .min_by(|a, b| {
+                        a.1.salience
+                            .total_cmp(&b.1.salience)
+                            .then_with(|| a.1.last_touched_tick.0.cmp(&b.1.last_touched_tick.0))
+                    })
+                    .or_else(|| {
+                        self.items
+                            .iter()
+                            .min_by_key(|(_, it)| it.last_touched_tick.0)
+                    })
+                    .map(|(k, _)| k.clone());
+                if let Some(vk) = victim {
+                    self.items.remove(&vk);
+                }
+            }
             self.items.insert(
                 target.clone(),
                 FocusItem {

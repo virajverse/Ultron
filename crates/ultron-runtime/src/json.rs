@@ -45,12 +45,74 @@ impl JsonVal {
         }
     }
 
+    pub fn as_u64(&self) -> Option<u64> {
+        match self {
+            Self::Num(n) if n.is_finite() && *n >= 0.0 && *n <= (u64::MAX as f64) => {
+                Some(*n as u64)
+            }
+            _ => None,
+        }
+    }
+
+    pub fn as_u32(&self) -> Option<u32> {
+        self.as_u64().and_then(|v| u32::try_from(v).ok())
+    }
+
     pub fn as_arr(&self) -> Option<&[JsonVal]> {
         match self {
             Self::Arr(a) => Some(a.as_slice()),
             _ => None,
         }
     }
+}
+
+/// Formats a finite `f64` as JSON number, or `"null"` when non-finite (never emits `NaN`/`Infinity`).
+pub fn json_num(v: f64) -> String {
+    if v.is_finite() {
+        format!("{}", v)
+    } else {
+        "null".to_string()
+    }
+}
+
+/// Splits `raw_path` into `(path, query_map)` with safe percent-decoding.
+pub fn parse_query(raw_path: &str) -> (&str, BTreeMap<String, String>) {
+    let mut map = BTreeMap::new();
+    let Some((path, qs)) = raw_path.split_once('?') else {
+        return (raw_path, map);
+    };
+    for pair in qs.split('&') {
+        if pair.is_empty() {
+            continue;
+        }
+        let (k, v) = pair.split_once('=').unwrap_or((pair, ""));
+        map.insert(percent_decode(k), percent_decode(v));
+    }
+    (path, map)
+}
+
+fn percent_decode(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'%' && i + 2 < b.len() {
+            if let Ok(hex) = std::str::from_utf8(&b[i + 1..i + 3]) {
+                if let Ok(byte) = u8::from_str_radix(hex, 16) {
+                    out.push(byte);
+                    i += 3;
+                    continue;
+                }
+            }
+        }
+        if b[i] == b'+' {
+            out.push(b' ');
+        } else {
+            out.push(b[i]);
+        }
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
 }
 
 pub fn json_escape(s: &str) -> String {

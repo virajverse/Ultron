@@ -103,6 +103,14 @@ impl MetacognitionEngine {
         self.topics.get(topic)
     }
 
+    pub fn buckets(&self) -> impl Iterator<Item = &CalibrationBucket> {
+        self.buckets.values()
+    }
+
+    pub fn topics(&self) -> impl Iterator<Item = &TopicRecord> {
+        self.topics.values()
+    }
+
     /// Updates bounded LRU per-topic familiarity (`alpha = min(0.3, 1 / encounters)`).
     pub fn record_topic_encounter(
         &mut self,

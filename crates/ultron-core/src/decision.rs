@@ -64,6 +64,10 @@ impl DecisionEngine {
         self.pending_intents.len()
     }
 
+    pub fn pending_all(&self) -> impl Iterator<Item = &PendingIntent> {
+        self.pending_intents.values()
+    }
+
     /// Evaluates candidates under an explicit `deliberation_budget_exhausted` flag
     /// (anytime semantics — never deadlocks!) and commits strictly one calibrated regime.
     #[allow(clippy::too_many_arguments)]

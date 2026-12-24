@@ -325,6 +325,14 @@ impl BrainKernel {
         self.decision.pending_count()
     }
 
+    pub fn decision(&self) -> &DecisionEngine {
+        &self.decision
+    }
+
+    pub fn last_awareness_mode(&self) -> AwarenessMode {
+        self.last_awareness_mode
+    }
+
     pub fn last_tick(&self) -> MonotonicTick {
         self.last_tick
     }
@@ -761,19 +769,17 @@ impl BrainKernel {
         let mut meanings = Vec::new();
         let mut outbound_comm = None;
 
-        // 0. Ensure intent expiry and staleness decay still advance on silent ticks!
-        if inbound_observations.is_empty() {
-            for exp_ev in self.decision.expire_overdue(tick) {
-                emitted.push(self.stamp(tick, exp_ev));
-            }
-            let decay_events = self.world.apply_staleness_decay(
-                self.next_seq,
-                tick,
-                self.priors.staleness_threshold,
-            )?;
-            for ev in decay_events {
-                emitted.push(self.stamp(tick, ev));
-            }
+        // 0. Advance intent expiry and entity staleness decay ONCE per tick (never N times per batch!).
+        for exp_ev in self.decision.expire_overdue(tick) {
+            emitted.push(self.stamp(tick, exp_ev));
+        }
+        let decay_events = self.world.apply_staleness_decay(
+            self.next_seq,
+            tick,
+            self.priors.staleness_threshold,
+        )?;
+        for ev in decay_events {
+            emitted.push(self.stamp(tick, ev));
         }
 
         // 1. Ingest raw observations (updates World + accumulates current feature snapshot).
@@ -781,7 +787,7 @@ impl BrainKernel {
         let mut entered_safe_hold = false;
         let mut had_ok_obs = false;
         for obs in inbound_observations {
-            let out = self.ingest_observation(tick, obs)?;
+            let out = self.ingest_observation_inner(tick, obs, false)?;
             if out.conscious_state.mode == AwarenessMode::SafeHold {
                 entered_safe_hold = true;
             }
@@ -1514,6 +1520,15 @@ impl BrainKernel {
         now_tick: MonotonicTick,
         obs: &ObservationEnvelope,
     ) -> Result<StepOutput, KernelError> {
+        self.ingest_observation_inner(now_tick, obs, true)
+    }
+
+    fn ingest_observation_inner(
+        &mut self,
+        now_tick: MonotonicTick,
+        obs: &ObservationEnvelope,
+        run_tick_maintenance_and_awareness: bool,
+    ) -> Result<StepOutput, KernelError> {
         let mut emitted = Vec::new();
         let mut faults = Vec::new();
         let mut meanings = Vec::new();
@@ -1529,17 +1544,19 @@ impl BrainKernel {
             .record_topic_encounter(&obs.modality_channel, ch_unknown, now_tick);
         emitted.push(self.stamp(now_tick, tb_ev));
 
-        // 0. Reject/expire overdue pending intents so stale phantom reports can never land later.
-        for exp_ev in self.decision.expire_overdue(now_tick) {
-            emitted.push(self.stamp(now_tick, exp_ev));
-        }
+        if run_tick_maintenance_and_awareness {
+            // 0. Reject/expire overdue pending intents so stale phantom reports can never land later.
+            for exp_ev in self.decision.expire_overdue(now_tick) {
+                emitted.push(self.stamp(now_tick, exp_ev));
+            }
 
-        // 1. Decay unrefreshed entities -> explicit `Stale`.
-        let decay_events =
-            self.world
-                .apply_staleness_decay(self.next_seq, now_tick, self.priors.staleness_threshold)?;
-        for ev in decay_events {
-            emitted.push(self.stamp(now_tick, ev));
+            // 1. Decay unrefreshed entities -> explicit `Stale`.
+            let decay_events =
+                self.world
+                    .apply_staleness_decay(self.next_seq, now_tick, self.priors.staleness_threshold)?;
+            for ev in decay_events {
+                emitted.push(self.stamp(now_tick, ev));
+            }
         }
 
         // 2. Honest channel-health handling — zero fabricated defaults.
@@ -1560,8 +1577,14 @@ impl BrainKernel {
             };
             faults.push(fault.clone());
             emitted.push(self.stamp(now_tick, KernelEvent::FaultRecorded(fault)));
+            // Coalesce repeated unavailable faults per `(body, channel)` so a flaky device
+            // cannot flood `attention.items` with distinct `safety_bypass` entries!
             self.attention.submit(
-                CognitiveRef::ObservationTag(obs.observation_id.as_str().to_string()),
+                CognitiveRef::ObservationTag(format!(
+                    "fault:{}:{}",
+                    obs.body_identity.as_str(),
+                    obs.modality_channel
+                )),
                 AttentionDrivers {
                     prediction_error_or_contradiction: 0.3,
                     safety_anomaly: 0.40,
@@ -1572,8 +1595,23 @@ impl BrainKernel {
                 now_tick,
                 self.priors.intrinsic_curiosity_weight,
             );
-            let (mind_frame, conscious_state) =
-                self.build_awareness(now_tick, AwarenessMode::SafeHold, "channel_unavailable");
+            let (mind_frame, conscious_state) = if run_tick_maintenance_and_awareness {
+                self.build_awareness(now_tick, AwarenessMode::SafeHold, "channel_unavailable")
+            } else {
+                (
+                    MindFrame::empty(now_tick, self.world.current_seq()),
+                    ConsciousState::synthesize(
+                        self.self_locus.id().clone(),
+                        now_tick,
+                        AwarenessMode::SafeHold,
+                        Vec::new(),
+                        0.0,
+                        0.9,
+                        0,
+                        "channel_unavailable".to_string(),
+                    ),
+                )
+            };
             return Ok(StepOutput {
                 emitted_events: emitted,
                 outbound_intents: Vec::new(),
@@ -2141,7 +2179,23 @@ impl BrainKernel {
         } else {
             (AwarenessMode::ActiveInteractive, "observation_integrated")
         };
-        let (mind_frame, conscious_state) = self.build_awareness(now_tick, mode, note);
+        let (mind_frame, conscious_state) = if run_tick_maintenance_and_awareness {
+            self.build_awareness(now_tick, mode, note)
+        } else {
+            (
+                MindFrame::empty(now_tick, self.world.current_seq()),
+                ConsciousState::synthesize(
+                    self.self_locus.id().clone(),
+                    now_tick,
+                    mode,
+                    Vec::new(),
+                    0.0,
+                    if keep_safe_hold { 0.9 } else { 0.3 },
+                    0,
+                    note.to_string(),
+                ),
+            )
+        };
 
         Ok(StepOutput {
             emitted_events: emitted,

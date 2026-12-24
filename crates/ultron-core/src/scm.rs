@@ -330,6 +330,14 @@ impl StructuralCausalModel {
         nodes.len()
     }
 
+    pub fn equations(&self) -> &BTreeMap<String, StructuralEquation> {
+        &self.equations
+    }
+
+    pub fn outgoing(&self) -> &BTreeMap<String, BTreeSet<String>> {
+        &self.outgoing
+    }
+
     fn has_node(&self, var: &str) -> bool {
         self.outgoing.contains_key(var)
             || self.incoming.contains_key(var)

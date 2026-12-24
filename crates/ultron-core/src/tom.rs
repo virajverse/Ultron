@@ -71,6 +71,10 @@ impl TheoryOfMind {
         self.agents.is_empty()
     }
 
+    pub fn agents(&self) -> impl Iterator<Item = &AgentModel> {
+        self.agents.values()
+    }
+
     /// Updates one belief entry inside `agent_id`'s mental model and refreshes engagement
     /// state from interaction cadence (never mutating Brain's own World!).
     pub fn record_agent_belief(
