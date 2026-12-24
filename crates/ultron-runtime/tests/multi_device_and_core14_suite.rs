@@ -682,3 +682,146 @@ fn test_watchdog_circuit_breaker_fsm_and_batch_attention_cap() {
     let replayed = BrainKernel::replay_from_log(priors, &log).expect("replay");
     assert_eq!(brain.state_digest_hex(), replayed.state_digest_hex());
 }
+
+#[test]
+fn test_runtime_gap_fixes_multi_object_attributes_high_stakes_poll_and_relation() {
+    let dir = TempDir::new("gap_fixes");
+    let token = "tok-gap-fixes";
+    let digest_before;
+
+    {
+        let rt = Arc::new(Mutex::new(
+            UltronRuntime::open_or_genesis(&dir.0, SelfId::new("u-gaps"), InnatePriors::genesis())
+                .expect("open runtime"),
+        ));
+        let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
+        let addr = listener.local_addr().expect("addr");
+        let (server, accept_h) = spawn_runtime_server(
+            listener,
+            Arc::clone(&rt),
+            ServerConfig {
+                worker_threads: 4,
+                max_pending_connections: 64,
+                tick_wake_timeout_ms: 25,
+                api_token: Some(token.to_string()),
+            },
+        )
+        .expect("spawn server");
+
+        for body in [
+            r#"{"body_id":"eye_0","trust_tier":0.92,"channels":["vision","environment"],"primitives":["probe"]}"#,
+            r#"{"body_id":"eye_1","trust_tier":0.92,"channels":["vision"],"primitives":[]}"#,
+        ] {
+            let (st, resp) = http_req(addr, "POST", "/capability", Some(token), body);
+            assert_eq!(st, 200, "cap failed: {resp}");
+        }
+
+        // 1. Multi-object coalescing on the SAME `(body_id, channel)` (`eye_0`, `vision`):
+        //    send `cup_1` (v1, v2) and `door_1` (v1, v2) concurrently via `enqueue: true`.
+        //    `door_1` MUST NOT overwrite `cup_1`, and BOTH retain latest `frame: 2`!
+        let mut threads = Vec::new();
+        for (ent, frames) in [("cup_1", [1, 2]), ("door_1", [1, 2])] {
+            let tok = token.to_string();
+            threads.push(thread::spawn(move || {
+                for f in frames {
+                    let body = format!(
+                        "{{\"body_id\":\"eye_0\",\"channel\":\"vision\",\"entity_id\":\"{ent}\",\"confidence\":0.88,\"enqueue\":true,\"features\":{{\"frame\":{f},\"visible\":true}}}}"
+                    );
+                    let (st, resp) = http_req(addr, "POST", "/observe", Some(&tok), &body);
+                    assert_eq!(st, 202, "multi-obj enqueue failed: {resp}");
+                }
+            }));
+        }
+        for t in threads {
+            t.join().expect("join");
+        }
+        thread::sleep(Duration::from_millis(80));
+        let (st_fl, _) = http_req(addr, "POST", "/step", Some(token), r#"{"flush_inbox":true}"#);
+        assert_eq!(st_fl, 200);
+
+        // 2. `GET /intents/poll` drains autonomous intents produced by background `enqueue: true` ticks!
+        let (st_poll1, poll1_body) =
+            http_req(addr, "GET", "/intents/poll?limit=16", Some(token), "");
+        assert_eq!(st_poll1, 200, "poll failed: {poll1_body}");
+        let p1 = parse_json(&poll1_body).unwrap();
+        assert!(
+            p1.as_obj().unwrap().get("count").unwrap().as_u64().unwrap() >= 1,
+            "expected queued background outbound intent from tick coordinator: {poll1_body}"
+        );
+        let (st_poll2, poll2_body) =
+            http_req(addr, "GET", "/intents/poll?limit=16", Some(token), "");
+        assert_eq!(st_poll2, 200);
+        let p2 = parse_json(&poll2_body).unwrap();
+        assert_eq!(
+            p2.as_obj().unwrap().get("count").unwrap().as_u64().unwrap(),
+            0,
+            "second poll must be empty after drain: {poll2_body}"
+        );
+
+        // 3. `attributes` respects explicit `entity_id` (creates `room_lab`, NOT `attr-environment`)!
+        let (st_attr, attr_resp) = http_req(
+            addr,
+            "POST",
+            "/observe",
+            Some(token),
+            r#"{"body_id":"eye_0","channel":"environment","payload_type":"attributes","entity_id":"room_lab","confidence":0.9,"attributes":{"temp_c":24.5,"humidity":null}}"#,
+        );
+        assert_eq!(st_attr, 200, "attributes failed: {attr_resp}");
+
+        // 4. `POST /relation` accepts `Observed`/`Hypothesis`/`Inferred`, rejects `Verified` shortcut!
+        let (st_rel_bad, _) = http_req(
+            addr,
+            "POST",
+            "/relation",
+            Some(token),
+            r#"{"from_entity":"cup_1","predicate":"on_top_of","to_entity":"room_lab","status":"Verified","confidence":0.9}"#,
+        );
+        assert_eq!(st_rel_bad, 400, "HTTP Verified relation shortcut must be rejected");
+        let (st_rel_ok, rel_resp) = http_req(
+            addr,
+            "POST",
+            "/relation",
+            Some(token),
+            r#"{"relation_id":"rel-cup-lab","from_entity":"cup_1","predicate":"inside","to_entity":"room_lab","is_causal":false,"status":"Observed","confidence":0.85}"#,
+        );
+        assert_eq!(st_rel_ok, 200, "relation failed: {rel_resp}");
+        assert!(rel_resp.contains("\"relations_count\":1"), "{rel_resp}");
+
+        // 5. `high_stakes: true` same-tick contradiction sets `high_stakes_pause: true` & `SafeHold`!
+        let hs_step = r#"{
+            "observations": [
+                {"body_id":"eye_0","channel":"vision","entity_id":"breach_door","confidence":0.9,"high_stakes":true,"features":{"open":true}},
+                {"body_id":"eye_1","channel":"vision","entity_id":"breach_door","confidence":0.9,"high_stakes":true,"features":{"open":false}}
+            ]
+        }"#;
+        let (st_hs, hs_resp) = http_req(addr, "POST", "/step", Some(token), hs_step);
+        assert_eq!(st_hs, 200, "high_stakes step failed: {hs_resp}");
+        assert!(hs_resp.contains("\"awareness_mode\":\"SafeHold\""), "{hs_resp}");
+
+        let (st_s, state_body) = http_req(addr, "GET", "/state", Some(token), "");
+        assert_eq!(st_s, 200);
+        let s = parse_json(&state_body).unwrap();
+        let sobj = s.as_obj().unwrap();
+        assert_eq!(sobj.get("high_stakes_pause").unwrap().as_bool(), Some(true), "{state_body}");
+        assert_eq!(sobj.get("relations_count").unwrap().as_u64(), Some(1), "{state_body}");
+        let ents = sobj.get("entities").unwrap().as_arr().unwrap();
+        for needed in ["cup_1", "door_1", "room_lab", "breach_door"] {
+            assert!(
+                ents.iter().any(|e| e.as_obj().unwrap().get("id").unwrap().as_str() == Some(needed)),
+                "missing entity '{needed}' in {state_body}"
+            );
+        }
+        assert!(
+            !ents.iter().any(|e| e.as_obj().unwrap().get("id").unwrap().as_str() == Some("attr-environment")),
+            "attributes with entity_id must NOT fall back to attr-environment: {state_body}"
+        );
+        digest_before = sobj.get("state_digest").unwrap().as_str().unwrap().to_string();
+
+        server.join();
+        let _ = accept_h.join();
+    }
+
+    let restarted = UltronRuntime::open_or_genesis(&dir.0, SelfId::new("ignored"), InnatePriors::genesis())
+        .expect("cold restart");
+    assert_eq!(restarted.brain().state_digest_hex(), digest_before);
+}

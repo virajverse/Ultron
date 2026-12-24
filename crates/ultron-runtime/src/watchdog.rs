@@ -253,10 +253,34 @@ impl BodyWatchdog {
     }
 }
 
+/// Queued observation paired with its `high_stakes` boundary flag.
+#[derive(Clone, Debug)]
+pub struct QueuedObs {
+    pub obs: ObservationEnvelope,
+    pub high_stakes: bool,
+}
+
+/// Extracts a deterministic per-object coalescing key so multiple objects seen on the same
+/// `(body_id, channel)` (e.g., `cup_1` and `door_1` on `vision`) NEVER overwrite each other!
+pub fn observation_entity_key(obs: &ObservationEnvelope) -> String {
+    match &obs.raw_difference_payload {
+        SignalPayload::StructuredFeatures {
+            entity_hint: Some(e),
+            ..
+        }
+        | SignalPayload::Geometry {
+            entity_hint: Some(e),
+            ..
+        } => e.as_str().to_string(),
+        SignalPayload::Attributes(_) => format!("attr:{}", obs.modality_channel),
+        _ => String::new(),
+    }
+}
+
 /// Item routed through the zero-drop priority lane (never overwritten by latest-wins coalescing).
 #[derive(Clone, Debug)]
 pub enum PriorityItem {
-    Observation(ObservationEnvelope),
+    Observation(QueuedObs),
     Outcome(ActionOutcomeReport),
 }
 
@@ -310,7 +334,7 @@ pub fn is_safety_critical_observation(obs: &ObservationEnvelope, priority: MsgPr
 #[derive(Debug, Default)]
 pub struct BodyInbox {
     pub watchdogs: BTreeMap<String, BodyWatchdog>,
-    pub latest_obs: BTreeMap<(String, String), ObservationEnvelope>,
+    pub latest_obs: BTreeMap<(String, String, String), QueuedObs>,
     pub priority_queue: VecDeque<PriorityItem>,
     pub pending_faults: VecDeque<HealthFault>,
     pub goal_predicates: Vec<FeaturePredicate>,
@@ -341,8 +365,8 @@ impl BodyInbox {
             || !self.pending_faults.is_empty()
     }
 
-    /// Admits one observation using latest-wins coalescing per `(body_id, channel)` for normal
-    /// high-rate streams (camera/mic) and zero-drop FIFO strictly for critical/fault/safety items.
+    /// Admits one observation using latest-wins coalescing per `(body_id, channel, entity_key)`
+    /// for high-rate multi-object streams (camera/mic) and zero-drop FIFO strictly for critical/safety items.
     pub fn admit_observation(
         &mut self,
         obs: ObservationEnvelope,
@@ -350,9 +374,27 @@ impl BodyInbox {
         timestamp_ms: u64,
         client_declared_future_clock: bool,
     ) -> (EnqueueStatus, u32) {
+        self.admit_observation_with_stakes(
+            obs,
+            priority,
+            timestamp_ms,
+            client_declared_future_clock,
+            false,
+        )
+    }
+
+    pub fn admit_observation_with_stakes(
+        &mut self,
+        obs: ObservationEnvelope,
+        priority: MsgPriority,
+        timestamp_ms: u64,
+        client_declared_future_clock: bool,
+        high_stakes: bool,
+    ) -> (EnqueueStatus, u32) {
         let is_safety = is_safety_critical_observation(&obs, priority);
         let body_key = obs.body_identity.as_str().to_string();
         let ch_key = obs.modality_channel.clone();
+        let ent_key = observation_entity_key(&obs);
 
         if client_declared_future_clock {
             self.total_clock_clamps = self.total_clock_clamps.saturating_add(1);
@@ -397,18 +439,22 @@ impl BodyInbox {
                 self.total_overload_rejects = self.total_overload_rejects.saturating_add(1);
                 return (EnqueueStatus::RejectedOverloaded, hint);
             }
-            self.priority_queue.push_back(PriorityItem::Observation(obs));
+            self.priority_queue
+                .push_back(PriorityItem::Observation(QueuedObs { obs, high_stakes }));
             self.total_priority_enqueued = self.total_priority_enqueued.saturating_add(1);
             return (EnqueueStatus::QueuedPriority, hint);
         }
 
-        let slot_key = (body_key.clone(), ch_key);
+        let slot_key = (body_key.clone(), ch_key, ent_key);
         if !self.latest_obs.contains_key(&slot_key) && self.latest_obs.len() >= MAX_COALESCED_SLOTS {
             self.total_overload_rejects = self.total_overload_rejects.saturating_add(1);
             return (EnqueueStatus::RejectedOverloaded, hint);
         }
         self.total_enqueued = self.total_enqueued.saturating_add(1);
-        if let Some(prev) = self.latest_obs.insert(slot_key, obs) {
+        if let Some(prev) = self
+            .latest_obs
+            .insert(slot_key, QueuedObs { obs, high_stakes })
+        {
             let _ = prev;
             self.total_coalesced = self.total_coalesced.saturating_add(1);
             if let Some(wd) = self.watchdogs.get_mut(&body_key) {
@@ -427,30 +473,41 @@ impl BodyInbox {
         EnqueueStatus::QueuedPriority
     }
 
-    /// Atomically drains one deterministic batch (`(body_id, channel)` sorted latest-wins frames
-    /// + all pending priority observations/outcomes) for ONE `BrainKernel::step` + ONE fsync!
+    /// Atomically drains one deterministic batch (`(body_id, channel, entity_key)` sorted
+    /// latest-wins frames + all pending priority observations/outcomes) for ONE `BrainKernel::step` + ONE fsync!
     pub fn drain_batch(
         &mut self,
-    ) -> (Vec<ObservationEnvelope>, Vec<ActionOutcomeReport>, Vec<FeaturePredicate>) {
-        let mut obs_out = Vec::with_capacity(self.latest_obs.len() + self.priority_queue.len());
+    ) -> (
+        Vec<ObservationEnvelope>,
+        Vec<bool>,
+        Vec<ActionOutcomeReport>,
+        Vec<FeaturePredicate>,
+    ) {
+        let cap = self.latest_obs.len() + self.priority_queue.len();
+        let mut obs_out = Vec::with_capacity(cap);
+        let mut stakes_out = Vec::with_capacity(cap);
         let mut outcomes_out = Vec::new();
 
         while let Some(item) = self.priority_queue.pop_front() {
             match item {
-                PriorityItem::Observation(o) => obs_out.push(o),
+                PriorityItem::Observation(q) => {
+                    obs_out.push(q.obs);
+                    stakes_out.push(q.high_stakes);
+                }
                 PriorityItem::Outcome(r) => outcomes_out.push(r),
             }
         }
-        // `BTreeMap` iteration is strictly deterministic in `(body_id, channel)` order!
+        // `BTreeMap` iteration is strictly deterministic in `(body_id, channel, entity_key)` order!
         let drained = std::mem::take(&mut self.latest_obs);
-        for (_, o) in drained {
-            obs_out.push(o);
+        for (_, q) in drained {
+            obs_out.push(q.obs);
+            stakes_out.push(q.high_stakes);
         }
         let goals = self.goal_predicates.clone();
         if !obs_out.is_empty() || !outcomes_out.is_empty() {
             self.total_batches_committed = self.total_batches_committed.saturating_add(1);
         }
-        (obs_out, outcomes_out, goals)
+        (obs_out, stakes_out, outcomes_out, goals)
     }
 
     /// Runs watchdog sweep across all registered/seen bodies and drains queued runtime faults.

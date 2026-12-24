@@ -763,6 +763,27 @@ impl BrainKernel {
         goal_predicates: &[FeaturePredicate],
         deliberation_budget_exhausted: bool,
     ) -> Result<(StepOutput, Option<ObservedDelta>, Option<DelayedCauseEstimate>), KernelError> {
+        self.step_with_high_stakes(
+            tick,
+            inbound_observations,
+            &[],
+            outcome_reports,
+            goal_predicates,
+            deliberation_budget_exhausted,
+        )
+    }
+
+    /// Same unified autonomous cognitive cycle as `step()`, with per-observation `high_stakes`
+    /// flags so safety-critical boundary conflicts pause for inquiry (`Law 12`).
+    pub fn step_with_high_stakes(
+        &mut self,
+        tick: MonotonicTick,
+        inbound_observations: &[ObservationEnvelope],
+        high_stakes_flags: &[bool],
+        outcome_reports: &[ActionOutcomeReport],
+        goal_predicates: &[FeaturePredicate],
+        deliberation_budget_exhausted: bool,
+    ) -> Result<(StepOutput, Option<ObservedDelta>, Option<DelayedCauseEstimate>), KernelError> {
         let prev_features = self.last_observed_features.clone();
         let mut emitted = Vec::new();
         let mut faults = Vec::new();
@@ -786,8 +807,9 @@ impl BrainKernel {
         let mut cur_features = prev_features.clone();
         let mut entered_safe_hold = false;
         let mut had_ok_obs = false;
-        for obs in inbound_observations {
-            let out = self.ingest_observation_inner(tick, obs, false)?;
+        for (idx, obs) in inbound_observations.iter().enumerate() {
+            let is_high_stakes = high_stakes_flags.get(idx).copied().unwrap_or(false);
+            let out = self.ingest_observation_inner(tick, obs, false, is_high_stakes)?;
             if out.conscious_state.mode == AwarenessMode::SafeHold {
                 entered_safe_hold = true;
             }
@@ -1520,7 +1542,7 @@ impl BrainKernel {
         now_tick: MonotonicTick,
         obs: &ObservationEnvelope,
     ) -> Result<StepOutput, KernelError> {
-        self.ingest_observation_inner(now_tick, obs, true)
+        self.ingest_observation_inner(now_tick, obs, true, false)
     }
 
     fn ingest_observation_inner(
@@ -1528,6 +1550,7 @@ impl BrainKernel {
         now_tick: MonotonicTick,
         obs: &ObservationEnvelope,
         run_tick_maintenance_and_awareness: bool,
+        high_stakes: bool,
     ) -> Result<StepOutput, KernelError> {
         let mut emitted = Vec::new();
         let mut faults = Vec::new();
@@ -1812,7 +1835,7 @@ impl BrainKernel {
                         ProvenanceId::new(obs.observation_id.as_str()),
                         Some(format!("{}:{}", obs.body_identity.as_str(), obs.modality_channel)),
                         0.05,
-                        false,
+                        high_stakes,
                     )?;
                     let mut saw_contradiction = false;
                     let mut last_seq = None;
@@ -1930,7 +1953,7 @@ impl BrainKernel {
                         ProvenanceId::new(obs.observation_id.as_str()),
                         Some(format!("{}:{}", obs.body_identity.as_str(), obs.modality_channel)),
                         0.05,
-                        false,
+                        high_stakes,
                     )?;
                     let mut saw_contradiction = false;
                     let mut last_seq = None;
@@ -2080,7 +2103,7 @@ impl BrainKernel {
                         ProvenanceId::new(obs.observation_id.as_str()),
                         Some(format!("{}:{}", obs.body_identity.as_str(), obs.modality_channel)),
                         0.05,
-                        false,
+                        high_stakes,
                     )?;
                     let mut last_seq = None;
                     for ev in evs {
