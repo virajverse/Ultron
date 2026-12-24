@@ -49,6 +49,7 @@ pub struct DecisionEngine {
     decision_counter: u64,
     intent_counter: u64,
     pending_intents: BTreeMap<IntentId, PendingIntent>,
+    intent_progress: BTreeMap<IntentId, (f64, String)>,
 }
 
 impl DecisionEngine {
@@ -66,6 +67,81 @@ impl DecisionEngine {
 
     pub fn pending_all(&self) -> impl Iterator<Item = &PendingIntent> {
         self.pending_intents.values()
+    }
+
+    pub fn progress_of(&self, intent_id: &IntentId) -> Option<(f64, &str)> {
+        self.intent_progress
+            .get(intent_id)
+            .map(|(p, n)| (*p, n.as_str()))
+    }
+
+    pub fn all_progress(&self) -> &BTreeMap<IntentId, (f64, String)> {
+        &self.intent_progress
+    }
+
+    /// Records live execution progress in `[0.0, 1.0]` for an open pending intent.
+    pub fn report_progress(
+        &mut self,
+        intent_id: &IntentId,
+        progress: f64,
+        note: String,
+    ) -> Result<KernelEvent, KernelError> {
+        if !self.pending_intents.contains_key(intent_id) {
+            return Err(KernelError::UnknownIntent(intent_id.as_str().to_string()));
+        }
+        if !progress.is_finite() || !(0.0..=1.0).contains(&progress) {
+            return Err(KernelError::InvalidReliability(format!(
+                "intent progress must be finite in [0.0, 1.0], got {}",
+                progress
+            )));
+        }
+        self.intent_progress
+            .insert(intent_id.clone(), (progress, note.clone()));
+        Ok(KernelEvent::IntentProgressUpdated {
+            intent_id: intent_id.clone(),
+            progress,
+            note,
+        })
+    }
+
+    /// Cancels an active pending intent immediately (cooperative abort queued for the Body).
+    pub fn cancel_intent(
+        &mut self,
+        intent_id: &IntentId,
+        reason: String,
+    ) -> Result<(PendingIntent, KernelEvent), KernelError> {
+        let pending = self
+            .pending_intents
+            .remove(intent_id)
+            .ok_or_else(|| KernelError::UnknownIntent(intent_id.as_str().to_string()))?;
+        self.intent_progress.remove(intent_id);
+        Ok((
+            pending,
+            KernelEvent::IntentCancelled {
+                intent_id: intent_id.clone(),
+                reason,
+            },
+        ))
+    }
+
+    /// Preempts an active pending intent due to a higher-priority goal or safety interrupt.
+    pub fn preempt_intent(
+        &mut self,
+        intent_id: &IntentId,
+        preempted_by: String,
+    ) -> Result<(PendingIntent, KernelEvent), KernelError> {
+        let pending = self
+            .pending_intents
+            .remove(intent_id)
+            .ok_or_else(|| KernelError::UnknownIntent(intent_id.as_str().to_string()))?;
+        self.intent_progress.remove(intent_id);
+        Ok((
+            pending,
+            KernelEvent::IntentPreempted {
+                intent_id: intent_id.clone(),
+                preempted_by,
+            },
+        ))
     }
 
     /// Evaluates candidates under an explicit `deliberation_budget_exhausted` flag
@@ -381,6 +457,7 @@ impl DecisionEngine {
             .pending_intents
             .remove(&report.intent_id)
             .ok_or_else(|| KernelError::UnknownIntent(report.intent_id.as_str().to_string()))?;
+        self.intent_progress.remove(&report.intent_id);
         let ev = KernelEvent::IntentOutcomeRecorded {
             intent_id: report.intent_id.clone(),
             status: report.execution_status,
@@ -404,6 +481,7 @@ impl DecisionEngine {
         let mut events = Vec::new();
         for id in overdue {
             self.pending_intents.remove(&id);
+            self.intent_progress.remove(&id);
             events.push(KernelEvent::IntentExpired {
                 intent_id: id,
                 expired_at_tick: now_tick,
@@ -456,8 +534,21 @@ impl DecisionEngine {
                 }
             }
             KernelEvent::IntentOutcomeRecorded { intent_id, .. }
-            | KernelEvent::IntentExpired { intent_id, .. } => {
+            | KernelEvent::IntentExpired { intent_id, .. }
+            | KernelEvent::IntentCancelled { intent_id, .. }
+            | KernelEvent::IntentPreempted { intent_id, .. } => {
                 self.pending_intents.remove(intent_id);
+                self.intent_progress.remove(intent_id);
+            }
+            KernelEvent::IntentProgressUpdated {
+                intent_id,
+                progress,
+                note,
+            } => {
+                if self.pending_intents.contains_key(intent_id) {
+                    self.intent_progress
+                        .insert(intent_id.clone(), (*progress, note.clone()));
+                }
             }
             _ => {}
         }
@@ -535,5 +626,152 @@ impl DecisionEngine {
                 h.update_str(&fv.canonical_string());
             }
         }
+        h.update_u64(self.intent_progress.len() as u64);
+        for (id, (prog, note)) in &self.intent_progress {
+            h.update_str(id.as_str());
+            h.update_f64(*prog);
+            h.update_str(note);
+        }
+    }
+
+    pub(crate) fn write_state(
+        &self,
+        e: &mut ultron_contracts::BinEncoder,
+    ) -> Result<(), ultron_contracts::PortError> {
+        e.write_u64(self.decision_counter);
+        e.write_u64(self.intent_counter);
+        e.write_map(
+            &self.pending_intents,
+            |en, id| en.write_str(id.as_str()),
+            |en, p| {
+                let i = &p.intent;
+                en.write_str(i.intent_id.as_str())?;
+                en.write_str(&i.desired_effect)?;
+                en.write_map(&i.parameters, |e2, k| e2.write_str(k), |e2, v| e2.write_str(v))?;
+                en.write_vec(&i.preconditions_expected, |e2, s| e2.write_str(s))?;
+                en.write_str(&i.predicted_outcome_summary)?;
+                en.write_u64(i.validity_timeout_ticks);
+                en.write_u8(match i.reversibility_class {
+                    ReversibilityClass::Reversible => 0,
+                    ReversibilityClass::PartiallyReversible => 1,
+                    ReversibilityClass::Irreversible => 2,
+                });
+                en.write_u64(i.safety_bounds.max_duration_ticks);
+                en.write_rel(i.safety_bounds.max_effort_ratio);
+                en.write_bool(i.safety_bounds.allow_irreversible);
+                en.write_bool(i.safety_bounds.abort_on_reflex);
+                en.write_u8(match i.abort_policy {
+                    AbortPolicy::HaltImmediately => 0,
+                    AbortPolicy::ReturnToSafeState => 1,
+                    AbortPolicy::PauseAndReport => 2,
+                });
+                en.write_opt(&i.target_body_selection, |e2, b| e2.write_str(b.as_str()))?;
+                en.write_opt(&p.parent_goal, |e2, g| e2.write_str(g.as_str()))?;
+                en.write_opt(&p.predicted_outcome, |e2, s| e2.write_str(s))?;
+                en.write_str(&p.predicted_outcome_summary)?;
+                en.write_rel_or_unknown(&p.predicted_confidence);
+                en.write_vec(&p.rejected_alternatives, |e2, (a, b)| {
+                    e2.write_str(a)?;
+                    e2.write_str(b)
+                })?;
+                en.write_u64(p.issued_at_tick.0);
+                en.write_feature_map(&p.context_features)
+            },
+        )?;
+        e.write_map(
+            &self.intent_progress,
+            |en, id| en.write_str(id.as_str()),
+            |en, (prog, note)| {
+                en.write_f64(*prog);
+                en.write_str(note)
+            },
+        )
+    }
+
+    pub(crate) fn read_state(
+        d: &mut ultron_contracts::BinDecoder<'_>,
+    ) -> Result<Self, ultron_contracts::PortError> {
+        let decision_counter = d.read_u64()?;
+        let intent_counter = d.read_u64()?;
+        let pending_intents = d.read_map(
+            |de| Ok(IntentId::new(de.read_str()?)),
+            |de| {
+                let intent_id = IntentId::new(de.read_str()?);
+                let desired_effect = de.read_str()?;
+                let parameters = de.read_map(|d2| d2.read_str(), |d2| d2.read_str())?;
+                let preconditions_expected = de.read_vec(|d2| d2.read_str())?;
+                let predicted_outcome_summary_i = de.read_str()?;
+                let validity_timeout_ticks = de.read_u64()?;
+                let reversibility_class = match de.read_u8()? {
+                    0 => ReversibilityClass::Reversible,
+                    1 => ReversibilityClass::PartiallyReversible,
+                    2 => ReversibilityClass::Irreversible,
+                    other => {
+                        return Err(ultron_contracts::PortError {
+                            adapter: "ultron-core".into(),
+                            detail: alloc::format!("invalid ReversibilityClass {}", other),
+                        });
+                    }
+                };
+                let safety_bounds = SafetyBounds {
+                    max_duration_ticks: de.read_u64()?,
+                    max_effort_ratio: de.read_rel()?,
+                    allow_irreversible: de.read_bool()?,
+                    abort_on_reflex: de.read_bool()?,
+                };
+                let abort_policy = match de.read_u8()? {
+                    0 => AbortPolicy::HaltImmediately,
+                    1 => AbortPolicy::ReturnToSafeState,
+                    2 => AbortPolicy::PauseAndReport,
+                    other => {
+                        return Err(ultron_contracts::PortError {
+                            adapter: "ultron-core".into(),
+                            detail: alloc::format!("invalid AbortPolicy {}", other),
+                        });
+                    }
+                };
+                let target_body_selection =
+                    de.read_opt(|d2| Ok(BodyId::new(d2.read_str()?)))?;
+                let parent_goal = de.read_opt(|d2| Ok(GoalId::new(d2.read_str()?)))?;
+                let predicted_outcome = de.read_opt(|d2| d2.read_str())?;
+                let predicted_outcome_summary = de.read_str()?;
+                let predicted_confidence = de.read_rel_or_unknown()?;
+                let rejected_alternatives =
+                    de.read_vec(|d2| Ok((d2.read_str()?, d2.read_str()?)))?;
+                let issued_at_tick = MonotonicTick(de.read_u64()?);
+                let context_features = de.read_feature_map()?;
+                Ok(PendingIntent {
+                    intent: ActionIntent {
+                        intent_id,
+                        desired_effect,
+                        parameters,
+                        preconditions_expected,
+                        predicted_outcome_summary: predicted_outcome_summary_i,
+                        validity_timeout_ticks,
+                        reversibility_class,
+                        safety_bounds,
+                        abort_policy,
+                        target_body_selection,
+                    },
+                    parent_goal,
+                    predicted_outcome,
+                    predicted_outcome_summary,
+                    predicted_confidence,
+                    rejected_alternatives,
+                    issued_at_tick,
+                    context_features,
+                })
+            },
+        )?;
+        let intent_progress = d.read_map(
+            |de| Ok(IntentId::new(de.read_str()?)),
+            |de| Ok((de.read_f64()?, de.read_str()?)),
+        )?;
+        Ok(Self {
+            decision_counter,
+            intent_counter,
+            pending_intents,
+            intent_progress,
+        })
     }
 }

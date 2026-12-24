@@ -161,6 +161,8 @@ pub enum ExecutionStatus {
     Timeout,
     Failed,
     Unknown,
+    Cancelled,
+    Preempted,
 }
 
 /// Envelope 4: `ActionOutcomeReport` (Body -> Brain).

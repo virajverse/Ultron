@@ -11,7 +11,10 @@
 
 #![forbid(unsafe_code)]
 
+pub mod auth;
+pub mod calibration;
 pub mod json;
+pub mod ops;
 pub mod watchdog;
 
 use std::collections::{BTreeMap, VecDeque};
@@ -128,7 +131,16 @@ pub struct UltronRuntime {
     inbox: SharedInbox,
     pending_outbound_intents: VecDeque<ActionIntent>,
     pending_outbound_comm: VecDeque<LanguageOutboundSpec>,
+    pending_aborts: VecDeque<(String, String, String)>,
     relation_counter: u64,
+    body_auth: auth::BodyAuthRegistry,
+    calibration: calibration::BodyCalibrationRegistry,
+    metrics: Arc<ops::RuntimeMetrics>,
+    config_file: ops::RuntimeConfigFile,
+    config_path: Option<std::path::PathBuf>,
+    events_since_checkpoint: u64,
+    last_activity_ms: u64,
+    shutdown_requested: Arc<AtomicBool>,
 }
 
 impl UltronRuntime {
@@ -169,8 +181,57 @@ impl UltronRuntime {
             inbox: Arc::new((Mutex::new(BodyInbox::new()), Condvar::new())),
             pending_outbound_intents: VecDeque::new(),
             pending_outbound_comm: VecDeque::new(),
+            pending_aborts: VecDeque::new(),
             relation_counter: 0,
+            body_auth: auth::BodyAuthRegistry::new(),
+            calibration: calibration::BodyCalibrationRegistry::new(),
+            metrics: Arc::new(ops::RuntimeMetrics::new()),
+            config_file: ops::RuntimeConfigFile::default(),
+            config_path: None,
+            events_since_checkpoint: 0,
+            last_activity_ms: now_ms(),
+            shutdown_requested: Arc::new(AtomicBool::new(false)),
         })
+    }
+
+    pub fn apply_runtime_config(
+        &mut self,
+        cfg: ops::RuntimeConfigFile,
+        path: Option<std::path::PathBuf>,
+    ) {
+        self.store
+            .set_archive_retention(cfg.max_archived_segments, cfg.max_archive_bytes);
+        self.body_auth.set_require_auth(cfg.require_body_auth);
+        self.config_file = cfg;
+        self.config_path = path;
+    }
+
+    pub fn load_body_secrets_json(&mut self, json_text: &str) -> Result<usize, String> {
+        self.body_auth.load_from_json_env(json_text)
+    }
+
+    pub fn register_body_secret(&mut self, body_id: &str, secret: Vec<u8>) -> Result<(), String> {
+        self.body_auth.register_secret(body_id, secret)
+    }
+
+    pub fn metrics(&self) -> Arc<ops::RuntimeMetrics> {
+        Arc::clone(&self.metrics)
+    }
+
+    pub fn shutdown_flag(&self) -> Arc<AtomicBool> {
+        Arc::clone(&self.shutdown_requested)
+    }
+
+    pub fn calibration(&self) -> &calibration::BodyCalibrationRegistry {
+        &self.calibration
+    }
+
+    pub fn body_auth(&self) -> &auth::BodyAuthRegistry {
+        &self.body_auth
+    }
+
+    pub fn store(&self) -> &PersistentBrainStore {
+        &self.store
     }
 
     /// Configures an external creator HMAC-SHA256 secret at host bootstrap ONLY (never HTTP!).
@@ -256,6 +317,8 @@ impl UltronRuntime {
         let mut runtime_faults = Vec::new();
 
         for obs in &mut observations {
+            // Apply per-body 3D coordinate calibration (`T_body_to_world`) before BrainKernel!
+            let _ = self.calibration.transform_observation(obs);
             if obs.monotonic_capture_clock.0 > batch_tick.0 {
                 let fault = HealthFault {
                     subsystem: format!(
@@ -322,7 +385,20 @@ impl UltronRuntime {
             self.server_tick_hint.store(prev_tick, Ordering::Release);
             return Err((500, e.detail));
         }
+        self.metrics
+            .observations_ingested
+            .fetch_add(observations.len() as u64, Ordering::Relaxed);
+        self.metrics.steps_executed.fetch_add(1, Ordering::Relaxed);
+        self.last_activity_ms = now_ms();
+        self.events_since_checkpoint = self
+            .events_since_checkpoint
+            .saturating_add(out.emitted_events.len() as u64);
         self.record_faults(&out.faults);
+        if self.config_file.checkpoint_every_events > 0
+            && self.events_since_checkpoint >= self.config_file.checkpoint_every_events
+        {
+            let _ = self.handle_checkpoint();
+        }
         Ok((batch_tick, out, runtime_faults))
     }
 
@@ -888,14 +964,435 @@ impl UltronRuntime {
             };
             comms.push(outbound_comm_to_json(&c));
         }
+        let mut aborts = Vec::new();
+        while aborts.len() < cap {
+            let Some((iid, kind, reason)) = self.pending_aborts.pop_front() else {
+                break;
+            };
+            aborts.push(format!(
+                "{{\"intent_id\":{},\"action\":{},\"reason\":{}}}",
+                json_escape(&iid),
+                json_escape(&kind),
+                json_escape(&reason)
+            ));
+        }
         format!(
-            "{{\"ok\":true,\"tick\":{},\"count\":{},\"remaining_intents\":{},\"outbound_intents\":[{}],\"outbound_comm\":[{}]}}",
+            "{{\"ok\":true,\"tick\":{},\"count\":{},\"remaining_intents\":{},\"outbound_intents\":[{}],\"outbound_comm\":[{}],\"aborted_intents\":[{}]}}",
             self.server_tick,
             intents.len(),
             self.pending_outbound_intents.len(),
             intents.join(","),
-            comms.join(",")
+            comms.join(","),
+            aborts.join(",")
         )
+    }
+
+    pub fn handle_intents_control_json(&mut self, body: &str) -> Result<String, (u16, String)> {
+        let val = parse_json(body).map_err(|e| (400, e))?;
+        let obj = val
+            .as_obj()
+            .ok_or((400, "JSON body must be an object".to_string()))?;
+        let action = req_non_empty_str(obj, "action")?.to_ascii_lowercase();
+        let intent_id = ultron_contracts::IntentId::new(req_non_empty_str(obj, "intent_id")?);
+        let prev_brain = self.brain.clone();
+        let prev_tick = self.server_tick;
+        let tick = self.next_server_tick();
+
+        let emitted: Vec<StampedEvent> = match action.as_str() {
+            "cancel" => {
+                let reason = obj
+                    .get("reason")
+                    .and_then(JsonVal::as_str)
+                    .unwrap_or("operator_cancelled")
+                    .to_string();
+                let evs = self
+                    .brain
+                    .cancel_intent(tick, &intent_id, reason.clone())
+                    .map_err(|e| {
+                        self.brain = prev_brain.clone();
+                        self.server_tick = prev_tick;
+                        self.server_tick_hint.store(prev_tick, Ordering::Release);
+                        (404, format!("{:?}", e))
+                    })?;
+                if let Err(e) = self.store.append_batch(&evs) {
+                    self.brain = prev_brain;
+                    self.server_tick = prev_tick;
+                    self.server_tick_hint.store(prev_tick, Ordering::Release);
+                    return Err((500, e.detail));
+                }
+                self.pending_outbound_intents
+                    .retain(|i| i.intent_id != intent_id);
+                self.pending_aborts
+                    .push_back((intent_id.as_str().to_string(), "cancel".to_string(), reason));
+                self.metrics
+                    .intents_cancelled
+                    .fetch_add(1, Ordering::Relaxed);
+                evs
+            }
+            "preempt" => {
+                let by = obj
+                    .get("preempted_by")
+                    .or_else(|| obj.get("reason"))
+                    .and_then(JsonVal::as_str)
+                    .unwrap_or("higher_priority_interrupt")
+                    .to_string();
+                let evs = self
+                    .brain
+                    .preempt_intent(tick, &intent_id, by.clone())
+                    .map_err(|e| {
+                        self.brain = prev_brain.clone();
+                        self.server_tick = prev_tick;
+                        self.server_tick_hint.store(prev_tick, Ordering::Release);
+                        (404, format!("{:?}", e))
+                    })?;
+                if let Err(e) = self.store.append_batch(&evs) {
+                    self.brain = prev_brain;
+                    self.server_tick = prev_tick;
+                    self.server_tick_hint.store(prev_tick, Ordering::Release);
+                    return Err((500, e.detail));
+                }
+                self.pending_outbound_intents
+                    .retain(|i| i.intent_id != intent_id);
+                self.pending_aborts
+                    .push_back((intent_id.as_str().to_string(), "preempt".to_string(), by));
+                self.metrics
+                    .intents_preempted
+                    .fetch_add(1, Ordering::Relaxed);
+                evs
+            }
+            "progress" => {
+                let prog = obj
+                    .get("progress")
+                    .and_then(JsonVal::as_f64)
+                    .ok_or_else(|| {
+                        self.brain = prev_brain.clone();
+                        self.server_tick = prev_tick;
+                        self.server_tick_hint.store(prev_tick, Ordering::Release);
+                        (400, "missing numeric 'progress' in [0.0, 1.0]".to_string())
+                    })?;
+                let note = obj
+                    .get("note")
+                    .and_then(JsonVal::as_str)
+                    .unwrap_or("")
+                    .to_string();
+                let ev = self
+                    .brain
+                    .report_intent_progress(tick, &intent_id, prog, note)
+                    .map_err(|e| {
+                        self.brain = prev_brain.clone();
+                        self.server_tick = prev_tick;
+                        self.server_tick_hint.store(prev_tick, Ordering::Release);
+                        (400, format!("{:?}", e))
+                    })?;
+                if let Err(e) = self.store.append_batch(std::slice::from_ref(&ev)) {
+                    self.brain = prev_brain;
+                    self.server_tick = prev_tick;
+                    self.server_tick_hint.store(prev_tick, Ordering::Release);
+                    return Err((500, e.detail));
+                }
+                vec![ev]
+            }
+            other => {
+                self.brain = prev_brain;
+                self.server_tick = prev_tick;
+                self.server_tick_hint.store(prev_tick, Ordering::Release);
+                return Err((400, format!("invalid action '{}' (expected cancel|preempt|progress)", other)));
+            }
+        };
+
+        self.events_since_checkpoint = self
+            .events_since_checkpoint
+            .saturating_add(emitted.len() as u64);
+        self.last_activity_ms = now_ms();
+        Ok(format!(
+            "{{\"ok\":true,\"action\":{},\"intent_id\":{},\"tick\":{},\"emitted_events\":{},\"pending_intents\":{},\"state_digest\":{}}}",
+            json_escape(&action),
+            json_escape(intent_id.as_str()),
+            tick.0,
+            emitted.len(),
+            self.brain.pending_intent_count(),
+            json_escape(&self.brain.state_digest_hex())
+        ))
+    }
+
+    pub fn handle_body_calibration_json(&mut self, body: &str) -> Result<String, (u16, String)> {
+        let val = parse_json(body).map_err(|e| (400, e))?;
+        let obj = val
+            .as_obj()
+            .ok_or((400, "JSON body must be an object".to_string()))?;
+        let body_id = req_non_empty_str(obj, "body_id")?.to_string();
+
+        let tf = if let Some(pairs_arr) = obj.get("correspondences").and_then(JsonVal::as_arr) {
+            let mut pairs = Vec::with_capacity(pairs_arr.len());
+            for item in pairs_arr {
+                let pm = item
+                    .as_obj()
+                    .ok_or((400, "each correspondence must be an object {src, dst}".to_string()))?;
+                let src = parse_vec3_field(pm, "src")?;
+                let dst = parse_vec3_field(pm, "dst")?;
+                pairs.push((src, dst));
+            }
+            let est_scale = obj
+                .get("estimate_scale")
+                .and_then(JsonVal::as_bool)
+                .unwrap_or(false);
+            calibration::solve_from_correspondences(&pairs, est_scale).map_err(|e| (400, e))?
+        } else {
+            let translation = if obj.contains_key("translation") {
+                parse_vec3_field(obj, "translation")?
+            } else {
+                [0.0, 0.0, 0.0]
+            };
+            let rpy_deg = if obj.contains_key("rotation_rpy_deg") {
+                parse_vec3_field(obj, "rotation_rpy_deg")?
+            } else {
+                [0.0, 0.0, 0.0]
+            };
+            let scale = obj.get("scale").and_then(JsonVal::as_f64).unwrap_or(1.0);
+            calibration::RigidTransform3D::from_rpy_translation(translation, rpy_deg, scale)
+                .map_err(|e| (400, e))?
+        };
+        let resp = tf.to_json(&body_id);
+        self.calibration.set_transform(&body_id, tf);
+        Ok(format!("{{\"ok\":true,\"calibration\":{}}}", resp))
+    }
+
+    pub fn handle_body_auth_register_json(&mut self, body: &str) -> Result<String, (u16, String)> {
+        let val = parse_json(body).map_err(|e| (400, e))?;
+        let obj = val
+            .as_obj()
+            .ok_or((400, "JSON body must be an object".to_string()))?;
+        let body_id = req_non_empty_str(obj, "body_id")?;
+        let secret_hex = req_non_empty_str(obj, "secret_hex")?;
+        let secret = auth::decode_hex_bytes(secret_hex)
+            .ok_or((400, "secret_hex must be valid even hex".to_string()))?;
+        self.body_auth
+            .register_secret(body_id, secret)
+            .map_err(|e| (400, e))?;
+        Ok(format!(
+            "{{\"ok\":true,\"body_id\":{},\"enforced\":{},\"registered_count\":{}}}",
+            json_escape(body_id),
+            self.body_auth.is_enforced(),
+            self.body_auth.registered_count()
+        ))
+    }
+
+    pub fn handle_language_teach_json(&mut self, body: &str) -> Result<String, (u16, String)> {
+        let val = parse_json(body).map_err(|e| (400, e))?;
+        let obj = val
+            .as_obj()
+            .ok_or((400, "JSON body must be an object".to_string()))?;
+        let tokens: Vec<String> = obj
+            .get("tokens")
+            .and_then(JsonVal::as_arr)
+            .ok_or((400, "missing 'tokens' string array".to_string()))?
+            .iter()
+            .filter_map(JsonVal::as_str)
+            .map(|s| s.to_string())
+            .collect();
+        let target_keys: Vec<String> = obj
+            .get("target_keys")
+            .and_then(JsonVal::as_arr)
+            .ok_or((400, "missing 'target_keys' string array".to_string()))?
+            .iter()
+            .filter_map(JsonVal::as_str)
+            .map(|s| s.to_string())
+            .collect();
+        let explicit = obj
+            .get("explicit")
+            .and_then(JsonVal::as_bool)
+            .unwrap_or(true);
+        if tokens.is_empty() || target_keys.is_empty() {
+            return Err((400, "tokens and target_keys must both be non-empty".to_string()));
+        }
+        let prev_brain = self.brain.clone();
+        let prev_tick = self.server_tick;
+        let tick = self.next_server_tick();
+        let Some(ev) = self
+            .brain
+            .teach_lexicon_binding(tick, &tokens, &target_keys, explicit)
+        else {
+            self.brain = prev_brain;
+            self.server_tick = prev_tick;
+            self.server_tick_hint.store(prev_tick, Ordering::Release);
+            return Err((400, "no valid normalized tokens or targets".to_string()));
+        };
+        if let Err(e) = self.store.append_batch(std::slice::from_ref(&ev)) {
+            self.brain = prev_brain;
+            self.server_tick = prev_tick;
+            self.server_tick_hint.store(prev_tick, Ordering::Release);
+            return Err((500, e.detail));
+        }
+        self.events_since_checkpoint = self.events_since_checkpoint.saturating_add(1);
+        self.metrics.lexicon_teaches.fetch_add(1, Ordering::Relaxed);
+        self.last_activity_ms = now_ms();
+        Ok(format!(
+            "{{\"ok\":true,\"tick\":{},\"total_observations\":{},\"binding_count\":{},\"state_digest\":{}}}",
+            tick.0,
+            self.brain.lexicon().total_observations(),
+            self.brain.lexicon().binding_count(),
+            json_escape(&self.brain.state_digest_hex())
+        ))
+    }
+
+    pub fn language_lookup_json(&self, token: &str) -> String {
+        use ultron_core::lexicon::LexiconLookup;
+        let syns = self.brain.lexicon().synonyms_of(token);
+        let syns_json: Vec<String> = syns.iter().map(|s| json_escape(s)).collect();
+        match self.brain.resolve_token_meaning(token) {
+            LexiconLookup::Unknown => format!(
+                "{{\"ok\":true,\"token\":{},\"status\":\"Unknown\",\"needs_clarification\":true,\"synonyms\":[]}}",
+                json_escape(token)
+            ),
+            LexiconLookup::Grounded(b) => format!(
+                "{{\"ok\":true,\"token\":{},\"status\":{},\"needs_clarification\":false,\"target_key\":{},\"pmi_bits\":{},\"conditional_prob\":{},\"support\":{},\"confidence\":{},\"synonyms\":[{}]}}",
+                json_escape(&b.token),
+                json_escape(&format!("{:?}", b.status)),
+                json_escape(&b.target_key),
+                json_num(b.pmi_bits),
+                json_num(b.conditional_prob),
+                b.support,
+                json_num(b.confidence.get()),
+                syns_json.join(",")
+            ),
+            LexiconLookup::Ambiguous(list) => {
+                let cands: Vec<String> = list
+                    .iter()
+                    .map(|b| {
+                        format!(
+                            "{{\"target_key\":{},\"status\":{},\"confidence\":{},\"pmi_bits\":{},\"support\":{}}}",
+                            json_escape(&b.target_key),
+                            json_escape(&format!("{:?}", b.status)),
+                            json_num(b.confidence.get()),
+                            json_num(b.pmi_bits),
+                            b.support
+                        )
+                    })
+                    .collect();
+                format!(
+                    "{{\"ok\":true,\"token\":{},\"status\":\"Ambiguous\",\"needs_clarification\":true,\"candidates\":[{}],\"synonyms\":[{}]}}",
+                    json_escape(token),
+                    cands.join(","),
+                    syns_json.join(",")
+                )
+            }
+        }
+    }
+
+    pub fn memory_search_json(&self, query: &str, limit: usize) -> String {
+        self.metrics.memory_searches.fetch_add(1, Ordering::Relaxed);
+        let hits = self.store.search_memory(query, limit);
+        let items: Vec<String> = hits
+            .iter()
+            .map(|d| {
+                format!(
+                    "{{\"seq\":{},\"tick\":{},\"kind\":{},\"ref_id\":{},\"outcome_status\":{},\"snippet\":{}}}",
+                    d.seq.0,
+                    d.tick.0,
+                    json_escape(d.kind.as_str()),
+                    json_escape(&d.ref_id),
+                    json_escape(&d.outcome_status),
+                    json_escape(&d.snippet)
+                )
+            })
+            .collect();
+        format!(
+            "{{\"ok\":true,\"query\":{},\"count\":{},\"indexed_docs\":{},\"results\":[{}]}}",
+            json_escape(query),
+            hits.len(),
+            self.store.indexed_doc_count(),
+            items.join(",")
+        )
+    }
+
+    pub fn metrics_response(&self, as_json: bool) -> (String, String) {
+        let snap = self.brain.world_snapshot();
+        let tick = self.server_tick.max(self.brain.last_tick().0);
+        let arch = self.store.archived_segment_count();
+        let docs = self.store.indexed_doc_count();
+        if as_json {
+            (
+                "application/json".to_string(),
+                self.metrics
+                    .to_json(snap.entities.len(), snap.open_contradiction_count(), tick, arch, docs),
+            )
+        } else {
+            (
+                "text/plain; version=0.0.4; charset=utf-8".to_string(),
+                self.metrics.to_prometheus(
+                    snap.entities.len(),
+                    snap.open_contradiction_count(),
+                    tick,
+                    arch,
+                    docs,
+                ),
+            )
+        }
+    }
+
+    pub fn handle_backup_json(&mut self, body: &str) -> Result<String, (u16, String)> {
+        let custom_dest = if !body.trim().is_empty() {
+            let val = parse_json(body).map_err(|e| (400, e))?;
+            val.as_obj()
+                .and_then(|o| o.get("dest_dir").and_then(JsonVal::as_str))
+                .filter(|s| !s.is_empty())
+                .map(std::path::PathBuf::from)
+        } else {
+            None
+        };
+        // Persist a fresh materialized snapshot first so backup captures latest live state.
+        let _ = self
+            .store
+            .save_snapshot(&self.priors, &self.brain)
+            .map_err(|e| (500, e.detail))?;
+        let dest = custom_dest.unwrap_or_else(|| {
+            self.store
+                .dir()
+                .join("backups")
+                .join(format!("backup-{}", now_ms()))
+        });
+        let manifest = ops::export_backup_bundle(&self.store, &dest).map_err(|e| (500, e.detail))?;
+        self.metrics.backups_total.fetch_add(1, Ordering::Relaxed);
+        Ok(manifest)
+    }
+
+    pub fn handle_config_reload(&mut self) -> Result<String, (u16, String)> {
+        let Some(path) = self.config_path.clone() else {
+            return Err((400, "no --config path configured at startup".to_string()));
+        };
+        let cfg = ops::RuntimeConfigFile::load(&path).map_err(|e| (400, e))?;
+        let json = cfg.to_json();
+        self.apply_runtime_config(cfg, Some(path));
+        Ok(format!("{{\"ok\":true,\"reloaded\":{}}}", json))
+    }
+
+    pub fn run_idle_consolidation_if_due(&mut self) -> usize {
+        if self.config_file.idle_consolidation_ms == 0 {
+            return 0;
+        }
+        let elapsed = now_ms().saturating_sub(self.last_activity_ms);
+        if elapsed < self.config_file.idle_consolidation_ms {
+            return 0;
+        }
+        let tick = MonotonicTick(self.server_tick.max(self.brain.last_tick().0));
+        let prev_brain = self.brain.clone();
+        let (_rep, evs) = self.brain.run_consolidation_if_due(tick, 0.45);
+        self.last_activity_ms = now_ms();
+        if evs.is_empty() {
+            return 0;
+        }
+        if self.store.append_batch(&evs).is_err() {
+            self.brain = prev_brain;
+            return 0;
+        }
+        let _ = self.store.flush_memory_index();
+        self.events_since_checkpoint = self
+            .events_since_checkpoint
+            .saturating_add(evs.len() as u64);
+        self.metrics
+            .idle_consolidations
+            .fetch_add(1, Ordering::Relaxed);
+        evs.len()
     }
 
     pub fn handle_relation_json(&mut self, body: &str) -> Result<String, (u16, String)> {
@@ -1766,10 +2263,17 @@ impl UltronRuntime {
             .store
             .save_snapshot_and_compact(&self.priors, &self.brain)
             .map_err(|e| (500, e.detail))?;
+        self.events_since_checkpoint = 0;
+        self.metrics
+            .checkpoints_total
+            .fetch_add(1, Ordering::Relaxed);
         Ok(format!(
-            "{{\"ok\":true,\"created_at_seq\":{},\"created_at_tick\":{},\"state_digest\":{}}}",
+            "{{\"ok\":true,\"created_at_seq\":{},\"created_at_tick\":{},\"materialized\":{},\"archived_segments\":{},\"indexed_docs\":{},\"state_digest\":{}}}",
             snap.created_at_seq.0,
             snap.created_at_tick.0,
+            snap.is_materialized,
+            self.store.archived_segment_count(),
+            self.store.indexed_doc_count(),
             json_escape(&snap.state_digest_hex)
         ))
     }
@@ -1831,10 +2335,16 @@ pub fn serve_listener_with_config(
             .map_err(|_| std::io::Error::other("runtime lock poisoned"))?;
         (rt.shared_inbox(), rt.server_tick_hint())
     };
-    let shutdown = Arc::new(AtomicBool::new(false));
+    let shutdown = {
+        let rt = runtime
+            .lock()
+            .map_err(|_| std::io::Error::other("runtime lock poisoned"))?;
+        rt.shutdown_flag()
+    };
     let worker_count = config.worker_threads.max(1);
     let max_pending = config.max_pending_connections.max(1);
     let wake_timeout = Duration::from_millis(config.tick_wake_timeout_ms.max(5));
+    let _ = listener.set_nonblocking(true);
 
     // Dedicated single-writer tick/WAL coordinator thread (wakes <50 ms on Condvar!).
     let tick_rt = Arc::clone(&runtime);
@@ -1862,7 +2372,7 @@ pub fn serve_listener_with_config(
                         break;
                     };
                     while q.is_empty() && !w_stop.load(Ordering::Acquire) {
-                        let Ok((ng, _)) = w_jobs.1.wait_timeout(q, Duration::from_millis(50)) else {
+                        let Ok((ng, _)) = w_jobs.1.wait_timeout(q, Duration::from_millis(25)) else {
                             return;
                         };
                         q = ng;
@@ -1873,6 +2383,7 @@ pub fn serve_listener_with_config(
                     q.pop_front()
                 };
                 if let Some(s) = stream {
+                    let _ = s.set_nonblocking(false);
                     let _ = handle_connection_with_inbox(
                         s,
                         &w_rt,
@@ -1885,11 +2396,18 @@ pub fn serve_listener_with_config(
         }));
     }
 
-    for stream_res in listener.incoming() {
-        let Ok(stream) = stream_res else {
-            continue;
-        };
-        dispatch_or_reject_429(&jobs, max_pending, stream);
+    while !shutdown.load(Ordering::Acquire) {
+        match listener.accept() {
+            Ok((stream, _)) => {
+                dispatch_or_reject_429(&jobs, max_pending, stream);
+            }
+            Err(ref e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                thread::sleep(Duration::from_millis(5));
+            }
+            Err(_) => {
+                thread::sleep(Duration::from_millis(10));
+            }
+        }
     }
 
     shutdown.store(true, Ordering::Release);
@@ -1902,6 +2420,9 @@ pub fn serve_listener_with_config(
     for w in workers {
         let _ = w.join();
     }
+    if let Ok(mut rt) = runtime.lock() {
+        let _ = rt.handle_checkpoint();
+    }
     Ok(())
 }
 
@@ -1911,13 +2432,12 @@ pub fn spawn_runtime_server(
     runtime: Arc<Mutex<UltronRuntime>>,
     config: ServerConfig,
 ) -> std::io::Result<(RunningServer, thread::JoinHandle<()>)> {
-    let (inbox, tick_hint) = {
+    let (inbox, tick_hint, shutdown) = {
         let rt = runtime
             .lock()
             .map_err(|_| std::io::Error::other("runtime lock poisoned"))?;
-        (rt.shared_inbox(), rt.server_tick_hint())
+        (rt.shared_inbox(), rt.server_tick_hint(), rt.shutdown_flag())
     };
-    let shutdown = Arc::new(AtomicBool::new(false));
     let worker_count = config.worker_threads.max(1);
     let max_pending = config.max_pending_connections.max(1);
     let wake_timeout = Duration::from_millis(config.tick_wake_timeout_ms.max(5));
@@ -2081,6 +2601,21 @@ fn tick_coordinator_loop(
                     }
                 }
             }
+        } else if !should_exit {
+            let critical_waiting = inbox
+                .0
+                .lock()
+                .ok()
+                .is_some_and(|g| g.has_pending());
+            if critical_waiting {
+                if let Ok(rt) = runtime.lock() {
+                    rt.metrics
+                        .idle_preemptions
+                        .fetch_add(1, Ordering::Relaxed);
+                }
+            } else if let Ok(mut rt) = runtime.lock() {
+                let _ = rt.run_idle_consolidation_if_due();
+            }
         }
         if should_exit {
             break;
@@ -2147,8 +2682,67 @@ pub fn handle_connection_with_inbox(
             .and_then(|v| v.strip_prefix("Bearer "))
             .unwrap_or("");
         if !ct_eq_bytes(expected.as_bytes(), provided.as_bytes()) {
+            if let Ok(rt) = runtime.lock() {
+                rt.metrics.auth_rejections.fetch_add(1, Ordering::Relaxed);
+                rt.metrics.requests_error.fetch_add(1, Ordering::Relaxed);
+            }
             return write_json_response(&mut stream, 401, "{\"error\":\"unauthorized\"}");
         }
+    }
+
+    let body_auth_exempt = matches!(
+        (method.as_str(), path),
+        ("GET", "/metrics")
+            | ("POST", "/body/auth/register")
+            | ("GET", "/body/auth/status")
+            | ("POST", "/config/reload")
+            | ("POST", "/backup")
+            | ("POST", "/shutdown")
+            | ("GET", "/memory/search")
+            | ("GET", "/language/lookup")
+            | ("GET", "/body/calibration")
+    );
+    {
+        let auth_check = match runtime.lock() {
+            Ok(mut rt) => {
+                rt.metrics.requests_total.fetch_add(1, Ordering::Relaxed);
+                if body_auth_exempt || !rt.body_auth.is_enforced() {
+                    Ok(())
+                } else {
+                    match rt.body_auth.verify_request(&headers, &method, path, &body) {
+                        Ok(_) => Ok(()),
+                        Err(e) => {
+                            rt.metrics.auth_rejections.fetch_add(1, Ordering::Relaxed);
+                            rt.metrics.requests_error.fetch_add(1, Ordering::Relaxed);
+                            Err(e)
+                        }
+                    }
+                }
+            }
+            Err(_) => Err((500, "runtime lock poisoned".to_string())),
+        };
+        if let Err((code, msg)) = auth_check {
+            return write_json_response(
+                &mut stream,
+                code,
+                &format!("{{\"error\":{}}}", json_escape(&msg)),
+            );
+        }
+    }
+
+    if method == "GET" && path == "/metrics" {
+        let as_json = query.get("format").map(|s| s.as_str()) == Some("json");
+        let (ct, payload) = match runtime.lock() {
+            Ok(rt) => rt.metrics_response(as_json),
+            Err(_) => {
+                return write_json_response(
+                    &mut stream,
+                    500,
+                    "{\"error\":\"runtime lock poisoned\"}",
+                );
+            }
+        };
+        return write_content_response(&mut stream, 200, &ct, &payload);
     }
 
     // Fast lock-free-from-Brain async endpoints: enqueue straight into coalescing `BodyInbox`!
@@ -2442,6 +3036,57 @@ pub fn handle_connection_with_inbox(
             Ok(s) => (200, s),
             Err((code, msg)) => (code, format!("{{\"error\":{}}}", json_escape(&msg))),
         },
+        ("POST", "/intents/control") => match rt.handle_intents_control_json(&body) {
+            Ok(s) => (200, s),
+            Err((code, msg)) => (code, format!("{{\"error\":{}}}", json_escape(&msg))),
+        },
+        ("POST", "/body/calibration") => match rt.handle_body_calibration_json(&body) {
+            Ok(s) => (200, s),
+            Err((code, msg)) => (code, format!("{{\"error\":{}}}", json_escape(&msg))),
+        },
+        ("GET", "/body/calibration") => (200, rt.calibration.list_json()),
+        ("POST", "/body/auth/register") => match rt.handle_body_auth_register_json(&body) {
+            Ok(s) => (200, s),
+            Err((code, msg)) => (code, format!("{{\"error\":{}}}", json_escape(&msg))),
+        },
+        ("GET", "/body/auth/status") => (200, rt.body_auth.summary_json()),
+        ("POST", "/language/teach") => match rt.handle_language_teach_json(&body) {
+            Ok(s) => (200, s),
+            Err((code, msg)) => (code, format!("{{\"error\":{}}}", json_escape(&msg))),
+        },
+        ("GET", "/language/lookup") => {
+            let tok = query.get("token").map(|s| s.as_str()).unwrap_or("");
+            (200, rt.language_lookup_json(tok))
+        }
+        ("GET", "/memory/search") => {
+            let q = query.get("q").map(|s| s.as_str()).unwrap_or("");
+            let limit = query
+                .get("limit")
+                .and_then(|s| s.parse::<usize>().ok())
+                .unwrap_or(20);
+            (200, rt.memory_search_json(q, limit))
+        }
+        ("POST", "/backup") => match rt.handle_backup_json(&body) {
+            Ok(s) => (200, s),
+            Err((code, msg)) => (code, format!("{{\"error\":{}}}", json_escape(&msg))),
+        },
+        ("POST", "/config/reload") => match rt.handle_config_reload() {
+            Ok(s) => (200, s),
+            Err((code, msg)) => (code, format!("{{\"error\":{}}}", json_escape(&msg))),
+        },
+        ("POST", "/shutdown") => {
+            rt.shutdown_requested.store(true, Ordering::Release);
+            let ckpt = rt.handle_checkpoint();
+            drop(rt);
+            if let Ok(mut g) = inbox.0.lock() {
+                g.shutdown = true;
+                inbox.1.notify_all();
+            }
+            match ckpt {
+                Ok(s) => (200, format!("{{\"ok\":true,\"shutdown\":true,\"checkpoint\":{}}}", s)),
+                Err((_code, msg)) => (500, format!("{{\"ok\":false,\"shutdown\":true,\"error\":{}}}", json_escape(&msg))),
+            }
+        }
         _ => (404, "{\"error\":\"not_found\"}".to_string()),
     };
     write_json_response(&mut stream, status, &json)
@@ -3060,6 +3705,8 @@ fn parse_execution_status(s: &str) -> Result<ExecutionStatus, (u16, String)> {
         }
         "Timeout" | "timeout" => Ok(ExecutionStatus::Timeout),
         "Failed" | "failed" => Ok(ExecutionStatus::Failed),
+        "Cancelled" | "cancelled" => Ok(ExecutionStatus::Cancelled),
+        "Preempted" | "preempted" => Ok(ExecutionStatus::Preempted),
         "Unknown" | "unknown" => Ok(ExecutionStatus::Unknown),
         other => Err((400, format!("invalid ExecutionStatus '{}'", other))),
     }
@@ -3409,6 +4056,38 @@ fn stamped_event_summary_json(se: &StampedEvent) -> String {
         KernelEvent::FaultRecorded(f) => {
             ("FaultRecorded", format!("{}:{}", f.code, f.detail))
         }
+        KernelEvent::IntentProgressUpdated {
+            intent_id,
+            progress,
+            note,
+        } => (
+            "IntentProgressUpdated",
+            format!("{}:{:.2}:{}", intent_id.as_str(), progress, note),
+        ),
+        KernelEvent::IntentCancelled { intent_id, reason } => (
+            "IntentCancelled",
+            format!("{}:{}", intent_id.as_str(), reason),
+        ),
+        KernelEvent::IntentPreempted {
+            intent_id,
+            preempted_by,
+        } => (
+            "IntentPreempted",
+            format!("{}:{}", intent_id.as_str(), preempted_by),
+        ),
+        KernelEvent::LexiconObserved {
+            tokens,
+            target_keys,
+            is_explicit_teach,
+        } => (
+            "LexiconObserved",
+            format!(
+                "toks={} targets={} explicit={}",
+                tokens.len(),
+                target_keys.len(),
+                is_explicit_teach
+            ),
+        ),
     };
     format!(
         "{{\"seq\":{},\"tick\":{},\"kind\":{},\"detail\":{}}}",
@@ -3496,7 +4175,42 @@ fn find_double_crlf(bytes: &[u8]) -> Option<usize> {
     bytes.windows(4).position(|w| w == b"\r\n\r\n")
 }
 
+fn parse_vec3_field(
+    obj: &BTreeMap<String, JsonVal>,
+    key: &str,
+) -> Result<[f64; 3], (u16, String)> {
+    let arr = obj
+        .get(key)
+        .and_then(JsonVal::as_arr)
+        .ok_or((400, format!("missing array '{}'", key)))?;
+    if arr.len() != 3 {
+        return Err((400, format!("'{}' must have exactly 3 numbers", key)));
+    }
+    let x = arr[0]
+        .as_f64()
+        .ok_or((400, format!("'{}[0]' must be a number", key)))?;
+    let y = arr[1]
+        .as_f64()
+        .ok_or((400, format!("'{}[1]' must be a number", key)))?;
+    let z = arr[2]
+        .as_f64()
+        .ok_or((400, format!("'{}[2]' must be a number", key)))?;
+    if !x.is_finite() || !y.is_finite() || !z.is_finite() {
+        return Err((400, format!("'{}' entries must be finite", key)));
+    }
+    Ok([x, y, z])
+}
+
 fn write_json_response(stream: &mut TcpStream, status: u16, body: &str) -> std::io::Result<()> {
+    write_content_response(stream, status, "application/json", body)
+}
+
+fn write_content_response(
+    stream: &mut TcpStream,
+    status: u16,
+    content_type: &str,
+    body: &str,
+) -> std::io::Result<()> {
     let reason = match status {
         200 => "OK",
         202 => "Accepted",
@@ -3517,9 +4231,10 @@ fn write_json_response(stream: &mut TcpStream, status: u16, body: &str) -> std::
         ""
     };
     let head = format!(
-        "HTTP/1.1 {} {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n{}Connection: close\r\n\r\n",
+        "HTTP/1.1 {} {}\r\nContent-Type: {}\r\nContent-Length: {}\r\n{}Connection: close\r\n\r\n",
         status,
         reason,
+        content_type,
         body.len(),
         retry
     );

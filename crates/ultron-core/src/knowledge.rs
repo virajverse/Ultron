@@ -473,36 +473,61 @@ impl KnowledgeBase {
             let drain = buf.len() - MAX_SAMPLES_PER_ACTION;
             buf.drain(0..drain);
         }
-        let since_flip = self.samples_since_flip.entry(action.clone()).or_insert(DRIFT_FLIP_MIN_MISMATCHES);
-        *since_flip = since_flip.saturating_add(1);
+        let since_flip_val = {
+            let since_flip = self
+                .samples_since_flip
+                .entry(action.clone())
+                .or_insert(DRIFT_FLIP_MIN_MISMATCHES);
+            *since_flip = since_flip.saturating_add(1);
+            *since_flip
+        };
+        let ctx_prefix = format!("{}|", action);
+        let ctx_keys: Vec<String> = self
+            .samples_since_flip
+            .keys()
+            .filter(|k| k.starts_with(&ctx_prefix))
+            .cloned()
+            .collect();
+        for ck in ctx_keys {
+            if let Some(cnt) = self.samples_since_flip.get_mut(&ck) {
+                *cnt = cnt.saturating_add(1);
+            }
+        }
 
         // Detect non-stationary mid-run rule flip scoped strictly to the violating rule's context,
-        // and gated by `samples_since_flip >= DRIFT_FLIP_MIN_MISMATCHES` so the same 3 mismatches
-        // can NEVER re-trigger repeated `0.10^k` decays!
+        // and gated per `(action, context_sig)` so a flip in one context NEVER suppresses
+        // drift detection in an unrelated context!
         let mut flip_preds: Option<Vec<FeaturePredicate>> = None;
-        if *since_flip >= DRIFT_FLIP_MIN_MISMATCHES {
-            for (pid, expected_eff, prior_succ) in &active_matches {
-                if *expected_eff != outcome_label && *prior_succ >= 2 {
-                    let rule_preds = self
-                        .principles
-                        .get(pid)
-                        .map(|p| p.predicates.clone())
-                        .unwrap_or_default();
-                    let recent_mismatches = buf
-                        .iter()
-                        .rev()
-                        .filter(|s| {
-                            rule_preds
-                                .iter()
-                                .all(|pr| pr.evaluate(&s.features) == Some(true))
-                        })
-                        .take(DRIFT_RECENT_WINDOW)
-                        .filter(|s| s.outcome_label != *expected_eff)
-                        .count();
-                    if recent_mismatches >= DRIFT_FLIP_MIN_MISMATCHES {
-                        flip_preds = Some(rule_preds);
-                        break;
-                    }
+        for (pid, expected_eff, prior_succ) in &active_matches {
+            if *expected_eff != outcome_label && *prior_succ >= 2 {
+                let rule_preds = self
+                    .principles
+                    .get(pid)
+                    .map(|p| p.predicates.clone())
+                    .unwrap_or_default();
+                let ctx_key = flip_context_key(&action, &rule_preds);
+                let ctx_since = self
+                    .samples_since_flip
+                    .get(&ctx_key)
+                    .copied()
+                    .unwrap_or(since_flip_val);
+                if ctx_since < DRIFT_FLIP_MIN_MISMATCHES {
+                    continue;
+                }
+                let recent_mismatches = buf
+                    .iter()
+                    .rev()
+                    .filter(|s| {
+                        rule_preds
+                            .iter()
+                            .all(|pr| pr.evaluate(&s.features) == Some(true))
+                    })
+                    .take(DRIFT_RECENT_WINDOW)
+                    .filter(|s| s.outcome_label != *expected_eff)
+                    .count();
+                if recent_mismatches >= DRIFT_FLIP_MIN_MISMATCHES {
+                    flip_preds = Some(rule_preds);
+                    break;
                 }
             }
         }
@@ -535,7 +560,11 @@ impl KnowledgeBase {
         context_predicates: &[FeaturePredicate],
     ) {
         self.regime_epoch.insert(action.to_string(), regime_epoch);
-        self.samples_since_flip.insert(action.to_string(), 0);
+        let ctx_key = flip_context_key(action, context_predicates);
+        self.samples_since_flip.insert(ctx_key, 0);
+        if context_predicates.is_empty() {
+            self.samples_since_flip.insert(action.to_string(), 0);
+        }
         if let Some(buf) = self.samples_by_action.get_mut(action) {
             let len = buf.len();
             for s in buf.iter_mut().take(len.saturating_sub(keep_recent)) {
@@ -792,6 +821,18 @@ impl KnowledgeBase {
                     .entry(sample.action.clone())
                     .or_insert(DRIFT_FLIP_MIN_MISMATCHES);
                 *since_flip = since_flip.saturating_add(1);
+                let ctx_prefix = format!("{}|", sample.action);
+                let ctx_keys: Vec<String> = self
+                    .samples_since_flip
+                    .keys()
+                    .filter(|k| k.starts_with(&ctx_prefix))
+                    .cloned()
+                    .collect();
+                for ck in ctx_keys {
+                    if let Some(cnt) = self.samples_since_flip.get_mut(&ck) {
+                        *cnt = cnt.saturating_add(1);
+                    }
+                }
             }
             KernelEvent::CausalRegimeFlipped {
                 action,
@@ -1082,6 +1123,8 @@ fn find_best_split(
         }
     }
 
+    let f_count = keys.len().max(1) as f64;
+    let f_penalty_bits = ultron_contracts::safe_ln(f_count).unwrap_or(0.0) / ultron_contracts::LN_2;
     let mut best: Option<(FeaturePredicate, f64)> = None;
 
     for key in keys {
@@ -1183,7 +1226,8 @@ fn find_best_split(
                 (nf * 100.0) as u64,
             );
             let total_w = pt + nt + pf + nf;
-            if mdl_bic_gain_bits(ig, total_w, 1) > 0.0 {
+            let adjusted_ig = ig - (f_penalty_bits * 0.25) / total_w.max(1.0);
+            if mdl_bic_gain_bits(adjusted_ig.max(0.0), total_w, 1) > 0.0 {
                 let pos_rate_t = pt / (pt + nt);
                 let pos_rate_f = pf / (pf + nf);
                 // Prefer the branch predicate whose TRUE side actually enriches `target`.
@@ -1507,6 +1551,13 @@ pub fn derive_quadratic_features(raw: &FeatureMap) -> FeatureMap {
             out.insert(format!("quad:{}^2", nums[i].0), FeatureValue::Num(sq));
         }
         for j in (i + 1)..nums.len() {
+            let prod = nums[i].1 * nums[j].1;
+            if prod.is_finite() {
+                out.insert(
+                    format!("quad:{}*{}", nums[i].0, nums[j].0),
+                    FeatureValue::Num(prod),
+                );
+            }
             let r2 = nums[i].1 * nums[i].1 + nums[j].1 * nums[j].1;
             if r2.is_finite() {
                 out.insert(
@@ -1517,6 +1568,165 @@ pub fn derive_quadratic_features(raw: &FeatureMap) -> FeatureMap {
         }
     }
     out
+}
+
+impl KnowledgeBase {
+    pub(crate) fn write_state(
+        &self,
+        e: &mut ultron_contracts::BinEncoder,
+    ) -> Result<(), ultron_contracts::PortError> {
+        e.write_f64(self.passive_observation_weight);
+        e.write_usize(self.max_rule_depth);
+        e.write_usize(self.rules_split_count);
+        e.write_usize(self.rules_merged_count);
+        e.write_map(&self.regime_epoch, |en, k| en.write_str(k), |en, &v| {
+            en.write_u64(v);
+            Ok(())
+        })?;
+        e.write_map(&self.samples_since_flip, |en, k| en.write_str(k), |en, &v| {
+            en.write_usize(v);
+            Ok(())
+        })?;
+        e.write_map(
+            &self.principles,
+            |en, id| en.write_str(id.as_str()),
+            |en, p| {
+                en.write_str(p.id.as_str())?;
+                en.write_u8(match p.origin {
+                    PrincipleOrigin::ContrastiveInduction => 0,
+                    PrincipleOrigin::TagReinforced => 1,
+                });
+                en.write_u8(match p.outcome_polarity {
+                    OutcomePolarity::StateChange => 0,
+                    OutcomePolarity::NoChange => 1,
+                });
+                en.write_vec(&p.preconditions, |e2, s| e2.write_str(s))?;
+                en.write_vec(&p.predicates, |e2, pr| e2.write_feature_predicate(pr))?;
+                en.write_str(&p.cause_or_action)?;
+                en.write_str(&p.mechanism)?;
+                en.write_str(&p.expected_effect)?;
+                en.write_vec(&p.effects, |e2, ef| e2.write_feature_effect(ef))?;
+                en.write_vec(&p.validity_boundaries, |e2, s| e2.write_str(s))?;
+                en.write_status(p.status);
+                en.write_rel(p.confidence);
+                en.write_u32(p.successes);
+                en.write_u32(p.contradictions);
+                en.write_f64(p.drift_score);
+                en.write_vec(&p.counterexample_episodes, |e2, x| e2.write_str(x.as_str()))?;
+                en.write_vec(&p.source_episodes, |e2, x| e2.write_str(x.as_str()))?;
+                en.write_str(p.provenance.as_str())
+            },
+        )?;
+        e.write_map(
+            &self.samples_by_action,
+            |en, k| en.write_str(k),
+            |en, vec| {
+                en.write_vec(vec, |e2, s| {
+                    e2.write_str(s.episode_id.as_str())?;
+                    e2.write_str(&s.action)?;
+                    e2.write_feature_map(&s.features)?;
+                    e2.write_str(&s.outcome_label)?;
+                    e2.write_vec(&s.effect_deltas, |e3, ef| e3.write_feature_effect(ef))?;
+                    e2.write_bool(s.is_intervention);
+                    e2.write_f64(s.weight);
+                    Ok(())
+                })
+            },
+        )
+    }
+
+    pub(crate) fn read_state(
+        d: &mut ultron_contracts::BinDecoder<'_>,
+    ) -> Result<Self, ultron_contracts::PortError> {
+        let passive_observation_weight = d.read_f64()?;
+        let max_rule_depth = d.read_usize()?;
+        let rules_split_count = d.read_usize()?;
+        let rules_merged_count = d.read_usize()?;
+        let regime_epoch = d.read_map(|de| de.read_str(), |de| de.read_u64())?;
+        let samples_since_flip = d.read_map(|de| de.read_str(), |de| de.read_usize())?;
+        let principles = d.read_map(
+            |de| Ok(PrincipleId::new(de.read_str()?)),
+            |de| {
+                let id = PrincipleId::new(de.read_str()?);
+                let origin = match de.read_u8()? {
+                    0 => PrincipleOrigin::ContrastiveInduction,
+                    1 => PrincipleOrigin::TagReinforced,
+                    other => {
+                        return Err(ultron_contracts::PortError {
+                            adapter: "ultron-core".into(),
+                            detail: alloc::format!("invalid PrincipleOrigin {}", other),
+                        });
+                    }
+                };
+                let outcome_polarity = match de.read_u8()? {
+                    0 => OutcomePolarity::StateChange,
+                    1 => OutcomePolarity::NoChange,
+                    other => {
+                        return Err(ultron_contracts::PortError {
+                            adapter: "ultron-core".into(),
+                            detail: alloc::format!("invalid OutcomePolarity {}", other),
+                        });
+                    }
+                };
+                Ok(KnowledgePrinciple {
+                    id,
+                    origin,
+                    outcome_polarity,
+                    preconditions: de.read_vec(|d2| d2.read_str())?,
+                    predicates: de.read_vec(|d2| d2.read_feature_predicate())?,
+                    cause_or_action: de.read_str()?,
+                    mechanism: de.read_str()?,
+                    expected_effect: de.read_str()?,
+                    effects: de.read_vec(|d2| d2.read_feature_effect())?,
+                    validity_boundaries: de.read_vec(|d2| d2.read_str())?,
+                    status: de.read_status()?,
+                    confidence: de.read_rel()?,
+                    successes: de.read_u32()?,
+                    contradictions: de.read_u32()?,
+                    drift_score: de.read_f64()?,
+                    counterexample_episodes: de
+                        .read_vec(|d2| Ok(EpisodeId::new(d2.read_str()?)))?,
+                    source_episodes: de.read_vec(|d2| Ok(EpisodeId::new(d2.read_str()?)))?,
+                    provenance: ProvenanceId::new(de.read_str()?),
+                })
+            },
+        )?;
+        let samples_by_action = d.read_map(
+            |de| de.read_str(),
+            |de| {
+                de.read_vec(|d2| {
+                    Ok(CausalSampleEvent {
+                        episode_id: EpisodeId::new(d2.read_str()?),
+                        action: d2.read_str()?,
+                        features: d2.read_feature_map()?,
+                        outcome_label: d2.read_str()?,
+                        effect_deltas: d2.read_vec(|d3| d3.read_feature_effect())?,
+                        is_intervention: d2.read_bool()?,
+                        weight: d2.read_f64()?,
+                    })
+                })
+            },
+        )?;
+        Ok(Self {
+            principles,
+            samples_by_action,
+            regime_epoch,
+            samples_since_flip,
+            passive_observation_weight,
+            max_rule_depth,
+            rules_split_count,
+            rules_merged_count,
+        })
+    }
+}
+
+fn flip_context_key(action: &str, preds: &[FeaturePredicate]) -> String {
+    if preds.is_empty() {
+        return action.to_string();
+    }
+    let mut parts: Vec<String> = preds.iter().map(|p| p.canonical_string()).collect();
+    parts.sort();
+    format!("{}|{}", action, parts.join("&"))
 }
 
 fn principle_to_event(p: &KnowledgePrinciple) -> KernelEvent {

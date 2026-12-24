@@ -363,4 +363,48 @@ impl EligibilityBuffer {
             }
         }
     }
+
+    pub(crate) fn write_state(
+        &self,
+        e: &mut ultron_contracts::BinEncoder,
+    ) -> Result<(), ultron_contracts::PortError> {
+        e.write_u64(self.window_ticks);
+        e.write_vec(&self.recent_actions, |en, entry| {
+            en.write_opt(&entry.intent_id, |e2, id| e2.write_str(id.as_str()))?;
+            en.write_str(&entry.action)?;
+            en.write_u64(entry.executed_tick.0);
+            en.write_feature_map(&entry.pre_features)
+        })?;
+        e.write_vec(&self.trials, |en, (m, eff)| {
+            en.write_map(m, |e2, k| e2.write_str(k), |e2, &v| {
+                e2.write_u64(v);
+                Ok(())
+            })?;
+            en.write_opt(eff, |e2, s| e2.write_str(s))
+        })
+    }
+
+    pub(crate) fn read_state(
+        d: &mut ultron_contracts::BinDecoder<'_>,
+    ) -> Result<Self, ultron_contracts::PortError> {
+        let window_ticks = d.read_u64()?;
+        let recent_actions = d.read_vec(|de| {
+            Ok(EligibilityEntry {
+                intent_id: de.read_opt(|d2| Ok(IntentId::new(d2.read_str()?)))?,
+                action: de.read_str()?,
+                executed_tick: MonotonicTick(de.read_u64()?),
+                pre_features: de.read_feature_map()?,
+            })
+        })?;
+        let trials = d.read_vec(|de| {
+            let m = de.read_map(|d2| d2.read_str(), |d2| d2.read_u64())?;
+            let eff = de.read_opt(|d2| d2.read_str())?;
+            Ok((m, eff))
+        })?;
+        Ok(Self {
+            window_ticks,
+            recent_actions,
+            trials,
+        })
+    }
 }

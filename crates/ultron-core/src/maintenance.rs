@@ -39,11 +39,36 @@ pub fn compute_backlog_score(
     (error_accumulator * 0.45) + (open_ctr * 0.35) + (mem_len / 50.0).min(1.0) * 0.20
 }
 
-/// Runs isolated consolidation when `backlog_score >= threshold` or memory exceeds `max_episodes`.
+/// Runs isolated consolidation when `backlog_score >= threshold` or memory exceeds `max_episodes`,
+/// tracking `promoted_pairs` persistently across consolidation cycles.
 pub fn maybe_consolidate(
     snapshot: &WorldSnapshot,
     memory: &mut EpisodicMemory,
     knowledge: &mut KnowledgeBase,
+    error_accumulator: f64,
+    threshold: f64,
+    max_episodes_before_compress: usize,
+    consolidation_seq: u64,
+) -> ConsolidationReport {
+    let mut local_pairs = alloc::collections::BTreeSet::new();
+    maybe_consolidate_with_history(
+        snapshot,
+        memory,
+        knowledge,
+        &mut local_pairs,
+        error_accumulator,
+        threshold,
+        max_episodes_before_compress,
+        consolidation_seq,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn maybe_consolidate_with_history(
+    snapshot: &WorldSnapshot,
+    memory: &mut EpisodicMemory,
+    knowledge: &mut KnowledgeBase,
+    promoted_pairs: &mut alloc::collections::BTreeSet<(alloc::string::String, alloc::string::String)>,
     error_accumulator: f64,
     threshold: f64,
     max_episodes_before_compress: usize,
@@ -76,11 +101,8 @@ pub fn maybe_consolidate(
     let trigger_ep = EpisodeId::new(format!("cons-{}", consolidation_seq));
     let trigger_prov = ProvenanceId::new(format!("consolidation-{}", consolidation_seq));
 
-    // Promote unsampled verified episodes once per `(action, outcome)` pair; contrastive
-    // re-induction & mismatch handling run via `knowledge.consolidate_rules` below.
+    // Promote unsampled verified episodes once per `(action, outcome)` pair persistently across calls.
     let ep_snapshot: Vec<_> = memory.all().iter().map(|e| e.record.clone()).collect();
-    let mut promoted_pairs: alloc::collections::BTreeSet<(alloc::string::String, alloc::string::String)> =
-        alloc::collections::BTreeSet::new();
     for rec in &ep_snapshot {
         reviewed += 1;
         let pair_key = (

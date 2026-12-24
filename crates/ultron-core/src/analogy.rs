@@ -152,24 +152,36 @@ impl CausalGraph {
     }
 
     /// Projects active entities & relations of a `WorldSnapshot` into a `CausalGraph`.
+    /// When `align_with_principles` is true, causal relation endpoints align to `Action` /
+    /// `Outcome` roles so `from_world` can be structurally matched against `from_principle`.
     pub fn from_world(world: &WorldSnapshot) -> Self {
+        Self::from_world_with_options(world, false)
+    }
+
+    pub fn from_world_aligned(world: &WorldSnapshot) -> Self {
+        Self::from_world_with_options(world, true)
+    }
+
+    fn from_world_with_options(world: &WorldSnapshot, align_with_principles: bool) -> Self {
         let mut g = Self::default();
         for rel in world.relations.values() {
             if matches!(rel.status, EpistemicStatus::Superseded) {
                 continue;
             }
-            let Some(u) = g.add_node(rel.from_entity.as_str().to_string(), NodeRole::Entity) else {
-                break;
-            };
-            let Some(v) = g.add_node(rel.to_entity.as_str().to_string(), NodeRole::Entity) else {
-                break;
-            };
-            let role = if rel.is_causal {
-                EdgeRole::CausalRelation
+            let (src_role, dst_role, edge_role) = if align_with_principles && rel.is_causal {
+                (NodeRole::Action, NodeRole::FeatureBool, EdgeRole::FlipsBoolTrue)
+            } else if rel.is_causal {
+                (NodeRole::Entity, NodeRole::Entity, EdgeRole::CausalRelation)
             } else {
-                EdgeRole::StructuralRelation
+                (NodeRole::Entity, NodeRole::Entity, EdgeRole::StructuralRelation)
             };
-            g.add_edge(u, v, role);
+            let Some(u) = g.add_node(rel.from_entity.as_str().to_string(), src_role) else {
+                break;
+            };
+            let Some(v) = g.add_node(rel.to_entity.as_str().to_string(), dst_role) else {
+                break;
+            };
+            g.add_edge(u, v, edge_role);
         }
         g
     }

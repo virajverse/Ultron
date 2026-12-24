@@ -1306,4 +1306,282 @@ impl SingleWorld {
         self.contradiction_counter = self.contradiction_counter.saturating_add(1);
         format!("ctr-{}", self.contradiction_counter)
     }
+
+    pub(crate) fn write_state(
+        &self,
+        e: &mut ultron_contracts::BinEncoder,
+    ) -> Result<(), ultron_contracts::PortError> {
+        use ultron_contracts::BodyHealth;
+        let enc_stratum = |s: WorldStratum| match s {
+            WorldStratum::ExternalEnvironment => 0u8,
+            WorldStratum::SelfBodyCapability => 1,
+            WorldStratum::InternalEpistemicIntentional => 2,
+        };
+        e.write_u64(self.current_seq.0);
+        e.write_u64(self.current_tick.0);
+        e.write_u64(self.contradiction_counter);
+        e.write_map(
+            self.entities.as_ref(),
+            |en, id| en.write_str(id.as_str()),
+            |en, ent| {
+                en.write_str(ent.id.as_str())?;
+                en.write_u8(enc_stratum(ent.stratum));
+                en.write_str(&ent.label)?;
+                en.write_map(&ent.attributes, |e2, k| e2.write_str(k), |e2, v| e2.write_str(v))?;
+                en.write_feature_map(&ent.features)?;
+                en.write_status(ent.status);
+                en.write_rel(ent.confidence);
+                en.write_rel(ent.base_confidence);
+                en.write_f64(ent.log_odds);
+                en.write_vec(&ent.source_ids, |e2, s| e2.write_str(s))?;
+                for w in ent.source_overflow_bloom {
+                    en.write_u64(w);
+                }
+                en.write_str(ent.provenance.as_str())?;
+                en.write_u64(ent.last_observed_tick.0);
+                en.write_f64(ent.staleness_rate_per_tick);
+                en.write_u32(ent.evidence_count);
+                Ok(())
+            },
+        )?;
+        e.write_map(
+            self.relations.as_ref(),
+            |en, id| en.write_str(id.as_str()),
+            |en, r| {
+                en.write_str(r.id.as_str())?;
+                en.write_u8(enc_stratum(r.stratum));
+                en.write_str(r.from_entity.as_str())?;
+                en.write_str(&r.predicate)?;
+                en.write_str(r.to_entity.as_str())?;
+                en.write_bool(r.is_causal);
+                en.write_status(r.status);
+                en.write_rel(r.confidence);
+                en.write_str(r.provenance.as_str())
+            },
+        )?;
+        e.write_map(
+            self.hypotheses.as_ref(),
+            |en, id| en.write_str(id.as_str()),
+            |en, h| {
+                en.write_str(h.id.as_str())?;
+                en.write_str(&h.statement)?;
+                en.write_u8(enc_stratum(h.stratum));
+                en.write_status(h.status);
+                en.write_rel(h.confidence);
+                en.write_str(h.provenance.as_str())?;
+                en.write_bool(h.source_is_external_claim);
+                Ok(())
+            },
+        )?;
+        e.write_map(
+            self.contradictions.as_ref(),
+            |en, k| en.write_str(k),
+            |en, c| {
+                en.write_str(&c.id)?;
+                en.write_str(&c.target_key)?;
+                en.write_str(&c.existing_claim)?;
+                en.write_opt(&c.existing_feature_value, |e2, v| e2.write_feature_value(v))?;
+                en.write_str(&c.existing_source_id)?;
+                en.write_rel(c.existing_confidence);
+                en.write_u32(c.existing_evidence_count);
+                en.write_str(&c.incoming_claim)?;
+                en.write_opt(&c.incoming_feature_value, |e2, v| e2.write_feature_value(v))?;
+                en.write_str(&c.incoming_source_id)?;
+                en.write_rel(c.incoming_confidence);
+                en.write_u32(c.incoming_evidence_count);
+                en.write_bool(c.high_stakes_paused);
+                en.write_bool(c.resolved);
+                en.write_opt(&c.winning_claim, |e2, s| e2.write_str(s))?;
+                en.write_opt(&c.superseded_claim, |e2, s| e2.write_str(s))?;
+                en.write_str(c.provenance.as_str())
+            },
+        )?;
+        e.write_map(
+            self.bodies.as_ref(),
+            |en, id| en.write_str(id.as_str()),
+            |en, b| {
+                en.write_str(b.body_id.as_str())?;
+                en.write_str(&b.origin_label)?;
+                en.write_rel(b.trust_tier);
+                en.write_u8(match b.health {
+                    BodyHealth::Ready => 0,
+                    BodyHealth::Degraded => 1,
+                    BodyHealth::Unavailable => 2,
+                });
+                en.write_vec(&b.modalities, |e2, s| e2.write_str(s))?;
+                en.write_vec(&b.primitives, |e2, s| e2.write_str(s))
+            },
+        )?;
+        e.write_map(
+            &self.dependents,
+            |en, id| en.write_str(id.as_str()),
+            |en, set| en.write_set(set, |e2, d| e2.write_str(d.as_str())),
+        )?;
+        e.write_vec(&self.superseded_archive, |en, (k, v, t)| {
+            en.write_str(k)?;
+            en.write_str(v)?;
+            en.write_u64(t.0);
+            Ok(())
+        })
+    }
+
+    pub(crate) fn read_state(
+        d: &mut ultron_contracts::BinDecoder<'_>,
+    ) -> Result<Self, ultron_contracts::PortError> {
+        use ultron_contracts::BodyHealth;
+        let dec_stratum = |de: &mut ultron_contracts::BinDecoder<'_>| match de.read_u8()? {
+            0 => Ok(WorldStratum::ExternalEnvironment),
+            1 => Ok(WorldStratum::SelfBodyCapability),
+            2 => Ok(WorldStratum::InternalEpistemicIntentional),
+            other => Err(ultron_contracts::PortError {
+                adapter: "ultron-core".into(),
+                detail: alloc::format!("invalid WorldStratum {}", other),
+            }),
+        };
+        let current_seq = CausalSeq(d.read_u64()?);
+        let current_tick = MonotonicTick(d.read_u64()?);
+        let contradiction_counter = d.read_u64()?;
+        let entities = d.read_map(
+            |de| Ok(EntityId::new(de.read_str()?)),
+            |de| {
+                let id = EntityId::new(de.read_str()?);
+                let stratum = dec_stratum(de)?;
+                let label = de.read_str()?;
+                let attributes = de.read_map(|d2| d2.read_str(), |d2| d2.read_str())?;
+                let features = de.read_feature_map()?;
+                let status = de.read_status()?;
+                let confidence = de.read_rel()?;
+                let base_confidence = de.read_rel()?;
+                let log_odds = de.read_f64()?;
+                let source_ids = de.read_vec(|d2| d2.read_str())?;
+                let source_overflow_bloom = [
+                    de.read_u64()?,
+                    de.read_u64()?,
+                    de.read_u64()?,
+                    de.read_u64()?,
+                ];
+                let provenance = ProvenanceId::new(de.read_str()?);
+                let last_observed_tick = MonotonicTick(de.read_u64()?);
+                let staleness_rate_per_tick = de.read_f64()?;
+                let evidence_count = de.read_u32()?;
+                Ok(WorldEntity {
+                    id,
+                    stratum,
+                    label,
+                    attributes,
+                    features,
+                    status,
+                    confidence,
+                    base_confidence,
+                    log_odds,
+                    source_ids,
+                    source_overflow_bloom,
+                    provenance,
+                    last_observed_tick,
+                    staleness_rate_per_tick,
+                    evidence_count,
+                })
+            },
+        )?;
+        let relations = d.read_map(
+            |de| Ok(RelationId::new(de.read_str()?)),
+            |de| {
+                Ok(WorldRelation {
+                    id: RelationId::new(de.read_str()?),
+                    stratum: dec_stratum(de)?,
+                    from_entity: EntityId::new(de.read_str()?),
+                    predicate: de.read_str()?,
+                    to_entity: EntityId::new(de.read_str()?),
+                    is_causal: de.read_bool()?,
+                    status: de.read_status()?,
+                    confidence: de.read_rel()?,
+                    provenance: ProvenanceId::new(de.read_str()?),
+                })
+            },
+        )?;
+        let hypotheses = d.read_map(
+            |de| Ok(HypothesisId::new(de.read_str()?)),
+            |de| {
+                Ok(HypothesisRecord {
+                    id: HypothesisId::new(de.read_str()?),
+                    statement: de.read_str()?,
+                    stratum: dec_stratum(de)?,
+                    status: de.read_status()?,
+                    confidence: de.read_rel()?,
+                    provenance: ProvenanceId::new(de.read_str()?),
+                    source_is_external_claim: de.read_bool()?,
+                })
+            },
+        )?;
+        let contradictions = d.read_map(
+            |de| de.read_str(),
+            |de| {
+                Ok(ContradictionRecord {
+                    id: de.read_str()?,
+                    target_key: de.read_str()?,
+                    existing_claim: de.read_str()?,
+                    existing_feature_value: de.read_opt(|d2| d2.read_feature_value())?,
+                    existing_source_id: de.read_str()?,
+                    existing_confidence: de.read_rel()?,
+                    existing_evidence_count: de.read_u32()?,
+                    incoming_claim: de.read_str()?,
+                    incoming_feature_value: de.read_opt(|d2| d2.read_feature_value())?,
+                    incoming_source_id: de.read_str()?,
+                    incoming_confidence: de.read_rel()?,
+                    incoming_evidence_count: de.read_u32()?,
+                    high_stakes_paused: de.read_bool()?,
+                    resolved: de.read_bool()?,
+                    winning_claim: de.read_opt(|d2| d2.read_str())?,
+                    superseded_claim: de.read_opt(|d2| d2.read_str())?,
+                    provenance: ProvenanceId::new(de.read_str()?),
+                })
+            },
+        )?;
+        let bodies = d.read_map(
+            |de| Ok(BodyId::new(de.read_str()?)),
+            |de| {
+                let body_id = BodyId::new(de.read_str()?);
+                let origin_label = de.read_str()?;
+                let trust_tier = de.read_rel()?;
+                let health = match de.read_u8()? {
+                    0 => BodyHealth::Ready,
+                    1 => BodyHealth::Degraded,
+                    2 => BodyHealth::Unavailable,
+                    other => {
+                        return Err(ultron_contracts::PortError {
+                            adapter: "ultron-core".into(),
+                            detail: alloc::format!("invalid BodyHealth {}", other),
+                        });
+                    }
+                };
+                Ok(BodyCapabilityRecord {
+                    body_id,
+                    origin_label,
+                    trust_tier,
+                    health,
+                    modalities: de.read_vec(|d2| d2.read_str())?,
+                    primitives: de.read_vec(|d2| d2.read_str())?,
+                })
+            },
+        )?;
+        let dependents = d.read_map(
+            |de| Ok(EntityId::new(de.read_str()?)),
+            |de| de.read_set(|d2| Ok(EntityId::new(d2.read_str()?))),
+        )?;
+        let superseded_archive = d.read_vec(|de| {
+            Ok((de.read_str()?, de.read_str()?, MonotonicTick(de.read_u64()?)))
+        })?;
+        Ok(Self {
+            current_seq,
+            current_tick,
+            entities: Arc::new(entities),
+            relations: Arc::new(relations),
+            hypotheses: Arc::new(hypotheses),
+            contradictions: Arc::new(contradictions),
+            bodies: Arc::new(bodies),
+            dependents,
+            superseded_archive,
+            contradiction_counter,
+        })
+    }
 }

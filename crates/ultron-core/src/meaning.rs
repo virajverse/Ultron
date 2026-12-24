@@ -17,6 +17,7 @@ use ultron_contracts::{
     EntityId, FeatureMap, FeatureValue, GoalId, ObservationId, ReliabilityOrUnknown, safe_clamp,
 };
 
+use crate::lexicon::LexiconEngine;
 use crate::world::WorldSnapshot;
 
 const MIN_GROUNDING_SCORE: f64 = 0.45;
@@ -116,7 +117,41 @@ pub fn construct_meaning_structural_with_thresholds(
     min_grounding_score: f64,
     ambiguity_margin: f64,
 ) -> ConstructedMeaning {
+    construct_meaning_with_lexicon(
+        source_observation,
+        surface_token,
+        hint_entity,
+        query_features,
+        working_focus_entities,
+        world,
+        active_goals,
+        None,
+        encoding_confidence,
+        min_grounding_score,
+        ambiguity_margin,
+    )
+}
+
+/// Full 5-signal embodied grounding integrating learned zero-LLM `LexiconEngine` bindings
+/// (`ent:<id>`, `feat:<k>=<v>`) alongside exact ID/label, feature similarity, focus, and goals.
+#[allow(clippy::too_many_arguments)]
+pub fn construct_meaning_with_lexicon(
+    source_observation: ObservationId,
+    surface_token: &str,
+    hint_entity: Option<&EntityId>,
+    query_features: Option<&FeatureMap>,
+    working_focus_entities: &[EntityId],
+    world: &WorldSnapshot,
+    active_goals: &[(GoalId, String)],
+    lexicon: Option<&LexiconEngine>,
+    encoding_confidence: ReliabilityOrUnknown,
+    min_grounding_score: f64,
+    ambiguity_margin: f64,
+) -> ConstructedMeaning {
     let token_lc = surface_token.to_lowercase();
+    let lex_boosts = lexicon
+        .map(|lx| lx.target_boosts_for_token(surface_token))
+        .unwrap_or_default();
     let mut scored: Vec<(EntityId, f64)> = Vec::new();
 
     for (eid, ent) in world.entities.iter() {
@@ -129,6 +164,26 @@ pub fn construct_meaning_structural_with_thresholds(
         {
             score += 0.65;
         }
+        // Emergent embodied word binding boost (`ent:<id>` or `feat:<k>=<v>`)
+        let mut best_lex = 0.0f64;
+        for (target_key, weight) in &lex_boosts {
+            if let Some(ent_target) = target_key.strip_prefix("ent:") {
+                if ent_target.eq_ignore_ascii_case(eid.as_str())
+                    || ent_target.eq_ignore_ascii_case(&ent.label)
+                {
+                    best_lex = best_lex.max(*weight);
+                }
+            } else if let Some(feat_kv) = target_key.strip_prefix("feat:") {
+                if let Some((fk, fv)) = feat_kv.split_once('=') {
+                    if let Some(actual) = ent.features.get(fk) {
+                        if actual.canonical_string().eq_ignore_ascii_case(fv) {
+                            best_lex = best_lex.max(*weight * 0.85);
+                        }
+                    }
+                }
+            }
+        }
+        score += best_lex;
         if let Some(qf) = query_features {
             score += 0.70 * feature_signature_similarity(qf, &ent.features);
         }

@@ -127,6 +127,24 @@ pub enum KernelEvent {
         intent_id: IntentId,
         expired_at_tick: MonotonicTick,
     },
+    IntentProgressUpdated {
+        intent_id: IntentId,
+        progress: f64,
+        note: String,
+    },
+    IntentCancelled {
+        intent_id: IntentId,
+        reason: String,
+    },
+    IntentPreempted {
+        intent_id: IntentId,
+        preempted_by: String,
+    },
+    LexiconObserved {
+        tokens: Vec<String>,
+        target_keys: Vec<String>,
+        is_explicit_teach: bool,
+    },
     ConsolidationCompleted {
         episodes_reviewed: usize,
         principles_promoted: usize,
@@ -407,6 +425,8 @@ pub struct CalibrationBucketEvent {
     pub bin_conf_sum: [f64; 10],
     pub bin_acc_sum: [f64; 10],
     pub cusum_pos: f64,
+    pub cusum_neg: f64,
+    pub ema_gap: f64,
     pub drift_alarm: bool,
     pub threshold_adjustment: f64,
 }

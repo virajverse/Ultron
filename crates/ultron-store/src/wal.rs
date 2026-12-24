@@ -15,7 +15,10 @@ use std::path::{Path, PathBuf};
 
 use ultron_contracts::{CausalSeq, EventLogPort, PortError, StampedEvent};
 
-use crate::codec::{FORMAT_VERSION, MAX_FRAME_BYTES, decode_stamped_event, encode_stamped_event};
+use crate::codec::{
+    FORMAT_VERSION, LEGACY_FORMAT_VERSION, MAX_FRAME_BYTES, decode_stamped_event_with_version,
+    encode_stamped_event,
+};
 use crate::crc::crc32c;
 
 const WAL_MAGIC: &[u8; 8] = b"ULTRWAL1";
@@ -44,6 +47,7 @@ pub struct RecoveryReport {
 pub struct WalStore {
     path: PathBuf,
     file: Option<File>,
+    wal_version: u32,
     base_seq: Option<CausalSeq>,
     last_seq: CausalSeq,
     next_write_offset: u64,
@@ -91,6 +95,7 @@ impl WalStore {
                 Self {
                     path: path.to_path_buf(),
                     file: Some(file),
+                    wal_version: FORMAT_VERSION,
                     base_seq: None,
                     last_seq: CausalSeq::ZERO,
                     next_write_offset: WAL_HEADER_LEN as u64,
@@ -113,7 +118,7 @@ impl WalStore {
         let mut hdr = [0u8; WAL_HEADER_LEN];
         file.read_exact(&mut hdr)
             .map_err(|e| wal_err(format!("read WAL header failed: {}", e)))?;
-        validate_wal_header(&hdr)?;
+        let wal_version = validate_wal_header(&hdr)?;
 
         let mut offset = WAL_HEADER_LEN as u64;
         let mut base_seq: Option<CausalSeq> = None;
@@ -207,7 +212,7 @@ impl WalStore {
                 break;
             }
 
-            let decoded = decode_stamped_event(&payload)?;
+            let decoded = decode_stamped_event_with_version(&payload, wal_version)?;
             if decoded.seq.0 != seq_val || seq_val == 0 {
                 return Err(wal_err(format!(
                     "frame seq mismatch at offset {} (header {}, payload {})",
@@ -252,6 +257,7 @@ impl WalStore {
             Self {
                 path: path.to_path_buf(),
                 file: Some(file),
+                wal_version,
                 base_seq,
                 last_seq,
                 next_write_offset: offset,
@@ -427,7 +433,7 @@ impl WalStore {
                     expected_seq.0, computed_crc, stored_crc
                 )));
             }
-            let ev = decode_stamped_event(&payload)?;
+            let ev = decode_stamped_event_with_version(&payload, self.wal_version)?;
             if ev.seq.0 != seq_val || ev.seq != expected_seq {
                 return Err(wal_err(format!(
                     "seq mismatch replaying WAL (expected {}, header {}, payload {})",
@@ -477,6 +483,7 @@ impl WalStore {
             .map_err(|e| wal_err(format!("reopen compacted WAL failed: {}", e)))?;
         self.file = Some(reopened);
         self.base_seq = None;
+        self.wal_version = FORMAT_VERSION;
         self.last_seq = CausalSeq::ZERO;
         self.next_write_offset = WAL_HEADER_LEN as u64;
         self.offsets.clear();
@@ -504,15 +511,15 @@ fn build_wal_header() -> [u8; WAL_HEADER_LEN] {
     hdr
 }
 
-fn validate_wal_header(hdr: &[u8; WAL_HEADER_LEN]) -> Result<(), PortError> {
+fn validate_wal_header(hdr: &[u8; WAL_HEADER_LEN]) -> Result<u32, PortError> {
     if &hdr[0..8] != WAL_MAGIC {
         return Err(wal_err("invalid WAL magic bytes"));
     }
     let ver = u32::from_le_bytes([hdr[8], hdr[9], hdr[10], hdr[11]]);
-    if ver != FORMAT_VERSION {
+    if ver != FORMAT_VERSION && ver != LEGACY_FORMAT_VERSION {
         return Err(wal_err(format!(
-            "unsupported WAL format version {} (expected {})",
-            ver, FORMAT_VERSION
+            "unsupported WAL format version {} (expected {} or {})",
+            ver, LEGACY_FORMAT_VERSION, FORMAT_VERSION
         )));
     }
     let stored_crc = u32::from_le_bytes([hdr[12], hdr[13], hdr[14], hdr[15]]);
@@ -523,7 +530,7 @@ fn validate_wal_header(hdr: &[u8; WAL_HEADER_LEN]) -> Result<(), PortError> {
             computed_crc, stored_crc
         )));
     }
-    Ok(())
+    Ok(ver)
 }
 
 fn encode_frame(seq: CausalSeq, payload: &[u8]) -> Vec<u8> {

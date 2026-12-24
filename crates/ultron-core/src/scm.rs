@@ -726,4 +726,77 @@ impl StructuralCausalModel {
             }
         }
     }
+
+    pub(crate) fn write_state(
+        &self,
+        e: &mut ultron_contracts::BinEncoder,
+    ) -> Result<(), ultron_contracts::PortError> {
+        e.write_map(
+            &self.outgoing,
+            |en, k| en.write_str(k),
+            |en, s| en.write_set(s, |e2, v| e2.write_str(v)),
+        )?;
+        e.write_map(
+            &self.incoming,
+            |en, k| en.write_str(k),
+            |en, s| en.write_set(s, |e2, v| e2.write_str(v)),
+        )?;
+        e.write_map(
+            &self.equations,
+            |en, k| en.write_str(k),
+            |en, eq| {
+                en.write_str(&eq.variable)?;
+                en.write_u8(match eq.kind {
+                    ScmEquationKind::Linear => 0,
+                    ScmEquationKind::Threshold => 1,
+                    ScmEquationKind::XorBool => 2,
+                });
+                en.write_vec(&eq.parents, |e2, p| e2.write_str(p))?;
+                en.write_vec(&eq.weights, |e2, &w| {
+                    e2.write_f64(w);
+                    Ok(())
+                })?;
+                en.write_f64(eq.intercept);
+                en.write_f64(eq.threshold);
+                Ok(())
+            },
+        )
+    }
+
+    pub(crate) fn read_state(
+        d: &mut ultron_contracts::BinDecoder<'_>,
+    ) -> Result<Self, ultron_contracts::PortError> {
+        let outgoing = d.read_map(|de| de.read_str(), |de| de.read_set(|d2| d2.read_str()))?;
+        let incoming = d.read_map(|de| de.read_str(), |de| de.read_set(|d2| d2.read_str()))?;
+        let equations = d.read_map(
+            |de| de.read_str(),
+            |de| {
+                let variable = de.read_str()?;
+                let kind = match de.read_u8()? {
+                    0 => ScmEquationKind::Linear,
+                    1 => ScmEquationKind::Threshold,
+                    2 => ScmEquationKind::XorBool,
+                    other => {
+                        return Err(ultron_contracts::PortError {
+                            adapter: "ultron-core".into(),
+                            detail: alloc::format!("invalid ScmEquationKind {}", other),
+                        });
+                    }
+                };
+                Ok(StructuralEquation {
+                    variable,
+                    kind,
+                    parents: de.read_vec(|d2| d2.read_str())?,
+                    weights: de.read_vec(|d2| d2.read_f64())?,
+                    intercept: de.read_f64()?,
+                    threshold: de.read_f64()?,
+                })
+            },
+        )?;
+        Ok(Self {
+            outgoing,
+            incoming,
+            equations,
+        })
+    }
 }

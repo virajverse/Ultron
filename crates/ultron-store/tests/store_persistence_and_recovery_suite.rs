@@ -377,12 +377,32 @@ fn test_crc32c_standard_vector_and_all_39_kernel_event_variants_round_trip() {
             bin_conf_sum: [0.05, 0.0, 0.45, 0.0, 0.45, 0.0, 1.3, 1.5, 0.85, 0.95],
             bin_acc_sum: [0.0, 0.0, 1.0, 0.0, 1.0, 0.0, 2.0, 2.0, 1.0, 1.0],
             cusum_pos: 0.4,
+            cusum_neg: 0.15,
+            ema_gap: -0.05,
             drift_alarm: false,
             threshold_adjustment: 0.02,
         }),
         KernelEvent::IntentExpired {
             intent_id: IntentId::new("int-2"),
             expired_at_tick: MonotonicTick(99),
+        },
+        KernelEvent::IntentProgressUpdated {
+            intent_id: IntentId::new("int-3"),
+            progress: 0.625,
+            note: "approaching_target".into(),
+        },
+        KernelEvent::IntentCancelled {
+            intent_id: IntentId::new("int-3"),
+            reason: "operator_abort".into(),
+        },
+        KernelEvent::IntentPreempted {
+            intent_id: IntentId::new("int-4"),
+            preempted_by: "safety_hold".into(),
+        },
+        KernelEvent::LexiconObserved {
+            tokens: vec!["batti".into(), "lamp".into()],
+            target_keys: vec!["ent:light_1".into(), "feat:light_1.on=true".into()],
+            is_explicit_teach: true,
         },
         KernelEvent::ConsolidationCompleted {
             episodes_reviewed: 120,
@@ -519,7 +539,7 @@ fn test_crc32c_standard_vector_and_all_39_kernel_event_variants_round_trip() {
             tick: MonotonicTick(14),
         }),
     ];
-    assert_eq!(all_events.len(), 39);
+    assert_eq!(all_events.len(), 43);
 
     for (i, ev) in all_events.into_iter().enumerate() {
         let se = StampedEvent {
@@ -738,9 +758,15 @@ fn test_snapshot_atomic_compact_post_compact_wal_and_tamper_rejection() {
         let (reopened, report) = PersistentBrainStore::open(&dir.path).unwrap();
         assert!(!report.corrupt_tail_detected);
         assert_eq!(report.valid_events, post_events.len());
-        let (restored, loaded) = reopened.restore_brain(priors.clone()).unwrap();
-        assert_eq!(loaded.len(), evs.len() + post_events.len());
+        let (restored, loaded_tail) = reopened.restore_brain(priors.clone()).unwrap();
+        assert_eq!(loaded_tail.len(), post_events.len());
         assert_eq!(restored.state_digest_hex(), live_final_digest);
+        assert_eq!(reopened.archived_segment_count(), 1);
+        assert_eq!(
+            reopened.replay_from(CausalSeq(1)).unwrap().len(),
+            evs.len() + post_events.len()
+        );
+        assert!(reopened.indexed_doc_count() > 0);
     }
 
     // Tamper 1 byte inside snapshot.bin payload -> SHA-256 check MUST fail closed!

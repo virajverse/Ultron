@@ -787,4 +787,120 @@ impl LatentConceptEngine {
             }
         }
     }
+
+    pub(crate) fn write_state(
+        &self,
+        e: &mut ultron_contracts::BinEncoder,
+    ) -> Result<(), ultron_contracts::PortError> {
+        e.write_u64(self.observations_seen);
+        e.write_u64(self.concept_counter);
+        e.write_map(
+            &self.numeric_stats,
+            |en, k| en.write_str(k),
+            |en, s| {
+                en.write_u64(s.count);
+                en.write_f64(s.mean);
+                en.write_f64(s.m2);
+                Ok(())
+            },
+        )?;
+        e.write_map(
+            &self.atom_counts,
+            |en, k| en.write_str(k),
+            |en, (p, c)| {
+                en.write_feature_predicate(p)?;
+                en.write_u64(*c);
+                Ok(())
+            },
+        )?;
+        e.write_map(
+            &self.pair_counts,
+            |en, (a, b)| {
+                en.write_str(a)?;
+                en.write_str(b)
+            },
+            |en, &c| {
+                en.write_u64(c);
+                Ok(())
+            },
+        )?;
+        e.write_map(
+            &self.concept_pair_counts,
+            |en, (a, b)| {
+                en.write_str(a)?;
+                en.write_str(b)
+            },
+            |en, &c| {
+                en.write_u64(c);
+                Ok(())
+            },
+        )?;
+        e.write_map(
+            &self.signature_to_id,
+            |en, k| en.write_str(k),
+            |en, v| en.write_str(v),
+        )?;
+        e.write_map(
+            &self.concepts,
+            |en, k| en.write_str(k),
+            |en, c| {
+                en.write_str(&c.id)?;
+                en.write_vec(&c.member_predicates, |e2, p| e2.write_feature_predicate(p))?;
+                en.write_f64(c.pmi_bits);
+                en.write_u32(c.support);
+                en.write_status(c.status);
+                en.write_rel(c.confidence);
+                Ok(())
+            },
+        )
+    }
+
+    pub(crate) fn read_state(
+        d: &mut ultron_contracts::BinDecoder<'_>,
+    ) -> Result<Self, ultron_contracts::PortError> {
+        let observations_seen = d.read_u64()?;
+        let concept_counter = d.read_u64()?;
+        let numeric_stats = d.read_map(
+            |de| de.read_str(),
+            |de| {
+                Ok(RunningStats {
+                    count: de.read_u64()?,
+                    mean: de.read_f64()?,
+                    m2: de.read_f64()?,
+                })
+            },
+        )?;
+        let atom_counts = d.read_map(
+            |de| de.read_str(),
+            |de| Ok((de.read_feature_predicate()?, de.read_u64()?)),
+        )?;
+        let pair_counts =
+            d.read_map(|de| Ok((de.read_str()?, de.read_str()?)), |de| de.read_u64())?;
+        let concept_pair_counts =
+            d.read_map(|de| Ok((de.read_str()?, de.read_str()?)), |de| de.read_u64())?;
+        let signature_to_id = d.read_map(|de| de.read_str(), |de| de.read_str())?;
+        let concepts = d.read_map(
+            |de| de.read_str(),
+            |de| {
+                Ok(LatentConcept {
+                    id: de.read_str()?,
+                    member_predicates: de.read_vec(|d2| d2.read_feature_predicate())?,
+                    pmi_bits: de.read_f64()?,
+                    support: de.read_u32()?,
+                    status: de.read_status()?,
+                    confidence: de.read_rel()?,
+                })
+            },
+        )?;
+        Ok(Self {
+            observations_seen,
+            numeric_stats,
+            atom_counts,
+            pair_counts,
+            concept_pair_counts,
+            concepts,
+            signature_to_id,
+            concept_counter,
+        })
+    }
 }

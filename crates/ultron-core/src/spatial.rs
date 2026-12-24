@@ -482,4 +482,59 @@ impl SpatialWorldIndex {
             h.update_bool(p.teleport_detected);
         }
     }
+
+    pub(crate) fn write_state(
+        &self,
+        e: &mut ultron_contracts::BinEncoder,
+    ) -> Result<(), ultron_contracts::PortError> {
+        e.write_f64(self.voxel_size);
+        e.write_f64(self.max_speed_per_tick);
+        e.write_map(
+            &self.poses,
+            |en, id| en.write_str(id.as_str()),
+            |en, p| {
+                en.write_str(p.entity_id.as_str())?;
+                for v in [
+                    p.position.x,
+                    p.position.y,
+                    p.position.z,
+                    p.velocity.x,
+                    p.velocity.y,
+                    p.velocity.z,
+                    p.half_extents.x,
+                    p.half_extents.y,
+                    p.half_extents.z,
+                ] {
+                    en.write_f64(v);
+                }
+                en.write_u64(p.observed_tick.0);
+                en.write_bool(p.teleport_detected);
+                Ok(())
+            },
+        )
+    }
+
+    pub(crate) fn read_state(
+        d: &mut ultron_contracts::BinDecoder<'_>,
+    ) -> Result<Self, ultron_contracts::PortError> {
+        let mut idx = Self::new(d.read_f64()?, d.read_f64()?);
+        let poses = d.read_map(
+            |de| Ok(EntityId::new(de.read_str()?)),
+            |de| {
+                Ok(SpatialPose {
+                    entity_id: EntityId::new(de.read_str()?),
+                    position: Vec3::from_array([de.read_f64()?, de.read_f64()?, de.read_f64()?]),
+                    velocity: Vec3::from_array([de.read_f64()?, de.read_f64()?, de.read_f64()?]),
+                    half_extents: Vec3::from_array([de.read_f64()?, de.read_f64()?, de.read_f64()?]),
+                    observed_tick: MonotonicTick(de.read_u64()?),
+                    teleport_detected: de.read_bool()?,
+                })
+            },
+        )?;
+        for (eid, pose) in poses {
+            idx.insert_voxel(&eid, pose.position);
+            idx.poses.insert(eid, pose);
+        }
+        Ok(idx)
+    }
 }

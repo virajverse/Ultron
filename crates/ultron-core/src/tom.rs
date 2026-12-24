@@ -293,6 +293,92 @@ impl TheoryOfMind {
             }
         }
     }
+
+    pub(crate) fn write_state(
+        &self,
+        e: &mut ultron_contracts::BinEncoder,
+    ) -> Result<(), ultron_contracts::PortError> {
+        e.write_map(
+            &self.agents,
+            |en, k| en.write_str(k),
+            |en, a| {
+                en.write_str(&a.agent_id)?;
+                en.write_u8(match a.engagement {
+                    AgentEngagementState::Active => 0,
+                    AgentEngagementState::Focused => 1,
+                    AgentEngagementState::Passive => 2,
+                    AgentEngagementState::Disengaged => 3,
+                    AgentEngagementState::Overloaded => 4,
+                    AgentEngagementState::Unknown => 5,
+                });
+                en.write_opt(&a.last_interaction_tick, |en2, t| {
+                    en2.write_u64(t.0);
+                    Ok(())
+                })?;
+                en.write_u64(a.interaction_count);
+                en.write_f64(a.avg_gap_ticks);
+                en.write_map(
+                    &a.beliefs,
+                    |en2, bk| en2.write_str(bk),
+                    |en2, bv| {
+                        en2.write_opt(&bv.value, |en3, fv| en3.write_feature_value(fv))?;
+                        en2.write_status(bv.status);
+                        en2.write_rel(bv.confidence);
+                        en2.write_u64(bv.observed_tick.0);
+                        Ok(())
+                    },
+                )
+            },
+        )
+    }
+
+    pub(crate) fn read_state(
+        d: &mut ultron_contracts::BinDecoder<'_>,
+    ) -> Result<Self, ultron_contracts::PortError> {
+        let agents = d.read_map(
+            |de| de.read_str(),
+            |de| {
+                let agent_id = de.read_str()?;
+                let engagement = match de.read_u8()? {
+                    0 => AgentEngagementState::Active,
+                    1 => AgentEngagementState::Focused,
+                    2 => AgentEngagementState::Passive,
+                    3 => AgentEngagementState::Disengaged,
+                    4 => AgentEngagementState::Overloaded,
+                    5 => AgentEngagementState::Unknown,
+                    other => {
+                        return Err(ultron_contracts::PortError {
+                            adapter: "ultron-core".to_string(),
+                            detail: alloc::format!("invalid AgentEngagementState {}", other),
+                        });
+                    }
+                };
+                let last_interaction_tick = de.read_opt(|d2| Ok(MonotonicTick(d2.read_u64()?)))?;
+                let interaction_count = de.read_u64()?;
+                let avg_gap_ticks = de.read_f64()?;
+                let beliefs = de.read_map(
+                    |d2| d2.read_str(),
+                    |d2| {
+                        Ok(AgentBeliefRecord {
+                            value: d2.read_opt(|d3| d3.read_feature_value())?,
+                            status: d2.read_status()?,
+                            confidence: d2.read_rel()?,
+                            observed_tick: MonotonicTick(d2.read_u64()?),
+                        })
+                    },
+                )?;
+                Ok(AgentModel {
+                    agent_id,
+                    engagement,
+                    last_interaction_tick,
+                    interaction_count,
+                    avg_gap_ticks,
+                    beliefs,
+                })
+            },
+        )?;
+        Ok(Self { agents })
+    }
 }
 
 fn classify_engagement(latest_gap: f64, avg_gap: f64) -> AgentEngagementState {

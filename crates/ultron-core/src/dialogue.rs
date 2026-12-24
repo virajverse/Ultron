@@ -191,4 +191,48 @@ impl DialogueState {
             }
         }
     }
+
+    pub(crate) fn write_state(
+        &self,
+        e: &mut ultron_contracts::BinEncoder,
+    ) -> Result<(), ultron_contracts::PortError> {
+        e.write_u64(self.next_turn_id);
+        e.write_vec(&self.turns, |en, t| {
+            en.write_u64(t.turn_id);
+            en.write_str(&t.agent_id)?;
+            en.write_vec(&t.referent_entities, |en2, id| en2.write_str(id.as_str()))?;
+            en.write_opt(&t.open_clarification_id, |en2, s| en2.write_str(s))?;
+            en.write_opt(&t.resolved_clarification_id, |en2, s| en2.write_str(s))?;
+            en.write_opt(&t.topic_tag, |en2, s| en2.write_str(s))?;
+            en.write_u64(t.tick.0);
+            Ok(())
+        })?;
+        e.write_set(&self.open_clarifications, |en, s| en.write_str(s))?;
+        e.write_vec(&self.topic_stack, |en, s| en.write_str(s))
+    }
+
+    pub(crate) fn read_state(
+        d: &mut ultron_contracts::BinDecoder<'_>,
+    ) -> Result<Self, ultron_contracts::PortError> {
+        let next_turn_id = d.read_u64()?;
+        let turns = d.read_vec(|de| {
+            Ok(DialogueTurnRecord {
+                turn_id: de.read_u64()?,
+                agent_id: de.read_str()?,
+                referent_entities: de.read_vec(|d2| Ok(EntityId::new(d2.read_str()?)))?,
+                open_clarification_id: de.read_opt(|d2| d2.read_str())?,
+                resolved_clarification_id: de.read_opt(|d2| d2.read_str())?,
+                topic_tag: de.read_opt(|d2| d2.read_str())?,
+                tick: MonotonicTick(de.read_u64()?),
+            })
+        })?;
+        let open_clarifications = d.read_set(|de| de.read_str())?;
+        let topic_stack = d.read_vec(|de| de.read_str())?;
+        Ok(Self {
+            next_turn_id,
+            turns,
+            open_clarifications,
+            topic_stack,
+        })
+    }
 }

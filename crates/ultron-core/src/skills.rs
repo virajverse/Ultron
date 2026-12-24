@@ -198,7 +198,7 @@ impl MacroSkillLibrary {
         let event = if let Some(existing_id) = self.seq_to_id.get(&sig).cloned() {
             let skill = self.skills.get_mut(&existing_id)?;
             skill.success_count = skill.success_count.saturating_add(1);
-            let total = (skill.success_count + skill.failure_count).max(1) as f64;
+            let total = skill.success_count.saturating_add(skill.failure_count).max(1) as f64;
             skill.reliability = Reliability::new(safe_clamp(
                 skill.success_count as f64 / total,
                 0.05,
@@ -263,7 +263,7 @@ impl MacroSkillLibrary {
         } else {
             skill.failure_count = skill.failure_count.saturating_add(1);
         }
-        let total = (skill.success_count + skill.failure_count).max(1) as f64;
+        let total = skill.success_count.saturating_add(skill.failure_count).max(1) as f64;
         let ratio = (skill.success_count as f64) / total;
         skill.reliability =
             Reliability::new(safe_clamp(ratio, 0.05, 0.99, 0.5)).unwrap_or(Reliability::ZERO);
@@ -369,6 +369,56 @@ impl MacroSkillLibrary {
                 h.update_str(&ef.canonical_string());
             }
         }
+    }
+
+    pub(crate) fn write_state(
+        &self,
+        e: &mut ultron_contracts::BinEncoder,
+    ) -> Result<(), ultron_contracts::PortError> {
+        e.write_u64(self.counter);
+        e.write_map(&self.seq_to_id, |en, k| en.write_str(k), |en, v| en.write_str(v))?;
+        e.write_map(
+            &self.skills,
+            |en, k| en.write_str(k),
+            |en, s| {
+                en.write_str(&s.id)?;
+                en.write_vec(&s.steps, |e2, st| e2.write_str(st))?;
+                en.write_vec(&s.entry_predicates, |e2, p| e2.write_feature_predicate(p))?;
+                en.write_vec(&s.net_effects, |e2, ef| e2.write_feature_effect(ef))?;
+                en.write_u32(s.success_count);
+                en.write_u32(s.failure_count);
+                en.write_status(s.status);
+                en.write_rel(s.reliability);
+                Ok(())
+            },
+        )
+    }
+
+    pub(crate) fn read_state(
+        d: &mut ultron_contracts::BinDecoder<'_>,
+    ) -> Result<Self, ultron_contracts::PortError> {
+        let counter = d.read_u64()?;
+        let seq_to_id = d.read_map(|de| de.read_str(), |de| de.read_str())?;
+        let skills = d.read_map(
+            |de| de.read_str(),
+            |de| {
+                Ok(MacroSkill {
+                    id: de.read_str()?,
+                    steps: de.read_vec(|d2| d2.read_str())?,
+                    entry_predicates: de.read_vec(|d2| d2.read_feature_predicate())?,
+                    net_effects: de.read_vec(|d2| d2.read_feature_effect())?,
+                    success_count: de.read_u32()?,
+                    failure_count: de.read_u32()?,
+                    status: de.read_status()?,
+                    reliability: de.read_rel()?,
+                })
+            },
+        )?;
+        Ok(Self {
+            skills,
+            seq_to_id,
+            counter,
+        })
     }
 }
 

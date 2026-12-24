@@ -23,6 +23,7 @@ pub mod kernel;
 pub mod knowledge;
 pub mod language;
 pub mod learning;
+pub mod lexicon;
 pub mod maintenance;
 pub mod math_depth;
 pub mod meaning;

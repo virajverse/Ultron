@@ -102,8 +102,9 @@ impl SelfEvolutionEngine {
     pub fn score_policy_on_episodes(policy: &EvolvedPolicySnapshot, memory: &EpisodicMemory) -> f64 {
         let mut total_utility = 0.0;
         let mut n = 0usize;
+        let window_start = memory.all().len().saturating_sub(64);
 
-        for entry in memory.all() {
+        for entry in memory.all().iter().skip(window_start) {
             let rec = &entry.record;
             if rec.verification == EpisodeOutcomeKind::Unknown {
                 continue;
@@ -178,8 +179,23 @@ impl SelfEvolutionEngine {
         }
 
         let incumbent_score = Self::score_policy_on_episodes(&self.active, memory);
+        let domain_scored_eps = memory
+            .all()
+            .iter()
+            .rev()
+            .take(64)
+            .filter(|e| {
+                e.record.verification != EpisodeOutcomeKind::Unknown
+                    && matches!(e.record.predicted_confidence, ReliabilityOrUnknown::Calibrated(_))
+                    && (domain_key == "autonomous"
+                        || e.record.provenance.as_str().contains(domain_key)
+                        || e.record.committed_action_summary.contains(domain_key))
+            })
+            .count();
+        let _ = domain_scored_eps;
 
-        // 1. Rollback watchdog: if live performance dropped sharply below pre-promotion baseline, revert!
+        // 1. Rollback watchdog: compare incumbent vs pre-promotion baseline strictly on
+        //    the bounded recent window (64 episodes) so ancient history cannot mask regressions.
         if let Some((prop_id, prev_snap, baseline_score)) = self.previous_checkpoint.clone() {
             if incumbent_score + ROLLBACK_REGRESSION_MARGIN < baseline_score {
                 self.active = prev_snap.clone();
@@ -405,5 +421,61 @@ impl SelfEvolutionEngine {
                 h.update_f64(*base);
             }
         }
+    }
+
+    pub(crate) fn write_state(&self, e: &mut ultron_contracts::BinEncoder) -> Result<(), ultron_contracts::PortError> {
+        let write_snap = |en: &mut ultron_contracts::BinEncoder, s: &EvolvedPolicySnapshot| {
+            for w in s.attention_weights {
+                en.write_f64(w);
+            }
+            en.write_f64(s.curiosity_weight);
+            en.write_f64(s.passive_observation_weight);
+            en.write_f64(s.staleness_threshold);
+            en.write_f64(s.min_grounding_score);
+            en.write_f64(s.ambiguity_margin);
+            en.write_f64(s.commit_floor);
+            en.write_u64(s.generation);
+        };
+        write_snap(e, &self.active);
+        e.write_opt(&self.previous_checkpoint, |en, (pid, snap, base)| {
+            en.write_str(pid)?;
+            write_snap(en, snap);
+            en.write_f64(*base);
+            Ok(())
+        })?;
+        e.write_u64(self.proposal_counter);
+        e.write_u64(self.promotions);
+        e.write_u64(self.rollbacks);
+        e.write_u64(self.rejections);
+        Ok(())
+    }
+
+    pub(crate) fn read_state(
+        d: &mut ultron_contracts::BinDecoder<'_>,
+    ) -> Result<Self, ultron_contracts::PortError> {
+        let read_snap = |de: &mut ultron_contracts::BinDecoder<'_>| -> Result<EvolvedPolicySnapshot, ultron_contracts::PortError> {
+            Ok(EvolvedPolicySnapshot {
+                attention_weights: [de.read_f64()?, de.read_f64()?, de.read_f64()?, de.read_f64()?],
+                curiosity_weight: de.read_f64()?,
+                passive_observation_weight: de.read_f64()?,
+                staleness_threshold: de.read_f64()?,
+                min_grounding_score: de.read_f64()?,
+                ambiguity_margin: de.read_f64()?,
+                commit_floor: de.read_f64()?,
+                generation: de.read_u64()?,
+            })
+        };
+        let active = read_snap(d)?;
+        let previous_checkpoint = d.read_opt(|de| {
+            Ok((de.read_str()?, read_snap(de)?, de.read_f64()?))
+        })?;
+        Ok(Self {
+            active,
+            previous_checkpoint,
+            proposal_counter: d.read_u64()?,
+            promotions: d.read_u64()?,
+            rollbacks: d.read_u64()?,
+            rejections: d.read_u64()?,
+        })
     }
 }

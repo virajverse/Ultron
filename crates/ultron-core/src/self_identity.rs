@@ -135,6 +135,19 @@ impl CreatorAuthGuard {
         // only the monotonic anti-replay nonce is event-sourced state.
         h.update_u64(self.last_nonce);
     }
+
+    pub(crate) fn write_state(&self, e: &mut ultron_contracts::BinEncoder) {
+        e.write_u64(self.last_nonce);
+    }
+
+    pub(crate) fn read_state(
+        d: &mut ultron_contracts::BinDecoder<'_>,
+    ) -> Result<Self, ultron_contracts::PortError> {
+        Ok(Self {
+            secret: Vec::new(),
+            last_nonce: d.read_u64()?,
+        })
+    }
 }
 
 /// Singular, content-free continuity locus (`Laws 5, 17`).
@@ -280,5 +293,60 @@ impl IdentityProfile {
             h.update_f64(entry.confidence.get());
             h.update_str(entry.provenance.as_str());
         }
+    }
+
+    pub(crate) fn write_state(
+        &self,
+        e: &mut ultron_contracts::BinEncoder,
+    ) -> Result<(), ultron_contracts::PortError> {
+        e.write_map(
+            &self.entries,
+            |en, (comp, k)| {
+                en.write_u8(match comp {
+                    IdentityComponentKind::CoreCommitment => 0,
+                    IdentityComponentKind::CapabilitySelfModel => 1,
+                    IdentityComponentKind::BehavioralTendency => 2,
+                    IdentityComponentKind::AutobiographicalContinuity => 3,
+                });
+                en.write_str(k)
+            },
+            |en, v| {
+                en.write_str(&v.value)?;
+                en.write_u32(v.evidence_count);
+                en.write_rel(v.confidence);
+                en.write_str(v.provenance.as_str())
+            },
+        )
+    }
+
+    pub(crate) fn read_state(
+        d: &mut ultron_contracts::BinDecoder<'_>,
+    ) -> Result<Self, ultron_contracts::PortError> {
+        let entries = d.read_map(
+            |de| {
+                let comp = match de.read_u8()? {
+                    0 => IdentityComponentKind::CoreCommitment,
+                    1 => IdentityComponentKind::CapabilitySelfModel,
+                    2 => IdentityComponentKind::BehavioralTendency,
+                    3 => IdentityComponentKind::AutobiographicalContinuity,
+                    other => {
+                        return Err(ultron_contracts::PortError {
+                            adapter: "ultron-core".to_string(),
+                            detail: alloc::format!("invalid IdentityComponentKind {}", other),
+                        });
+                    }
+                };
+                Ok((comp, de.read_str()?))
+            },
+            |de| {
+                Ok(IdentityEntry {
+                    value: de.read_str()?,
+                    evidence_count: de.read_u32()?,
+                    confidence: de.read_rel()?,
+                    provenance: ProvenanceId::new(de.read_str()?),
+                })
+            },
+        )?;
+        Ok(Self { entries })
     }
 }

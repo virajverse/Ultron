@@ -16,6 +16,7 @@ use ultron_contracts::{
 
 const CUSUM_ALLOWANCE: f64 = 0.25;
 const CUSUM_ALARM_THRESHOLD: f64 = 1.6;
+const EMA_GAP_ALPHA: f64 = 0.15;
 const MAX_TOPICS: usize = 512;
 
 /// Per-topic empirical familiarity tracking (`KnowledgeBoundaryModel`).
@@ -39,6 +40,8 @@ pub struct CalibrationBucket {
     pub bin_conf_sum: [f64; 10],
     pub bin_acc_sum: [f64; 10],
     pub cusum_pos: f64,
+    pub cusum_neg: f64,
+    pub ema_gap: f64,
     pub drift_alarm: bool,
     pub threshold_adjustment: f64,
 }
@@ -212,6 +215,8 @@ impl MetacognitionEngine {
                 bin_conf_sum: [0.0; 10],
                 bin_acc_sum: [0.0; 10],
                 cusum_pos: 0.0,
+                cusum_neg: 0.0,
+                ema_gap: 0.0,
                 drift_alarm: false,
                 threshold_adjustment: 0.0,
             });
@@ -228,15 +233,26 @@ impl MetacognitionEngine {
         b.bin_conf_sum[bin] += p;
         b.bin_acc_sum[bin] += y;
 
-        // One-sided CUSUM tracking unexpected overconfident errors `(p - y) - allowance`.
+        // Two-sided CUSUM tracking BOTH overconfidence `(p - y)` and underconfidence `(y - p)`
+        // + bounded exponential moving average gap so adaptation never freezes over long runs!
         let residual = p - y;
         b.cusum_pos = (b.cusum_pos + residual - CUSUM_ALLOWANCE).max(0.0).min(10.0);
-        b.drift_alarm = b.cusum_pos >= CUSUM_ALARM_THRESHOLD;
+        b.cusum_neg = (b.cusum_neg - residual - CUSUM_ALLOWANCE).max(0.0).min(10.0);
+        b.drift_alarm = b.cusum_pos >= CUSUM_ALARM_THRESHOLD || b.cusum_neg >= CUSUM_ALARM_THRESHOLD;
 
-        let gap = (b.cumulative_stated_confidence - b.cumulative_verified_success)
-            / (b.predictions_count as f64);
-        let drift_penalty = if b.drift_alarm { 0.12 } else { 0.0 };
-        b.threshold_adjustment = safe_clamp(gap * 0.5 + drift_penalty, -0.10, 0.23, 0.0);
+        if b.predictions_count == 1 {
+            b.ema_gap = residual;
+        } else {
+            b.ema_gap = (1.0 - EMA_GAP_ALPHA) * b.ema_gap + EMA_GAP_ALPHA * residual;
+        }
+        let drift_penalty = if b.cusum_pos >= CUSUM_ALARM_THRESHOLD {
+            0.12
+        } else if b.cusum_neg >= CUSUM_ALARM_THRESHOLD {
+            -0.06
+        } else {
+            0.0
+        };
+        b.threshold_adjustment = safe_clamp(b.ema_gap * 0.5 + drift_penalty, -0.10, 0.23, 0.0);
 
         KernelEvent::CalibrationUpdated(CalibrationBucketEvent {
             domain_key: b.domain_key.clone(),
@@ -248,6 +264,8 @@ impl MetacognitionEngine {
             bin_conf_sum: b.bin_conf_sum,
             bin_acc_sum: b.bin_acc_sum,
             cusum_pos: b.cusum_pos,
+            cusum_neg: b.cusum_neg,
+            ema_gap: b.ema_gap,
             drift_alarm: b.drift_alarm,
             threshold_adjustment: b.threshold_adjustment,
         })
@@ -277,6 +295,8 @@ impl MetacognitionEngine {
                         bin_conf_sum: cb.bin_conf_sum,
                         bin_acc_sum: cb.bin_acc_sum,
                         cusum_pos: cb.cusum_pos,
+                        cusum_neg: cb.cusum_neg,
+                        ema_gap: cb.ema_gap,
                         drift_alarm: cb.drift_alarm,
                         threshold_adjustment: cb.threshold_adjustment,
                     },
@@ -322,6 +342,8 @@ impl MetacognitionEngine {
                 h.update_f64(b.bin_acc_sum[i]);
             }
             h.update_f64(b.cusum_pos);
+            h.update_f64(b.cusum_neg);
+            h.update_f64(b.ema_gap);
             h.update_bool(b.drift_alarm);
             h.update_f64(b.threshold_adjustment);
         }
@@ -333,5 +355,96 @@ impl MetacognitionEngine {
             h.update_f64(t.familiarity_ema);
             h.update_u64(t.last_tick.0);
         }
+    }
+
+    pub(crate) fn write_state(
+        &self,
+        e: &mut ultron_contracts::BinEncoder,
+    ) -> Result<(), ultron_contracts::PortError> {
+        e.write_map(
+            &self.buckets,
+            |en, k| en.write_str(k),
+            |en, b| {
+                en.write_str(&b.domain_key)?;
+                en.write_u64(b.predictions_count);
+                en.write_f64(b.cumulative_stated_confidence);
+                en.write_f64(b.cumulative_verified_success);
+                en.write_f64(b.cumulative_brier);
+                for i in 0..10 {
+                    en.write_u64(b.bin_counts[i]);
+                    en.write_f64(b.bin_conf_sum[i]);
+                    en.write_f64(b.bin_acc_sum[i]);
+                }
+                en.write_f64(b.cusum_pos);
+                en.write_f64(b.cusum_neg);
+                en.write_f64(b.ema_gap);
+                en.write_bool(b.drift_alarm);
+                en.write_f64(b.threshold_adjustment);
+                Ok(())
+            },
+        )?;
+        e.write_map(
+            &self.topics,
+            |en, k| en.write_str(k),
+            |en, t| {
+                en.write_str(&t.topic)?;
+                en.write_u32(t.encounters);
+                en.write_u32(t.unknowns);
+                en.write_f64(t.familiarity_ema);
+                en.write_u64(t.last_tick.0);
+                Ok(())
+            },
+        )
+    }
+
+    pub(crate) fn read_state(
+        d: &mut ultron_contracts::BinDecoder<'_>,
+    ) -> Result<Self, ultron_contracts::PortError> {
+        let buckets = d.read_map(
+            |de| de.read_str(),
+            |de| {
+                let domain_key = de.read_str()?;
+                let predictions_count = de.read_u64()?;
+                let cumulative_stated_confidence = de.read_f64()?;
+                let cumulative_verified_success = de.read_f64()?;
+                let cumulative_brier = de.read_f64()?;
+                let mut bin_counts = [0u64; 10];
+                let mut bin_conf_sum = [0.0f64; 10];
+                let mut bin_acc_sum = [0.0f64; 10];
+                for i in 0..10 {
+                    bin_counts[i] = de.read_u64()?;
+                    bin_conf_sum[i] = de.read_f64()?;
+                    bin_acc_sum[i] = de.read_f64()?;
+                }
+                Ok(CalibrationBucket {
+                    domain_key,
+                    predictions_count,
+                    cumulative_stated_confidence,
+                    cumulative_verified_success,
+                    cumulative_brier,
+                    bin_counts,
+                    bin_conf_sum,
+                    bin_acc_sum,
+                    cusum_pos: de.read_f64()?,
+                    cusum_neg: de.read_f64()?,
+                    ema_gap: de.read_f64()?,
+                    drift_alarm: de.read_bool()?,
+                    threshold_adjustment: de.read_f64()?,
+                })
+            },
+        )?;
+        let topics = d.read_map(
+            |de| de.read_str(),
+            |de| {
+                Ok(TopicRecord {
+                    topic: de.read_str()?,
+                    encounters: de.read_u32()?,
+                    unknowns: de.read_u32()?,
+                    familiarity_ema: de.read_f64()?,
+                    last_tick: MonotonicTick(de.read_u64()?),
+                })
+            },
+        )?;
+        Ok(Self { buckets, topics })
     }
 }

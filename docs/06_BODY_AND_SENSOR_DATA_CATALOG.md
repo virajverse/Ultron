@@ -178,7 +178,7 @@
 - Fields: `intent_id`, `desired_effect`, `parameters` (`Map<String, String>`), `preconditions_expected[]`, `predicted_outcome_summary`, `validity_timeout_ticks`, `reversibility_class`, `safety_bounds` (`max_duration_ticks`, `max_effort_ratio`, `allow_irreversible`, `abort_on_reflex`), `abort_policy` (`HaltImmediately|ReturnToSafeState|PauseAndReport`), `target_body_selection`.
 
 ### 6.2 Body -> Brain (`POST /outcome`)
-- All 7 `execution_status` values: `"ObservedEffect"`, `"NoObservableChange"`, `"RejectedPrecondition"`, `"LocalReflexOverride"`, `"Timeout"`, `"Failed"`, `"Unknown"`.
+- All 9 `execution_status` values: `"ObservedEffect"`, `"NoObservableChange"`, `"RejectedPrecondition"`, `"LocalReflexOverride"`, `"Timeout"`, `"Failed"`, `"Unknown"`, `"Cancelled"`, `"Preempted"`.
 - Fields: `intent_id`, `execution_status`, `observed_post_state_ref?`, `observed_effects?`, `reflex_reason?`, `completion_clock?`, `observations[]?`, `mode?: "step" | "direct"`.
 
 ### 6.3 Fault Codes Emitted by Brain / Runtime
@@ -202,16 +202,21 @@
 
 ---
 
-## 7. Runtime Gaps Status (Updated After Fixes)
+## 7. Completed Production Upgrades & Remaining External Boundaries
 
-**Resolved in runtime:**
-1. **Multi-object coalescing key (`(body_id, channel, entity_key)`):** Fixed in `watchdog.rs`; multiple objects on one camera channel no longer overwrite each other under `enqueue: true`.
-2. **`attributes` respects `entity_id`:** Supplying `entity_id` preserves exact numeric/`null` readings on that `entity_id` and enables `diff_features()` causal learning (omitting `entity_id` retains `attr-<channel>` compatibility).
-3. **`high_stakes: true` exposed on `POST /observe` & `POST /step`:** Forwarded via `BrainKernel::step_with_high_stakes` so safety-critical same-tick contradictions trigger `high_stakes_pause: true` and `SafeHold`.
-4. **Background intent polling (`GET /intents/poll?limit=N`):** Drains bounded outbound intent/comm rings emitted by background `enqueue: true` tick commits.
-5. **World relation ingest (`POST /relation`):** Accepts `Hypothesis` (default), `Observed`, and `Inferred` edges with transactional rollback (blocks ungrounded `Verified` shortcuts over HTTP).
+**All 9 engineering upgrades implemented & verified:**
+1. **Materialized `ULTRSNP2` state snapshots + cold WAL archiving (`ultron-store`):** Bounded live-state binary snapshots (no longer dumps events 1..N forever!) with legacy `ULTRSNP1` read fallback, cold segment rotation under `archive/wal-<from>-<to>.log`, and configurable retention caps (`max_archived_segments`, `max_archive_bytes`).
+2. **Per-Body HMAC-SHA256 auth (`POST /body/auth/register`, `GET /body/auth/status`):** Optional RFC 2104 signing via `X-Ultron-Body-Id`, `X-Ultron-Nonce`, `X-Ultron-Signature` (monotonic nonce anti-replay, spoofed `body_id` -> `403`, backward-compatible when empty; env `ULTRON_BODY_SECRETS_JSON`).
+3. **Cross-body 3D frame calibration (`POST /body/calibration`, `GET /body/calibration`):** Rigid/similarity `T_body_to_world` with Horn (1987) quaternion correspondence solver; transforms inbound `geometry` observations into unified World frame before `BrainKernel`.
+4. **Interruptible action control (`POST /intents/control`):** Live `progress` (`0.0..=1.0`), `cancel`, and `preempt` backed by typed `KernelEvent` variants (`IntentProgressUpdated`, `IntentCancelled`, `IntentPreempted`) and surfaced to Bodies via `aborted_intents[]` in `GET /intents/poll`.
+5. **Closed multi-step plan executor (`ultron-core/src/kernel.rs`):** Tracks `PlanExecutionCursor` (`next_step_idx`, `last_dispatched_intent_id`, `verified_steps_executed[]`), aborts & calls `skills.record_outcome(false)` on failure/cancel/preempt, and synthesizes/reinforces `MacroSkill` strictly when all steps executed & succeeded.
+6. **Idle-time consolidation scheduler (`--idle-consolidation-ms M`):** Runs `run_consolidation_if_due` inside `tick_coordinator_loop` when idle and preempts immediately on incoming `CRITICAL` messages.
+7. **Disk-backed unbiased long-term memory index (`GET /memory/search?q=<token>&limit=<n>`):** Binary inverted index `memory_index.bin` (`ULTRIDX1`, CRC-32C checked) indexing both successes and failures across cold restarts.
+8. **Ops essentials:** `GET /metrics` (Prometheus & `?format=json`), `POST /backup` (SHA-256 verified `manifest.json` bundle), `--config PATH` + `POST /config/reload`, `--checkpoint-every-events N`, and graceful drain+checkpoint `POST /shutdown`.
+9. **Zero-LLM embodied lexicon (`POST /language/teach`, `GET /language/lookup?token=<t>`) + Wave 6 fixes:** Event-sourced PMI/co-occurrence grounding (`Hypothesis -> Observed -> Verified`, synonym convergence, ambiguity gate, zero hardcoded dictionaries), tightened Tier-1 lock, `quad:a*b` cross-terms, per-context flip gating, two-sided CUSUM + EMA gap, `Contradicted` rollout exclusion, aligned world-principle VF2 analogy, per-entity feature scoping, `linked_intent_id`, persistent `promoted_consolidation_pairs`, and bounded 64-episode evolution scoring window.
 
 **Still intentionally external / optional future:**
-1. **No WebSocket/SSE push stream:** Zero-dep HTTP runtime uses `GET /intents/poll` (or `POST /step {"flush_inbox": true}`).
-2. **Non-`StructuredFeatures` causal diffing:** Always mirror key booleans/numbers in `structured_features` alongside `geometry` poses for causal rule discovery.
+1. **Native TLS:** Zero-dep HTTP runtime relies on a reverse proxy or Cloudflare Tunnel for HTTPS termination.
+2. **No WebSocket/SSE push stream:** Uses `GET /intents/poll` (or `POST /step {"flush_inbox": true}`).
 3. **Creator identity HTTP boundary:** Intentionally restricted to Bearer + RFC 2104 HMAC-SHA256 (`ULTRON_CREATOR_SECRET_HEX` at bootstrap only).
+4. **Full conversational NLU/NLG:** `lexicon.rs` handles zero-LLM embodied symbol grounding; rich open-domain prose transduction stays an optional replaceable peripheral Language Codec (`docs/04 §5`).

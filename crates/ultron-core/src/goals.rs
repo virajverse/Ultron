@@ -393,4 +393,100 @@ impl GoalSystem {
             h.update_str(gid.as_str());
         }
     }
+
+    pub(crate) fn write_state(
+        &self,
+        e: &mut ultron_contracts::BinEncoder,
+    ) -> Result<(), ultron_contracts::PortError> {
+        e.write_map(
+            &self.goals,
+            |en, id| en.write_str(id.as_str()),
+            |en, g| {
+                en.write_str(g.id.as_str())?;
+                en.write_u8(match g.origin {
+                    GoalOrigin::ExtrinsicDirective => 0,
+                    GoalOrigin::IntrinsicEpistemic => 1,
+                    GoalOrigin::CoherenceMaintenance => 2,
+                });
+                en.write_str(&g.summary)?;
+                en.write_str(&g.why_matters)?;
+                en.write_str(&g.success_criteria)?;
+                en.write_vec(&g.preconditions, |en2, s| en2.write_str(s))?;
+                en.write_u8(match g.state {
+                    GoalState::Proposed => 0,
+                    GoalState::Active => 1,
+                    GoalState::Blocked => 2,
+                    GoalState::Suspended => 3,
+                    GoalState::Achieved => 4,
+                    GoalState::Failed => 5,
+                    GoalState::Abandoned => 6,
+                    GoalState::Superseded => 7,
+                });
+                en.write_str(&g.rationale)?;
+                en.write_opt(&g.verified_by_observation, |en2, o| en2.write_str(o.as_str()))
+            },
+        )?;
+        e.write_vec(&self.interrupt_stack, |en, gid| en.write_str(gid.as_str()))
+    }
+
+    pub(crate) fn read_state(
+        d: &mut ultron_contracts::BinDecoder<'_>,
+    ) -> Result<Self, ultron_contracts::PortError> {
+        let goals = d.read_map(
+            |de| Ok(GoalId::new(de.read_str()?)),
+            |de| {
+                let id = GoalId::new(de.read_str()?);
+                let origin = match de.read_u8()? {
+                    0 => GoalOrigin::ExtrinsicDirective,
+                    1 => GoalOrigin::IntrinsicEpistemic,
+                    2 => GoalOrigin::CoherenceMaintenance,
+                    other => {
+                        return Err(ultron_contracts::PortError {
+                            adapter: "ultron-core".to_string(),
+                            detail: alloc::format!("invalid GoalOrigin {}", other),
+                        });
+                    }
+                };
+                let summary = de.read_str()?;
+                let why_matters = de.read_str()?;
+                let success_criteria = de.read_str()?;
+                let preconditions = de.read_vec(|d2| d2.read_str())?;
+                let state = match de.read_u8()? {
+                    0 => GoalState::Proposed,
+                    1 => GoalState::Active,
+                    2 => GoalState::Blocked,
+                    3 => GoalState::Suspended,
+                    4 => GoalState::Achieved,
+                    5 => GoalState::Failed,
+                    6 => GoalState::Abandoned,
+                    7 => GoalState::Superseded,
+                    other => {
+                        return Err(ultron_contracts::PortError {
+                            adapter: "ultron-core".to_string(),
+                            detail: alloc::format!("invalid GoalState {}", other),
+                        });
+                    }
+                };
+                let rationale = de.read_str()?;
+                let verified_by_observation =
+                    de.read_opt(|d2| Ok(ObservationId::new(d2.read_str()?)))?;
+                Ok(GoalRecord {
+                    id,
+                    origin,
+                    summary,
+                    why_matters,
+                    success_criteria,
+                    preconditions,
+                    state,
+                    rationale,
+                    verified_by_observation,
+                })
+            },
+        )?;
+        let interrupt_stack = d.read_vec(|de| Ok(GoalId::new(de.read_str()?)))?;
+        Ok(Self {
+            goals,
+            interrupt_stack,
+        })
+    }
 }

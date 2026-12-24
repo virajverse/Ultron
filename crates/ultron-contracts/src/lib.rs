@@ -17,6 +17,7 @@ pub mod features;
 pub mod ids;
 pub mod math;
 pub mod ports;
+pub mod wire;
 
 pub use envelopes::{
     AbortPolicy, ActionIntent, ActionOutcomeReport, ActuationPrimitive, BodyHealth,
@@ -48,3 +49,4 @@ pub use math::{
     mdl_bic_gain_bits, safe_clamp, safe_exp, safe_ln, sigmoid, sqrt_no_std, Fnv1a64, Sha256,
 };
 pub use ports::{BodyBoundaryPort, EventLogPort, HealthSinkPort, LanguageCodecPort, PortError};
+pub use wire::{BinDecoder, BinEncoder};

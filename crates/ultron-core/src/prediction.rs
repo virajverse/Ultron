@@ -173,7 +173,12 @@ pub fn rollout_candidate_with_goal(
         knowledge.match_applicable(&candidate.action_name, &candidate.context_tags)
     }
     .into_iter()
-    .filter(|p| p.status != EpistemicStatus::Superseded)
+    .filter(|p| {
+        !matches!(
+            p.status,
+            EpistemicStatus::Superseded | EpistemicStatus::Contradicted
+        )
+    })
     .collect();
 
     if let Some(best) = matched.first() {

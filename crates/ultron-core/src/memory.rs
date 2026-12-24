@@ -255,4 +255,130 @@ impl EpisodicMemory {
             }
         }
     }
+
+    pub(crate) fn write_state(
+        &self,
+        e: &mut ultron_contracts::BinEncoder,
+    ) -> Result<(), ultron_contracts::PortError> {
+        use ultron_contracts::RootCauseClass;
+        e.write_vec(&self.episodes, |en, ep| {
+            en.write_u64(ep.tick.0);
+            let r = &ep.record;
+            en.write_str(r.episode_id.as_str())?;
+            en.write_vec(&r.context_entity_refs, |e2, x| e2.write_str(x.as_str()))?;
+            en.write_vec(&r.active_goal_refs, |e2, x| e2.write_str(x.as_str()))?;
+            en.write_str(&r.prediction_summary)?;
+            en.write_rel_or_unknown(&r.predicted_confidence);
+            en.write_str(&r.committed_action_summary)?;
+            en.write_vec(&r.rejected_alternatives, |e2, (a, b)| {
+                e2.write_str(a)?;
+                e2.write_str(b)
+            })?;
+            en.write_str(&r.observed_outcome_summary)?;
+            en.write_u8(match r.verification {
+                EpisodeOutcomeKind::VerifiedMatch => 0,
+                EpisodeOutcomeKind::Mismatch => 1,
+                EpisodeOutcomeKind::Partial => 2,
+                EpisodeOutcomeKind::Unknown => 3,
+            });
+            en.write_rel_or_unknown(&r.error_magnitude);
+            en.write_opt(&r.attribution, |e2, a| {
+                e2.write_u8(match a {
+                    RootCauseClass::FalseWorldPremise => 0,
+                    RootCauseClass::MissingPrecondition => 1,
+                    RootCauseClass::WrongCausalMechanism => 2,
+                    RootCauseClass::NoisyBoundarySensor => 3,
+                    RootCauseClass::NovelEnvironmentalRule => 4,
+                });
+                Ok(())
+            })?;
+            en.write_status(r.epistemic_status);
+            en.write_str(r.provenance.as_str())?;
+            en.write_opt(&r.linked_intent_id, |e2, x| e2.write_str(x.as_str()))
+        })?;
+        e.write_vec(&self.summaries, |en, s| {
+            en.write_str(&s.summary_id)?;
+            en.write_vec(&s.covered_episodes, |e2, x| e2.write_str(x.as_str()))?;
+            en.write_vec(&s.preserved_failure_ids, |e2, x| e2.write_str(x.as_str()))?;
+            en.write_str(&s.summary_note)
+        })
+    }
+
+    pub(crate) fn read_state(
+        d: &mut ultron_contracts::BinDecoder<'_>,
+    ) -> Result<Self, ultron_contracts::PortError> {
+        use ultron_contracts::{IntentId, ProvenanceId, RootCauseClass};
+        let episodes = d.read_vec(|de| {
+            let tick = MonotonicTick(de.read_u64()?);
+            let episode_id = EpisodeId::new(de.read_str()?);
+            let context_entity_refs =
+                de.read_vec(|d2| Ok(ultron_contracts::EntityId::new(d2.read_str()?)))?;
+            let active_goal_refs =
+                de.read_vec(|d2| Ok(ultron_contracts::GoalId::new(d2.read_str()?)))?;
+            let prediction_summary = de.read_str()?;
+            let predicted_confidence = de.read_rel_or_unknown()?;
+            let committed_action_summary = de.read_str()?;
+            let rejected_alternatives =
+                de.read_vec(|d2| Ok((d2.read_str()?, d2.read_str()?)))?;
+            let observed_outcome_summary = de.read_str()?;
+            let verification = match de.read_u8()? {
+                0 => EpisodeOutcomeKind::VerifiedMatch,
+                1 => EpisodeOutcomeKind::Mismatch,
+                2 => EpisodeOutcomeKind::Partial,
+                3 => EpisodeOutcomeKind::Unknown,
+                other => {
+                    return Err(ultron_contracts::PortError {
+                        adapter: "ultron-core".into(),
+                        detail: alloc::format!("invalid EpisodeOutcomeKind {}", other),
+                    });
+                }
+            };
+            let error_magnitude = de.read_rel_or_unknown()?;
+            let attribution = de.read_opt(|d2| match d2.read_u8()? {
+                0 => Ok(RootCauseClass::FalseWorldPremise),
+                1 => Ok(RootCauseClass::MissingPrecondition),
+                2 => Ok(RootCauseClass::WrongCausalMechanism),
+                3 => Ok(RootCauseClass::NoisyBoundarySensor),
+                4 => Ok(RootCauseClass::NovelEnvironmentalRule),
+                other => Err(ultron_contracts::PortError {
+                    adapter: "ultron-core".into(),
+                    detail: alloc::format!("invalid RootCauseClass {}", other),
+                }),
+            })?;
+            let epistemic_status = de.read_status()?;
+            let provenance = ProvenanceId::new(de.read_str()?);
+            let linked_intent_id = de.read_opt(|d2| Ok(IntentId::new(d2.read_str()?)))?;
+            Ok(EpisodeEntry {
+                tick,
+                record: EpisodeRecordEvent {
+                    episode_id,
+                    context_entity_refs,
+                    active_goal_refs,
+                    prediction_summary,
+                    predicted_confidence,
+                    committed_action_summary,
+                    rejected_alternatives,
+                    observed_outcome_summary,
+                    verification,
+                    error_magnitude,
+                    attribution,
+                    epistemic_status,
+                    provenance,
+                    linked_intent_id,
+                },
+            })
+        })?;
+        let summaries = d.read_vec(|de| {
+            Ok(CompressedSummary {
+                summary_id: de.read_str()?,
+                covered_episodes: de.read_vec(|d2| Ok(EpisodeId::new(d2.read_str()?)))?,
+                preserved_failure_ids: de.read_vec(|d2| Ok(EpisodeId::new(d2.read_str()?)))?,
+                summary_note: de.read_str()?,
+            })
+        })?;
+        Ok(Self {
+            episodes,
+            summaries,
+        })
+    }
 }

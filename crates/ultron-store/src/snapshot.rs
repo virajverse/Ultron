@@ -1,9 +1,9 @@
 //! Atomic, SHA-256 + CRC-32C verified checkpoint snapshot store (`snapshot.bin`).
 //!
-//! Layout:
+//! Format `ULTRSNP2` (materialized live state — bounded size independent of total history!):
 //! - Header (136 bytes):
-//!   - `b"ULTRSNP1"` (8B)
-//!   - `format_version: u32` (4B LE)
+//!   - `b"ULTRSNP2"` (8B)
+//!   - `format_version: u32` (4B LE, `2`)
 //!   - `created_at_seq: u64` (8B LE)
 //!   - `created_at_tick: u64` (8B LE)
 //!   - `state_digest_hex: [u8; 64]` (64B ASCII hex of `BrainKernel::state_digest_hex()`)
@@ -11,21 +11,22 @@
 //!   - `payload_sha256: [u8; 32]` (32B raw FIPS 180-4 SHA-256 over payload)
 //!   - `header_crc32c: u32` (4B LE over bytes 0..132)
 //! - Payload:
-//!   - `InnatePriors` + `events_count: u64` + length-prefixed `StampedEvent` frames.
+//!   - `InnatePriors` + `state_len: u64` + `BrainKernel::export_state_bytes()`.
+//!
+//! Legacy `ULTRSNP1` (full event-list snapshots) remain readable seamlessly for upgrades.
 
 use std::fs::{self, File, OpenOptions};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
-use ultron_contracts::{
-    CausalSeq, MonotonicTick, PortError, Sha256, StampedEvent, ct_eq_bytes,
-};
+use ultron_contracts::{CausalSeq, MonotonicTick, PortError, Sha256, StampedEvent, ct_eq_bytes};
 use ultron_core::{BrainKernel, InnatePriors};
 
-use crate::codec::{Decoder, Encoder, FORMAT_VERSION, MAX_FRAME_BYTES};
+use crate::codec::{Decoder, Encoder, FORMAT_VERSION, LEGACY_FORMAT_VERSION, MAX_FRAME_BYTES};
 use crate::crc::crc32c;
 
-const SNAPSHOT_MAGIC: &[u8; 8] = b"ULTRSNP1";
+const SNAPSHOT_MAGIC_V1: &[u8; 8] = b"ULTRSNP1";
+const SNAPSHOT_MAGIC_V2: &[u8; 8] = b"ULTRSNP2";
 const SNAPSHOT_HEADER_LEN: usize = 136;
 const MAX_SNAPSHOT_BYTES: u64 = 256 * 1024 * 1024;
 
@@ -39,15 +40,74 @@ fn snap_err(detail: impl Into<String>) -> PortError {
 /// Verified snapshot record returned after passing CRC-32C + SHA-256 checks.
 #[derive(Clone, Debug)]
 pub struct VerifiedSnapshot {
+    pub is_materialized: bool,
     pub created_at_seq: CausalSeq,
     pub created_at_tick: MonotonicTick,
     pub state_digest_hex: String,
     pub priors: InnatePriors,
+    /// Populated on `ULTRSNP2` materialized snapshots.
+    pub state_bytes: Vec<u8>,
+    /// Populated only when reading legacy `ULTRSNP1` event-list snapshots.
     pub events: Vec<StampedEvent>,
 }
 
-/// Serializes, verifies live replay digest, fsyncs to a temp file, and atomically
-/// replaces `path`. Fails closed before touching `path` if the digest disagrees.
+/// Writes a compact, bounded materialized `ULTRSNP2` snapshot directly from live `BrainKernel`
+/// state, verifying round-trip `state_digest_hex()` parity before atomic rename.
+pub fn save_materialized_snapshot_atomic(
+    path: &Path,
+    priors: &InnatePriors,
+    brain: &BrainKernel,
+    created_at_seq: CausalSeq,
+) -> Result<VerifiedSnapshot, PortError> {
+    let expected_digest = brain.state_digest_hex();
+    let state_bytes = brain.export_state_bytes()?;
+    let restored = BrainKernel::restore_from_state_bytes(&state_bytes, priors.clone())
+        .map_err(|e| snap_err(format!("snapshot round-trip restore failed: {:?}", e)))?;
+    let restored_digest = restored.state_digest_hex();
+    if !ct_eq_bytes(expected_digest.as_bytes(), restored_digest.as_bytes()) {
+        return Err(snap_err(format!(
+            "materialized snapshot digest mismatch before write (live {}, restored {})",
+            expected_digest, restored_digest
+        )));
+    }
+    let created_at_tick = brain.last_tick();
+    let digest_bytes = expected_digest.as_bytes();
+    if digest_bytes.len() != 64 {
+        return Err(snap_err("unexpected SHA-256 hex digest length"));
+    }
+
+    let mut enc = Encoder::with_capacity(state_bytes.len().saturating_add(256));
+    enc.write_priors(priors);
+    enc.write_u64(state_bytes.len() as u64);
+    enc.write_raw_bytes(&state_bytes);
+    let payload = enc.finish();
+    if (payload.len() as u64) > MAX_SNAPSHOT_BYTES {
+        return Err(snap_err("snapshot payload exceeds MAX_SNAPSHOT_BYTES"));
+    }
+
+    write_verified_file(
+        path,
+        SNAPSHOT_MAGIC_V2,
+        FORMAT_VERSION,
+        created_at_seq,
+        created_at_tick,
+        digest_bytes,
+        &payload,
+    )?;
+
+    Ok(VerifiedSnapshot {
+        is_materialized: true,
+        created_at_seq,
+        created_at_tick,
+        state_digest_hex: expected_digest,
+        priors: priors.clone(),
+        state_bytes,
+        events: Vec::new(),
+    })
+}
+
+/// Backward-compatible snapshot writer (writes `ULTRSNP2` materialized snapshot using the
+/// supplied `events` solely to determine `created_at_seq` after verifying digest parity).
 pub fn save_snapshot_atomic(
     path: &Path,
     priors: &InnatePriors,
@@ -65,83 +125,11 @@ pub fn save_snapshot_atomic(
         )));
     }
     let created_at_seq = events.last().map(|e| e.seq).unwrap_or(CausalSeq::ZERO);
-    let created_at_tick = events.last().map(|e| e.tick).unwrap_or(MonotonicTick::ZERO);
-    let digest_bytes = expected_digest.as_bytes();
-    if digest_bytes.len() != 64 {
-        return Err(snap_err("unexpected SHA-256 hex digest length"));
-    }
-
-    let mut enc = Encoder::with_capacity(events.len().saturating_mul(128).min(65536));
-    enc.write_priors(priors);
-    enc.write_u64(events.len() as u64);
-    for ev in events {
-        let mut ev_enc = Encoder::new();
-        ev_enc.write_stamped_event(ev)?;
-        let bytes = ev_enc.finish();
-        if bytes.len() > MAX_FRAME_BYTES {
-            return Err(snap_err("snapshot event exceeds MAX_FRAME_BYTES"));
-        }
-        enc.write_u32(bytes.len() as u32);
-        enc.write_raw_bytes(&bytes);
-    }
-    let payload = enc.finish();
-    if (payload.len() as u64) > MAX_SNAPSHOT_BYTES {
-        return Err(snap_err("snapshot payload exceeds MAX_SNAPSHOT_BYTES"));
-    }
-
-    let mut hasher = Sha256::new();
-    hasher.update(&payload);
-    let payload_sha256 = hasher.finalize();
-
-    let mut hdr = [0u8; SNAPSHOT_HEADER_LEN];
-    hdr[0..8].copy_from_slice(SNAPSHOT_MAGIC);
-    hdr[8..12].copy_from_slice(&FORMAT_VERSION.to_le_bytes());
-    hdr[12..20].copy_from_slice(&created_at_seq.0.to_le_bytes());
-    hdr[20..28].copy_from_slice(&created_at_tick.0.to_le_bytes());
-    hdr[28..92].copy_from_slice(digest_bytes);
-    hdr[92..100].copy_from_slice(&(payload.len() as u64).to_le_bytes());
-    hdr[100..132].copy_from_slice(&payload_sha256);
-    let header_crc = crc32c(&hdr[0..132]);
-    hdr[132..136].copy_from_slice(&header_crc.to_le_bytes());
-
-    let tmp_path = temp_snapshot_path(path);
-    let mut tmp = OpenOptions::new()
-        .create(true)
-        .truncate(true)
-        .write(true)
-        .open(&tmp_path)
-        .map_err(|e| snap_err(format!("create temp snapshot failed: {}", e)))?;
-    tmp.write_all(&hdr)
-        .map_err(|e| snap_err(format!("write snapshot header failed: {}", e)))?;
-    tmp.write_all(&payload)
-        .map_err(|e| snap_err(format!("write snapshot payload failed: {}", e)))?;
-    tmp.flush()
-        .map_err(|e| snap_err(format!("flush temp snapshot failed: {}", e)))?;
-    tmp.sync_all()
-        .map_err(|e| snap_err(format!("sync temp snapshot failed: {}", e)))?;
-    drop(tmp);
-
-    fs::rename(&tmp_path, path).map_err(|e| {
-        let _ = fs::remove_file(&tmp_path);
-        snap_err(format!(
-            "atomic rename '{}' -> '{}' failed: {}",
-            tmp_path.display(),
-            path.display(),
-            e
-        ))
-    })?;
-
-    Ok(VerifiedSnapshot {
-        created_at_seq,
-        created_at_tick,
-        state_digest_hex: expected_digest,
-        priors: priors.clone(),
-        events: events.to_vec(),
-    })
+    save_materialized_snapshot_atomic(path, priors, brain, created_at_seq)
 }
 
-/// Loads and cryptographically verifies a snapshot file (`header_crc32c` + `payload_sha256`
-/// + exact file length + full `Decoder` validation).
+/// Loads and cryptographically verifies either `ULTRSNP2` (materialized state) or legacy
+/// `ULTRSNP1` (full event-list) snapshots (`header_crc32c` + `payload_sha256` + length).
 pub fn load_snapshot_verified(path: &Path) -> Result<VerifiedSnapshot, PortError> {
     let mut file = File::open(path)
         .map_err(|e| snap_err(format!("open snapshot '{}' failed: {}", path.display(), e)))?;
@@ -156,16 +144,23 @@ pub fn load_snapshot_verified(path: &Path) -> Result<VerifiedSnapshot, PortError
     let mut hdr = [0u8; SNAPSHOT_HEADER_LEN];
     file.read_exact(&mut hdr)
         .map_err(|e| snap_err(format!("read snapshot header failed: {}", e)))?;
-    if &hdr[0..8] != SNAPSHOT_MAGIC {
+    let magic = &hdr[0..8];
+    let is_v2 = magic == SNAPSHOT_MAGIC_V2;
+    let is_v1 = magic == SNAPSHOT_MAGIC_V1;
+    if !is_v2 && !is_v1 {
         return Err(snap_err("invalid snapshot magic bytes"));
     }
     let ver = u32::from_le_bytes([hdr[8], hdr[9], hdr[10], hdr[11]]);
-    if ver != FORMAT_VERSION {
+    if is_v2 && ver != FORMAT_VERSION {
         return Err(snap_err(format!(
-            "unsupported snapshot format version {} (expected {})",
+            "unsupported ULTRSNP2 version {} (expected {})",
             ver, FORMAT_VERSION
         )));
     }
+    if is_v1 && ver != LEGACY_FORMAT_VERSION && ver != FORMAT_VERSION {
+        return Err(snap_err(format!("unsupported ULTRSNP1 version {}", ver)));
+    }
+
     let stored_crc = u32::from_le_bytes([hdr[132], hdr[133], hdr[134], hdr[135]]);
     let computed_crc = crc32c(&hdr[0..132]);
     if stored_crc != computed_crc {
@@ -209,45 +204,114 @@ pub fn load_snapshot_verified(path: &Path) -> Result<VerifiedSnapshot, PortError
         return Err(snap_err("snapshot payload SHA-256 verification failed"));
     }
 
-    let mut dec = Decoder::new(&payload);
+    let mut dec = Decoder::new_with_version(&payload, ver);
     let priors = dec.read_priors()?;
-    let event_count_u64 = dec.read_u64()?;
-    let event_count = usize::try_from(event_count_u64)
-        .map_err(|_| snap_err("snapshot event_count overflow"))?;
-    let mut events = Vec::with_capacity(event_count.min(4096));
-    let mut expected_seq = CausalSeq(1);
-    for _ in 0..event_count {
-        let ev_len = dec.read_u32()? as usize;
-        if ev_len > MAX_FRAME_BYTES {
-            return Err(snap_err("snapshot event frame exceeds MAX_FRAME_BYTES"));
+    if is_v2 {
+        let state_len_u64 = dec.read_u64()?;
+        let state_len = usize::try_from(state_len_u64)
+            .map_err(|_| snap_err("snapshot state_len overflow"))?;
+        let state_bytes = dec.read_raw_bytes(state_len)?.to_vec();
+        dec.ensure_eof()?;
+        Ok(VerifiedSnapshot {
+            is_materialized: true,
+            created_at_seq,
+            created_at_tick,
+            state_digest_hex,
+            priors,
+            state_bytes,
+            events: Vec::new(),
+        })
+    } else {
+        let event_count_u64 = dec.read_u64()?;
+        let event_count = usize::try_from(event_count_u64)
+            .map_err(|_| snap_err("snapshot event_count overflow"))?;
+        let mut events = Vec::with_capacity(event_count.min(4096));
+        let mut expected_seq = CausalSeq(1);
+        for _ in 0..event_count {
+            let ev_len = dec.read_u32()? as usize;
+            if ev_len > MAX_FRAME_BYTES {
+                return Err(snap_err("snapshot event frame exceeds MAX_FRAME_BYTES"));
+            }
+            let ev_bytes = dec.read_raw_bytes(ev_len)?;
+            let ev = crate::codec::decode_stamped_event_with_version(ev_bytes, ver)?;
+            if ev.seq != expected_seq {
+                return Err(snap_err(format!(
+                    "non-contiguous CausalSeq in snapshot (expected {}, found {})",
+                    expected_seq.0, ev.seq.0
+                )));
+            }
+            expected_seq = expected_seq.next();
+            events.push(ev);
         }
-        let ev_bytes = dec.read_raw_bytes(ev_len)?;
-        let ev = crate::codec::decode_stamped_event(ev_bytes)?;
-        if ev.seq != expected_seq {
+        dec.ensure_eof()?;
+        let last_seq = events.last().map(|e| e.seq).unwrap_or(CausalSeq::ZERO);
+        if last_seq != created_at_seq {
             return Err(snap_err(format!(
-                "non-contiguous CausalSeq in snapshot (expected {}, found {})",
-                expected_seq.0, ev.seq.0
+                "snapshot created_at_seq {} does not match last event seq {}",
+                created_at_seq.0, last_seq.0
             )));
         }
-        expected_seq = expected_seq.next();
-        events.push(ev);
+        Ok(VerifiedSnapshot {
+            is_materialized: false,
+            created_at_seq,
+            created_at_tick,
+            state_digest_hex,
+            priors,
+            state_bytes: Vec::new(),
+            events,
+        })
     }
-    dec.ensure_eof()?;
+}
 
-    let last_seq = events.last().map(|e| e.seq).unwrap_or(CausalSeq::ZERO);
-    if last_seq != created_at_seq {
-        return Err(snap_err(format!(
-            "snapshot created_at_seq {} does not match last event seq {}",
-            created_at_seq.0, last_seq.0
-        )));
-    }
+fn write_verified_file(
+    path: &Path,
+    magic: &[u8; 8],
+    version: u32,
+    created_at_seq: CausalSeq,
+    created_at_tick: MonotonicTick,
+    digest_bytes: &[u8],
+    payload: &[u8],
+) -> Result<(), PortError> {
+    let mut hasher = Sha256::new();
+    hasher.update(payload);
+    let payload_sha256 = hasher.finalize();
 
-    Ok(VerifiedSnapshot {
-        created_at_seq,
-        created_at_tick,
-        state_digest_hex,
-        priors,
-        events,
+    let mut hdr = [0u8; SNAPSHOT_HEADER_LEN];
+    hdr[0..8].copy_from_slice(magic);
+    hdr[8..12].copy_from_slice(&version.to_le_bytes());
+    hdr[12..20].copy_from_slice(&created_at_seq.0.to_le_bytes());
+    hdr[20..28].copy_from_slice(&created_at_tick.0.to_le_bytes());
+    hdr[28..92].copy_from_slice(digest_bytes);
+    hdr[92..100].copy_from_slice(&(payload.len() as u64).to_le_bytes());
+    hdr[100..132].copy_from_slice(&payload_sha256);
+    let header_crc = crc32c(&hdr[0..132]);
+    hdr[132..136].copy_from_slice(&header_crc.to_le_bytes());
+
+    let tmp_path = temp_snapshot_path(path);
+    let mut tmp = OpenOptions::new()
+        .create(true)
+        .truncate(true)
+        .write(true)
+        .open(&tmp_path)
+        .map_err(|e| snap_err(format!("create temp snapshot failed: {}", e)))?;
+    tmp.write_all(&hdr)
+        .map_err(|e| snap_err(format!("write snapshot header failed: {}", e)))?;
+    tmp.write_all(payload)
+        .map_err(|e| snap_err(format!("write snapshot payload failed: {}", e)))?;
+    tmp.flush()
+        .map_err(|e| snap_err(format!("flush temp snapshot failed: {}", e)))?;
+    tmp.sync_all()
+        .map_err(|e| snap_err(format!("sync temp snapshot failed: {}", e)))?;
+    drop(tmp);
+
+    fs::rename(&tmp_path, path).map_err(|e| {
+        let _ = fs::remove_file(&tmp_path);
+        snap_err(format!(
+            "atomic rename '{}' -> '{}' failed: {}",
+            tmp_path.display(),
+            path.display(),
+            e
+        ))
     })
 }
 

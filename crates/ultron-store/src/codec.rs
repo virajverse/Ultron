@@ -20,7 +20,8 @@ use ultron_contracts::{
 };
 use ultron_core::InnatePriors;
 
-pub const FORMAT_VERSION: u32 = 1;
+pub const FORMAT_VERSION: u32 = 2;
+pub const LEGACY_FORMAT_VERSION: u32 = 1;
 pub const MAX_FRAME_BYTES: usize = 16 * 1024 * 1024;
 const MAX_COLLECTION_LEN: usize = 1_000_000;
 const MAX_STR_BYTES: usize = 4 * 1024 * 1024;
@@ -553,6 +554,8 @@ impl Encoder {
                     self.write_f64(cb.bin_acc_sum[i]);
                 }
                 self.write_f64(cb.cusum_pos);
+                self.write_f64(cb.cusum_neg);
+                self.write_f64(cb.ema_gap);
                 self.write_bool(cb.drift_alarm);
                 self.write_f64(cb.threshold_adjustment);
             }
@@ -563,6 +566,39 @@ impl Encoder {
                 self.write_u8(18);
                 self.write_str(intent_id.as_str())?;
                 self.write_u64(expired_at_tick.0);
+            }
+            KernelEvent::IntentProgressUpdated {
+                intent_id,
+                progress,
+                note,
+            } => {
+                self.write_u8(39);
+                self.write_str(intent_id.as_str())?;
+                self.write_f64(*progress);
+                self.write_str(note)?;
+            }
+            KernelEvent::IntentCancelled { intent_id, reason } => {
+                self.write_u8(40);
+                self.write_str(intent_id.as_str())?;
+                self.write_str(reason)?;
+            }
+            KernelEvent::IntentPreempted {
+                intent_id,
+                preempted_by,
+            } => {
+                self.write_u8(41);
+                self.write_str(intent_id.as_str())?;
+                self.write_str(preempted_by)?;
+            }
+            KernelEvent::LexiconObserved {
+                tokens,
+                target_keys,
+                is_explicit_teach,
+            } => {
+                self.write_u8(42);
+                self.write_vec(tokens, |e, s| e.write_str(s))?;
+                self.write_vec(target_keys, |e, s| e.write_str(s))?;
+                self.write_bool(*is_explicit_teach);
             }
             KernelEvent::ConsolidationCompleted {
                 episodes_reviewed,
@@ -781,11 +817,24 @@ impl Encoder {
 pub struct Decoder<'a> {
     data: &'a [u8],
     pos: usize,
+    format_version: u32,
 }
 
 impl<'a> Decoder<'a> {
     pub fn new(data: &'a [u8]) -> Self {
-        Self { data, pos: 0 }
+        Self {
+            data,
+            pos: 0,
+            format_version: FORMAT_VERSION,
+        }
+    }
+
+    pub fn new_with_version(data: &'a [u8], format_version: u32) -> Self {
+        Self {
+            data,
+            pos: 0,
+            format_version,
+        }
     }
 
     pub fn ensure_eof(&self) -> Result<(), PortError> {
@@ -1290,6 +1339,17 @@ impl<'a> Decoder<'a> {
                     bin_acc_sum[i] = self.read_f64()?;
                 }
                 let cusum_pos = self.read_f64()?;
+                let (cusum_neg, ema_gap) = if self.format_version >= 2 {
+                    (self.read_f64()?, self.read_f64()?)
+                } else {
+                    let avg = if predictions_count > 0 {
+                        (cumulative_stated_confidence - cumulative_verified_success)
+                            / (predictions_count as f64)
+                    } else {
+                        0.0
+                    };
+                    (0.0, avg)
+                };
                 let drift_alarm = self.read_bool()?;
                 let threshold_adjustment = self.read_f64()?;
                 Ok(KernelEvent::CalibrationUpdated(CalibrationBucketEvent {
@@ -1302,6 +1362,8 @@ impl<'a> Decoder<'a> {
                     bin_conf_sum,
                     bin_acc_sum,
                     cusum_pos,
+                    cusum_neg,
+                    ema_gap,
                     drift_alarm,
                     threshold_adjustment,
                 }))
@@ -1309,6 +1371,24 @@ impl<'a> Decoder<'a> {
             18 => Ok(KernelEvent::IntentExpired {
                 intent_id: IntentId::new(self.read_str()?),
                 expired_at_tick: MonotonicTick(self.read_u64()?),
+            }),
+            39 => Ok(KernelEvent::IntentProgressUpdated {
+                intent_id: IntentId::new(self.read_str()?),
+                progress: self.read_f64()?,
+                note: self.read_str()?,
+            }),
+            40 => Ok(KernelEvent::IntentCancelled {
+                intent_id: IntentId::new(self.read_str()?),
+                reason: self.read_str()?,
+            }),
+            41 => Ok(KernelEvent::IntentPreempted {
+                intent_id: IntentId::new(self.read_str()?),
+                preempted_by: self.read_str()?,
+            }),
+            42 => Ok(KernelEvent::LexiconObserved {
+                tokens: self.read_vec(|d| d.read_str())?,
+                target_keys: self.read_vec(|d| d.read_str())?,
+                is_explicit_teach: self.read_bool()?,
             }),
             19 => Ok(KernelEvent::ConsolidationCompleted {
                 episodes_reviewed: self.read_usize()?,
@@ -1475,7 +1555,14 @@ pub fn encode_stamped_event(ev: &StampedEvent) -> Result<Vec<u8>, PortError> {
 }
 
 pub fn decode_stamped_event(bytes: &[u8]) -> Result<StampedEvent, PortError> {
-    let mut dec = Decoder::new(bytes);
+    decode_stamped_event_with_version(bytes, FORMAT_VERSION)
+}
+
+pub fn decode_stamped_event_with_version(
+    bytes: &[u8],
+    format_version: u32,
+) -> Result<StampedEvent, PortError> {
+    let mut dec = Decoder::new_with_version(bytes, format_version);
     let ev = dec.read_stamped_event()?;
     dec.ensure_eof()?;
     Ok(ev)
@@ -1658,6 +1745,8 @@ fn encode_execution_status(s: ExecutionStatus) -> u8 {
         ExecutionStatus::Timeout => 4,
         ExecutionStatus::Failed => 5,
         ExecutionStatus::Unknown => 6,
+        ExecutionStatus::Cancelled => 7,
+        ExecutionStatus::Preempted => 8,
     }
 }
 
@@ -1670,6 +1759,8 @@ fn decode_execution_status(tag: u8) -> Result<ExecutionStatus, PortError> {
         4 => Ok(ExecutionStatus::Timeout),
         5 => Ok(ExecutionStatus::Failed),
         6 => Ok(ExecutionStatus::Unknown),
+        7 => Ok(ExecutionStatus::Cancelled),
+        8 => Ok(ExecutionStatus::Preempted),
         other => Err(err(format!("invalid ExecutionStatus tag {}", other))),
     }
 }
