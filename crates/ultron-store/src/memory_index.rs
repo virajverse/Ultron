@@ -25,6 +25,7 @@ const INDEX_VERSION: u32 = 1;
 const INDEX_HEADER_LEN: usize = 20; // magic(8) + ver(4) + payload_len(4) + crc32c(4)
 pub const MAX_INDEX_BYTES: usize = 128 * 1024 * 1024;
 const MAX_INDEX_DOCS: usize = 200_000;
+const MAX_FAULT_DOCS: usize = 10_000;
 const MAX_INDEX_TOKENS: usize = 32_768;
 const MAX_SNIPPET_BYTES: usize = 240;
 const EVICT_BATCH_SIZE: usize = 256;
@@ -316,6 +317,11 @@ impl MemorySearchIndex {
     /// Indexes one batch of stamped kernel events idempotently (flags gaps instead of hiding them).
     pub fn index_events(&mut self, events: &[StampedEvent]) -> usize {
         let mut added = 0usize;
+        let mut fault_count: usize = self
+            .docs
+            .iter()
+            .filter(|d| d.kind == MemoryDocKind::Fault)
+            .count();
         let mut approx_bytes: usize = self
             .docs
             .iter()
@@ -344,12 +350,22 @@ impl MemorySearchIndex {
                     + tokens.iter().map(|t| 12 + t.len()).sum::<usize>();
                 while self.docs.len() >= MAX_INDEX_DOCS
                     || approx_bytes.saturating_add(est_delta) > MAX_INDEX_BYTES.saturating_sub(1024 * 1024)
+                    || (kind == MemoryDocKind::Fault && fault_count >= MAX_FAULT_DOCS)
                 {
-                    if !self.evict_batch_non_protected() {
+                    if !self.evict_batch_non_protected(if kind == MemoryDocKind::Fault {
+                        MAX_FAULT_DOCS.saturating_sub(EVICT_BATCH_SIZE)
+                    } else {
+                        MAX_FAULT_DOCS
+                    }) {
                         // All retained slots are protected failure/contradiction/fault docs: refuse silent drop!
                         self.saturated_protected = true;
                         break;
                     }
+                    fault_count = self
+                        .docs
+                        .iter()
+                        .filter(|d| d.kind == MemoryDocKind::Fault)
+                        .count();
                     approx_bytes = self
                         .docs
                         .iter()
@@ -380,6 +396,9 @@ impl MemorySearchIndex {
                     }
                 }
                 approx_bytes = approx_bytes.saturating_add(est_delta);
+                if kind == MemoryDocKind::Fault {
+                    fault_count = fault_count.saturating_add(1);
+                }
                 self.docs.push(IndexedMemoryDoc {
                     seq: ev.seq,
                     tick: ev.tick,
@@ -458,10 +477,22 @@ impl MemorySearchIndex {
     /// Evicts up to `EVICT_BATCH_SIZE` oldest NON-protected docs and rebuilds postings
     /// strictly honoring `MAX_INDEX_TOKENS` (prioritizing protected records' tokens).
     /// Returns `false` if zero non-protected docs exist (refuses silent failure erasure).
-    fn evict_batch_non_protected(&mut self) -> bool {
+    fn evict_batch_non_protected(&mut self, fault_cap: usize) -> bool {
+        // Cap noisy runtime/sensor `Fault` docs separately so a flood cannot brick indexing (`AUD-R07`)!
+        let fault_count = self
+            .docs
+            .iter()
+            .filter(|d| d.kind == MemoryDocKind::Fault)
+            .count();
         let mut removed = 0usize;
+        let mut faults_evicted = 0usize;
+        let excess_faults = fault_count.saturating_sub(fault_cap);
         self.docs.retain(|d| {
-            if removed < EVICT_BATCH_SIZE && !d.kind.is_protected(&d.outcome_status) {
+            if d.kind == MemoryDocKind::Fault && faults_evicted < excess_faults {
+                faults_evicted += 1;
+                removed += 1;
+                false
+            } else if removed < EVICT_BATCH_SIZE && !d.kind.is_protected(&d.outcome_status) {
                 removed += 1;
                 false
             } else {

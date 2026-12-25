@@ -17,7 +17,7 @@ use ultron_contracts::{
     sqrt_no_std,
 };
 
-const MAX_SPATIAL_ENTITIES: usize = 256;
+pub const MAX_SPATIAL_ENTITIES: usize = 256;
 const DEFAULT_VELOCITY_DAMPING: f64 = 0.95;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -75,7 +75,17 @@ impl Vec3 {
     }
 
     pub fn norm(self) -> f64 {
-        sqrt_no_std(self.x * self.x + self.y * self.y + self.z * self.z)
+        if !self.is_finite() {
+            return f64::INFINITY;
+        }
+        let m = self.x.abs().max(self.y.abs()).max(self.z.abs());
+        if m == 0.0 {
+            return 0.0;
+        }
+        let sx = self.x / m;
+        let sy = self.y / m;
+        let sz = self.z / m;
+        m * sqrt_no_std(sx * sx + sy * sy + sz * sz)
     }
 
     pub fn distance(self, other: Self) -> f64 {
@@ -137,6 +147,7 @@ impl Aabb3 {
         let mx = self.max();
         let mut t_min = 0.0f64;
         let mut t_max = 1.0f64;
+        let is_thin = (mx.x - mn.x) <= EPS || (mx.y - mn.y) <= EPS || (mx.z - mn.z) <= EPS;
 
         for (o, dir, lo, hi) in [
             (p0.x, d.x, mn.x, mx.x),
@@ -144,7 +155,7 @@ impl Aabb3 {
             (p0.z, d.z, mn.z, mx.z),
         ] {
             if dir.abs() <= 1e-12 {
-                if o <= lo + EPS || o >= hi - EPS {
+                if (hi - lo).abs() <= EPS || o <= lo + EPS || o >= hi - EPS {
                     return false;
                 }
             } else {
@@ -155,12 +166,12 @@ impl Aabb3 {
                 }
                 t_min = t_min.max(t1);
                 t_max = t_max.min(t2);
-                if t_min >= t_max {
+                if t_min > t_max {
                     return false;
                 }
             }
         }
-        t_max > EPS && t_min < 1.0 - EPS && (t_max - t_min) > EPS
+        t_max > EPS && t_min < 1.0 - EPS && (is_thin || (t_max - t_min) > EPS)
     }
 }
 

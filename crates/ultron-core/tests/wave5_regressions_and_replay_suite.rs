@@ -1176,3 +1176,241 @@ fn test_memory_dup_episode_mcts_arena_cap_scm_attention_goals_meaning_metacog() 
     let br_g = BrainKernel::replay_from_log(InnatePriors::genesis(), &gl).unwrap();
     assert_eq!(b_goal.state_digest_hex(), br_g.state_digest_hex());
 }
+
+#[test]
+fn test_root_cause_audit_b01_b02_b03_b05_b06_b07_b13() {
+    use ultron_core::lexicon::{LexiconEngine, tokenize_surface};
+    use ultron_core::spatial::{Aabb3, SpatialWorldIndex, Vec3};
+
+    // AUD-B01: Unknown confidence never coerces to logit(0.05) = 0.05 or drags Observed(0.70) down.
+    let mut w = SingleWorld::empty();
+    let e_unk = EntityId::new("unk_ent");
+    let _ = w
+        .commit_entity_with_unknown(
+            CausalSeq(1),
+            MonotonicTick(1),
+            e_unk.clone(),
+            WorldStratum::ExternalEnvironment,
+            "mystery".into(),
+            BTreeMap::new(),
+            FeatureMap::new(),
+            EpistemicStatus::Hypothesis,
+            Reliability::ZERO,
+            true,
+            ProvenanceId::new("u1"),
+            Some("s1".into()),
+            0.0,
+            false,
+        )
+        .unwrap();
+    let _ = w
+        .commit_entity_with_unknown(
+            CausalSeq(2),
+            MonotonicTick(2),
+            e_unk.clone(),
+            WorldStratum::ExternalEnvironment,
+            "mystery".into(),
+            BTreeMap::new(),
+            FeatureMap::new(),
+            EpistemicStatus::Hypothesis,
+            Reliability::ZERO,
+            true,
+            ProvenanceId::new("u2"),
+            Some("s2".into()),
+            0.0,
+            false,
+        )
+        .unwrap();
+    assert_eq!(w.entity(&e_unk).unwrap().confidence.get(), 0.0);
+
+    let e_obs = EntityId::new("obs_ent");
+    let _ = w
+        .commit_entity(
+            CausalSeq(3),
+            MonotonicTick(1),
+            e_obs.clone(),
+            WorldStratum::ExternalEnvironment,
+            "lamp".into(),
+            BTreeMap::new(),
+            FeatureMap::new(),
+            EpistemicStatus::Observed,
+            rel(0.70),
+            ProvenanceId::new("o1"),
+            Some("s1".into()),
+            0.0,
+            false,
+        )
+        .unwrap();
+    let _ = w
+        .commit_entity_with_unknown(
+            CausalSeq(4),
+            MonotonicTick(2),
+            e_obs.clone(),
+            WorldStratum::ExternalEnvironment,
+            "lamp".into(),
+            BTreeMap::new(),
+            FeatureMap::new(),
+            EpistemicStatus::Observed,
+            Reliability::ZERO,
+            true,
+            ProvenanceId::new("o2"),
+            Some("s2".into()),
+            0.0,
+            false,
+        )
+        .unwrap();
+    assert!((w.entity(&e_obs).unwrap().confidence.get() - 0.70).abs() < 1e-9);
+
+    // AUD-B03: Higher-confidence conflicting Observed claim opens ContradictionOpened instead of silent overwrite.
+    let c_evs = w
+        .commit_entity(
+            CausalSeq(5),
+            MonotonicTick(3),
+            e_obs.clone(),
+            WorldStratum::ExternalEnvironment,
+            "chair".into(),
+            BTreeMap::new(),
+            FeatureMap::new(),
+            EpistemicStatus::Observed,
+            rel(0.85),
+            ProvenanceId::new("o3"),
+            Some("s3".into()),
+            0.0,
+            false,
+        )
+        .unwrap();
+    assert!(c_evs.iter().any(|e| matches!(e, KernelEvent::ContradictionOpened(_))));
+    assert_eq!(w.entity(&e_obs).unwrap().status, EpistemicStatus::Contradicted);
+
+    // AUD-B02: Degraded frame and trust_tier=0.30 clamp must block/clamp vis_track creation!
+    let (mut brain, _) = BrainKernel::genesis(SelfId::new("u_b02"), InnatePriors::genesis()).unwrap();
+    brain.ingest_capability(
+        MonotonicTick(0),
+        &CapabilityAdvertisement {
+            body_identity: BodyId::new("low_cam"),
+            origin_label: "low_cam".into(),
+            trust_tier: rel(0.30),
+            modalities_observed: vec![ModalitySpec {
+                channel_name: "vision".into(),
+                reference_frame: "cam".into(),
+                nominal_reliability: ReliabilityOrUnknown::Calibrated(rel(0.30)),
+            }],
+            actuation_primitives: vec![],
+            dynamic_telemetry: DynamicTelemetry {
+                health: BodyHealth::Ready,
+                latency_ticks_estimate: None,
+                load_ratio: ReliabilityOrUnknown::Unknown,
+                energy_ratio: ReliabilityOrUnknown::Unknown,
+                active_faults: vec![],
+                reported_at: MonotonicTick(0),
+            },
+        },
+    );
+    let mk_vis = |id: &str, tick: u64, health: ChannelHealth| {
+        let mut fm = BTreeMap::new();
+        for (k, v) in [
+            ("det_0_label", FeatureValue::Cat("cup".into())),
+            ("det_0_bbox_x1", FeatureValue::Num(0.1)),
+            ("det_0_bbox_y1", FeatureValue::Num(0.1)),
+            ("det_0_bbox_x2", FeatureValue::Num(0.3)),
+            ("det_0_bbox_y2", FeatureValue::Num(0.3)),
+            ("det_0_confidence", FeatureValue::Num(0.99)),
+        ] {
+            fm.insert(
+                k.to_string(),
+                EpistemicValue::known(v, EpistemicStatus::Observed, rel(0.99), ProvenanceId::new(id), MonotonicTick(tick)).unwrap(),
+            );
+        }
+        ObservationEnvelope {
+            observation_id: ObservationId::new(id),
+            body_identity: BodyId::new("low_cam"),
+            modality_channel: "vision".into(),
+            monotonic_capture_clock: MonotonicTick(tick),
+            delivery_latency_estimate: 0,
+            raw_difference_payload: SignalPayload::StructuredFeatures {
+                entity_hint: Some(EntityId::new("frame")),
+                features: fm,
+            },
+            measurement_confidence: ReliabilityOrUnknown::Calibrated(rel(0.30)),
+            channel_health: health,
+        }
+    };
+    let _ = brain.step(MonotonicTick(1), &[mk_vis("v_deg", 1, ChannelHealth::Degraded)], &[], &[], false).unwrap();
+    assert!(brain.visual_tracker().get(1).is_none(), "Degraded frame must not spawn vis_track");
+    let _ = brain.step(MonotonicTick(2), &[mk_vis("v_ok", 2, ChannelHealth::Ok)], &[], &[], false).unwrap();
+    let tr = brain.visual_tracker().get(1).expect("Ok frame should spawn vis_track:1");
+    assert!(tr.confidence.unwrap_or(1.0) <= 0.30 + 1e-9, "det.confidence must clamp to body trust_tier 0.30, got {:?}", tr.confidence);
+
+    // AUD-B05: PartiallyReversible actions require >= 0.75 commit floor even when candidate conf=0.70.
+    let mut dec = DecisionEngine::new();
+    let cand = ActionCandidate {
+        action_name: "toggle_cfg".into(),
+        target_summary: "t".into(),
+        required_primitive: None,
+        context_tags: vec![],
+        observed_features: FeatureMap::new(),
+        reversibility: ReversibilityClass::PartiallyReversible,
+        estimated_effort: 0.1,
+        estimated_harm_severity: 0.0,
+        tier_one_violations: vec![],
+        is_epistemic_probe: false,
+        is_wait_inaction: false,
+        horizon_depth: 1,
+    };
+    let pred = PredictedTrajectory {
+        action_name: "toggle_cfg".into(),
+        projection: UncertaintyHorizon::Projected {
+            outcome: "ok".into(),
+            confidence: rel(0.70),
+            depth: 1,
+        },
+        preconditions_satisfied: true,
+        missing_preconditions: vec![],
+        expected_info_gain: 0.0,
+        expected_goal_progress: 0.9,
+    };
+    let val = ValueAssessment {
+        action_name: "toggle_cfg".into(),
+        tier_one_passed: true,
+        tier_one_rejection_reasons: vec![],
+        utility_score: 0.9,
+        uncertainty_weighted_risk: 0.1,
+        value_of_information: 0.0,
+        rationale: "test".into(),
+    };
+    let out = dec.decide(
+        MonotonicTick(1),
+        None,
+        &[(cand, pred, val)],
+        0.50,
+        false,
+        false,
+        None,
+    );
+    assert_eq!(out.regime, DecisionRegime::SafeHoldOrAbort, "PartiallyReversible at 0.70 must hold below 0.75 floor");
+
+    // AUD-B06: 1e200 finite teleport triggers teleport_detected; zero-thickness wall blocks segment.
+    let mut sp = SpatialWorldIndex::new(1.0, 2.0);
+    let sid = EntityId::new("ball");
+    sp.update_pose(sid.clone(), Vec3::ZERO, Vec3::from_array([0.1, 0.1, 0.1]), MonotonicTick(1));
+    let (pose, _) = sp
+        .update_pose(sid, Vec3::from_array([1e200, 0.0, 0.0]), Vec3::from_array([0.1, 0.1, 0.1]), MonotonicTick(2))
+        .unwrap();
+    assert!(pose.teleport_detected, "1e200 jump must flag teleport_detected (scaled Vec3::norm)");
+    let wall = Aabb3 {
+        center: Vec3::from_array([0.0, 0.0, 2.0]),
+        half_extents: Vec3::from_array([2.0, 2.0, 0.0]),
+    };
+    assert!(wall.blocks_segment(Vec3::ZERO, Vec3::from_array([0.0, 0.0, 4.0])), "zero-thickness wall must block crossing segment");
+
+    // AUD-B07 + AUD-B13: ZWJ preserved in Devanagari tokenization; Lexicon evicts cleanly past 512 tokens.
+    let dev_toks = tokenize_surface("क्र\u{200D}म");
+    assert_eq!(dev_toks.len(), 1, "ZWJ must not split Devanagari token: {:?}", dev_toks);
+    let mut lex = LexiconEngine::new();
+    for i in 0..530u64 {
+        let _ = lex.observe_event(&[format!("tok{}", i)], &["t_a".to_string()], false);
+    }
+    assert!(lex.token_count() <= 512, "token_count exceeded MAX_TOKENS: {}", lex.token_count());
+    let _ = lex.observe_event(&["survivor".to_string()], &["t_b".to_string()], false);
+    assert!(!lex.bindings_for_token("survivor").is_empty(), "new token must insert after full eviction");
+}

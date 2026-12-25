@@ -169,7 +169,8 @@ fn test_decision_context_features_and_goals_interrupt_stack_replay() {
 #[test]
 fn test_self_evolve_no_curiosity_hack_and_exact_rollback_baseline_replay() {
     let mut mem = EpisodicMemory::new();
-    for i in 0..8u64 {
+    // 9 episodes guarantee a disjoint holdout split (6 train + 3 holdout) (`AUD-B05`).
+    for i in 0..9u64 {
         mem.record(
             MonotonicTick(i),
             EpisodeRecordEvent {

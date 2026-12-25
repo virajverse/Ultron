@@ -243,10 +243,11 @@ fn test_tier_two_self_evolution_promotes_improvement_blocks_tier_one_and_rolls_b
         ));
     }
 
-    // 2. Feed 8 overconfident mismatch episodes (`conf=0.90`, `obs="fail"` vs `pred="ok"`).
+    // 2. Feed 9 overconfident mismatch episodes (`conf=0.90`, `obs="fail"` vs `pred="ok"`)
+    //    so disjoint train/holdout split (`6 train + 3 holdout`) is enforced (`AUD-B05`).
     let start_floor = brain.evolution().active_policy().commit_floor;
     let start_curiosity = brain.evolution().active_policy().curiosity_weight;
-    for i in 0..8u64 {
+    for i in 0..9u64 {
         let mut f = FeatureMap::new();
         f.insert("x".into(), FeatureValue::Bool(true));
         log.extend(brain.record_causal_experience(
@@ -260,9 +261,13 @@ fn test_tier_two_self_evolution_promotes_improvement_blocks_tier_one_and_rolls_b
             ReliabilityOrUnknown::Calibrated(rel(0.90)),
             ChannelHealth::Ok,
             true,
-            ProvenanceId::new(format!("e-{}", i)),
+            ProvenanceId::new(format!("evo_dom:e-{}", i)),
         ));
     }
+
+    // Wrong domain MUST NOT fall back to `evo_dom` or `autonomous` (`AUD-B05`).
+    let (other_dom_out, _) = brain.evolve_tier_two_policy(MonotonicTick(9), "other_dom");
+    assert!(!other_dom_out.evaluated && !other_dom_out.promoted);
 
     // 3. Self-evolution diagnoses overconfidence/mismatches & promotes strictly improving Tier-2 policy!
     let (evo_out, evo_ev) = brain.evolve_tier_two_policy(MonotonicTick(10), "evo_dom");
@@ -298,7 +303,7 @@ fn test_tier_two_self_evolution_promotes_improvement_blocks_tier_one_and_rolls_b
 
     // 5. Simulate sudden post-promotion regression (high-confidence 0.95 mismatches above new floor):
     //    rollback watchdog MUST detect score drop vs promised `cand_score` and auto-revert!
-    for i in 0..8u64 {
+    for i in 0..9u64 {
         let mut f = FeatureMap::new();
         f.insert("x".into(), FeatureValue::Bool(true));
         log.extend(brain.record_causal_experience(
@@ -312,7 +317,7 @@ fn test_tier_two_self_evolution_promotes_improvement_blocks_tier_one_and_rolls_b
             ReliabilityOrUnknown::Calibrated(rel(0.95)),
             ChannelHealth::Ok,
             true,
-            ProvenanceId::new(format!("reg-{}", i)),
+            ProvenanceId::new(format!("evo_dom:reg-{}", i)),
         ));
     }
     let (rb_out, rb_ev) = brain.evolve_tier_two_policy(MonotonicTick(30), "evo_dom");

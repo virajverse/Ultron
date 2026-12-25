@@ -217,6 +217,7 @@ impl BrainKernel {
 
         let (mut kernel, _) = Self::genesis(self_id, priors)?;
         let mut expected_seq = CausalSeq(2);
+        let mut touched_vis = false;
         for stamped in events.iter().skip(1) {
             if stamped.seq != expected_seq {
                 return Err(KernelError::InvalidEventReplay(format!(
@@ -224,8 +225,17 @@ impl BrainKernel {
                     expected_seq.0, stamped.seq.0
                 )));
             }
-            kernel.apply_replay_event(stamped);
+            if matches!(
+                &stamped.event,
+                KernelEvent::WorldEntityUpserted(ev) if ev.entity_id.as_str().starts_with("vis_track:")
+            ) {
+                touched_vis = true;
+            }
+            kernel.apply_replay_event_inner(stamped, false);
             expected_seq = expected_seq.next();
+        }
+        if touched_vis {
+            kernel.visual_tracker = VisualObjectTracker::rebuild_from_world(&kernel.world.snapshot());
         }
         kernel.next_seq = expected_seq;
         Ok(kernel)
@@ -325,8 +335,20 @@ impl BrainKernel {
                 for v in &c.verified_steps_executed {
                     h.update_str(v);
                 }
+                h.update_u64(c.plan.final_features.len() as u64);
+                for (fk, fv) in &c.plan.final_features {
+                    h.update_str(fk);
+                    h.update_str(&fv.canonical_string());
+                }
+                h.update_f64(c.plan.joint_confidence.get());
+                h.update_u64(c.plan.goal_reached as u64);
+                h.update_u64(c.goal_predicates.len() as u64);
+                for gp in &c.goal_predicates {
+                    h.update_str(&gp.canonical_string());
+                }
             }
         }
+        self.visual_tracker.hash_into(&mut h);
         self.eligibility.hash_into(&mut h);
         h.finalize_hex()
     }
@@ -571,6 +593,7 @@ impl BrainKernel {
 
     /// Public replay helper for applying post-snapshot WAL tail events strictly in sequence.
     pub fn apply_tail_events(&mut self, tail: &[StampedEvent]) -> Result<(), KernelError> {
+        let mut touched_vis = false;
         for stamped in tail {
             if stamped.seq != self.next_seq {
                 return Err(KernelError::InvalidEventReplay(format!(
@@ -578,22 +601,33 @@ impl BrainKernel {
                     self.next_seq.0, stamped.seq.0
                 )));
             }
-            self.apply_replay_event(stamped);
+            if matches!(
+                &stamped.event,
+                KernelEvent::WorldEntityUpserted(ev) if ev.entity_id.as_str().starts_with("vis_track:")
+            ) {
+                touched_vis = true;
+            }
+            self.apply_replay_event_inner(stamped, false);
             self.next_seq = self.next_seq.next();
+        }
+        if touched_vis {
+            self.visual_tracker = VisualObjectTracker::rebuild_from_world(&self.world.snapshot());
         }
         Ok(())
     }
 
-    fn apply_replay_event(&mut self, stamped: &StampedEvent) {
+    fn apply_replay_event_inner(&mut self, stamped: &StampedEvent, rebuild_vis: bool) {
         if stamped.tick > self.last_tick {
             self.last_tick = stamped.tick;
         }
         self.world
             .replay_event(stamped.seq, stamped.tick, &stamped.event);
-        if matches!(
-            &stamped.event,
-            KernelEvent::WorldEntityUpserted(ev) if ev.entity_id.as_str().starts_with("vis_track:")
-        ) {
+        if rebuild_vis
+            && matches!(
+                &stamped.event,
+                KernelEvent::WorldEntityUpserted(ev) if ev.entity_id.as_str().starts_with("vis_track:")
+            )
+        {
             self.visual_tracker = VisualObjectTracker::rebuild_from_world(&self.world.snapshot());
         }
         self.identity.replay_event(&stamped.event);
@@ -2392,6 +2426,7 @@ impl BrainKernel {
             }
         }
 
+        let obs_conf_is_unknown = matches!(obs.measurement_confidence, ReliabilityOrUnknown::Unknown);
         let mut obs_conf = match obs.measurement_confidence {
             ReliabilityOrUnknown::Calibrated(r) => r,
             // Canon (`docs/01 §3.3`, `03 §5.1`, `05 §2.2`): never coerce Unknown to a nominal 0.25 certainty!
@@ -2518,11 +2553,13 @@ impl BrainKernel {
                 } else {
                     let src_tag = format!("{}:{}", obs.body_identity.as_str(), obs.modality_channel);
                     let has_vis_frame = !trust_quarantined
+                        && status == EpistemicStatus::Observed
+                        && obs.channel_health == ChannelHealth::Ok
                         && (concrete.contains_key("detections_count")
                             || concrete.contains_key("det_0_label"));
                     let vis_dets = if has_vis_frame {
                         let mut dets = Vec::new();
-                        for idx in 0..4usize {
+                        for idx in 0..16usize {
                             let prefix = format!("det_{}_", idx);
                             let Some(label) = concrete
                                 .get(&format!("{}label", prefix))
@@ -2539,12 +2576,37 @@ impl BrainKernel {
                             ) else {
                                 continue;
                             };
+                            let mut det_conf = concrete
+                                .get(&format!("{}confidence", prefix))
+                                .and_then(FeatureValue::as_num)
+                                .filter(|c| c.is_finite() && (0.0..=1.0).contains(c));
+                            if let (Some(c), Some(tier)) = (det_conf, max_body_conf) {
+                                if c > tier.get() {
+                                    let fault = HealthFault {
+                                        subsystem: format!(
+                                            "boundary:{}:{}",
+                                            obs.body_identity.as_str(),
+                                            obs.modality_channel
+                                        ),
+                                        severity: FaultSeverity::Warning,
+                                        code: "CONFIDENCE_EXCEEDS_BODY_TRUST_TIER".to_string(),
+                                        detail: format!(
+                                            "detection {} confidence {:.2} clamped to body trust tier {:.2}",
+                                            idx,
+                                            c,
+                                            tier.get()
+                                        ),
+                                        tick: now_tick,
+                                    };
+                                    faults.push(fault.clone());
+                                    emitted.push(self.stamp(now_tick, KernelEvent::FaultRecorded(fault)));
+                                    det_conf = Some(tier.get());
+                                }
+                            }
                             dets.push(VisualDetection {
                                 label: label.to_string(),
                                 bbox_norm: [x1, y1, x2, y2],
-                                confidence: concrete
-                                    .get(&format!("{}confidence", prefix))
-                                    .and_then(FeatureValue::as_num),
+                                confidence: det_conf,
                                 depth_rel_norm: concrete
                                     .get(&format!("{}depth_rel", prefix))
                                     .and_then(FeatureValue::as_num),
@@ -2559,7 +2621,7 @@ impl BrainKernel {
                     } else {
                         None
                     };
-                    let evs = self.world.commit_entity(
+                    let evs = self.world.commit_entity_with_unknown(
                         self.next_seq,
                         obs.monotonic_capture_clock,
                         eid.clone(),
@@ -2569,6 +2631,7 @@ impl BrainKernel {
                         concrete,
                         status,
                         obs_conf,
+                        obs_conf_is_unknown,
                         ProvenanceId::new(obs.observation_id.as_str()),
                         Some(src_tag.clone()),
                         0.05,
@@ -2633,13 +2696,12 @@ impl BrainKernel {
                                 ) {
                                     continue;
                                 }
-                                let t_status = if tr.confidence.is_some()
-                                    || existing_status == Some(EpistemicStatus::Observed)
-                                {
+                                let t_status = if tr.confidence.is_some() {
                                     EpistemicStatus::Observed
                                 } else {
                                     EpistemicStatus::Hypothesis
                                 };
+                                let t_conf_is_unknown = tr.confidence.is_none();
                                 let t_conf = Reliability::new(tr.confidence.unwrap_or(0.0))
                                     .unwrap_or(Reliability::ZERO);
                                 let mut t_attrs = BTreeMap::new();
@@ -2652,7 +2714,7 @@ impl BrainKernel {
                                 if let Some(ref occ) = tr.occluded_by {
                                     t_attrs.insert("vis_occluded_by".to_string(), occ.clone());
                                 }
-                                let tevs = self.world.commit_entity(
+                                let tevs = self.world.commit_entity_with_unknown(
                                     self.next_seq,
                                     now_tick,
                                     teid,
@@ -2662,6 +2724,7 @@ impl BrainKernel {
                                     tr.to_features(),
                                     t_status,
                                     t_conf,
+                                    t_conf_is_unknown,
                                     ProvenanceId::new(obs.observation_id.as_str()),
                                     Some(src_tag.clone()),
                                     0.0,
@@ -2695,9 +2758,10 @@ impl BrainKernel {
                                 t_attrs.insert("vis_label".to_string(), ex.label.clone());
                                 t_attrs.insert("vis_active".to_string(), "false".to_string());
                                 t_attrs.insert("vis_depth_is_metric".to_string(), "false".to_string());
+                                let t_conf_is_unknown = ex.confidence.is_none();
                                 let t_conf = Reliability::new(ex.confidence.unwrap_or(0.0))
                                     .unwrap_or(Reliability::ZERO);
-                                let tevs = self.world.commit_entity(
+                                let tevs = self.world.commit_entity_with_unknown(
                                     self.next_seq,
                                     now_tick,
                                     teid,
@@ -2707,6 +2771,7 @@ impl BrainKernel {
                                     fm,
                                     exp_status,
                                     t_conf,
+                                    t_conf_is_unknown,
                                     ProvenanceId::new(obs.observation_id.as_str()),
                                     Some(src_tag.clone()),
                                     0.0,
@@ -2791,7 +2856,7 @@ impl BrainKernel {
                     faults.push(fault.clone());
                     emitted.push(self.stamp(now_tick, KernelEvent::FaultRecorded(fault)));
                 } else {
-                    let evs = self.world.commit_entity(
+                    let evs = self.world.commit_entity_with_unknown(
                         self.next_seq,
                         obs.monotonic_capture_clock,
                         eid.clone(),
@@ -2801,6 +2866,7 @@ impl BrainKernel {
                         feats,
                         status,
                         obs_conf,
+                        obs_conf_is_unknown,
                         ProvenanceId::new(obs.observation_id.as_str()),
                         Some(format!("{}:{}", obs.body_identity.as_str(), obs.modality_channel)),
                         0.05,
@@ -2845,12 +2911,28 @@ impl BrainKernel {
                     if status != EpistemicStatus::Hypothesis
                         && coordinates.len() >= 2
                         && coordinates.iter().take(3).all(|c| c.is_finite())
+                        && extents.iter().take(3).all(|e| e.is_finite() && *e >= 0.0)
                     {
                         let z = coordinates.get(2).copied().unwrap_or(0.0);
                         let hx = extents.first().copied().unwrap_or(1.0) * 0.5;
                         let hy = extents.get(1).copied().unwrap_or(1.0) * 0.5;
                         let hz = extents.get(2).copied().unwrap_or(1.0) * 0.5;
-                        if let Some((pose, sev)) = self.spatial.update_pose(
+                        let was_present = self.spatial.get(&eid).is_some();
+                        if !was_present && self.spatial.len() >= crate::spatial::MAX_SPATIAL_ENTITIES {
+                            let fault = HealthFault {
+                                subsystem: "spatial:index".to_string(),
+                                severity: FaultSeverity::Warning,
+                                code: "SPATIAL_CAPACITY_FULL".to_string(),
+                                detail: format!(
+                                    "spatial index full ({}), skipped {}",
+                                    crate::spatial::MAX_SPATIAL_ENTITIES,
+                                    eid.as_str()
+                                ),
+                                tick: now_tick,
+                            };
+                            faults.push(fault.clone());
+                            emitted.push(self.stamp(now_tick, KernelEvent::FaultRecorded(fault)));
+                        } else if let Some((pose, sev)) = self.spatial.update_pose(
                             eid.clone(),
                             Vec3 {
                                 x: coordinates[0],
@@ -2941,7 +3023,7 @@ impl BrainKernel {
                     faults.push(fault.clone());
                     emitted.push(self.stamp(now_tick, KernelEvent::FaultRecorded(fault)));
                 } else {
-                    let evs = self.world.commit_entity(
+                    let evs = self.world.commit_entity_with_unknown(
                         self.next_seq,
                         obs.monotonic_capture_clock,
                         eid.clone(),
@@ -2951,6 +3033,7 @@ impl BrainKernel {
                         feats,
                         status,
                         obs_conf,
+                        obs_conf_is_unknown,
                         ProvenanceId::new(obs.observation_id.as_str()),
                         Some(format!("{}:{}", obs.body_identity.as_str(), obs.modality_channel)),
                         0.05,
@@ -3175,14 +3258,35 @@ impl BrainKernel {
             high_stakes,
         )?;
         let mut saw_contradiction = false;
+        let mut last_seq = None;
         let mut out = Vec::with_capacity(evs.len());
         for ev in evs {
             if matches!(ev, KernelEvent::ContradictionOpened(_)) {
                 saw_contradiction = true;
             }
-            out.push(self.stamp(tick, ev));
+            let s = self.stamp(tick, ev);
+            last_seq = Some(s.seq);
+            out.push(s);
+        }
+        if let Some(seq) = last_seq {
+            self.world.sync_cursor(seq, tick);
         }
         if saw_contradiction {
+            let ret_evs = self.world.retract_belief_cascade(
+                self.next_seq,
+                tick,
+                &entity_id,
+                "auto_contradiction_tms_cascade",
+            );
+            let mut ret_last_seq = None;
+            for rev in ret_evs {
+                let s = self.stamp(tick, rev);
+                ret_last_seq = Some(s.seq);
+                out.push(s);
+            }
+            if let Some(seq) = ret_last_seq {
+                self.world.sync_cursor(seq, tick);
+            }
             let mut local_faults = Vec::new();
             self.auto_resolve_multi_claim_contradictions(
                 tick,

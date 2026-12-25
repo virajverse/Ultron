@@ -175,18 +175,36 @@ fn test_per_body_hmac_auth_spoof_rejection_and_nonce_replay() {
     nrefs.push(("Authorization", "Bearer op-admin-token"));
     assert_eq!(http_raw(addr, "POST", "/step", nested_spoof, &nrefs).0, 403);
 
-    // H2: Tampered query string on signed GET `/events?from_seq=1&limit=2` -> 403!
-    let qh = sign_headers("cam_1", cam_secret, 4, "GET", "/events?from_seq=1&limit=2", "");
+    // H2: Tampered query string on signed GET `/intents/poll?limit=2` -> 403!
+    let qh = sign_headers("cam_1", cam_secret, 4, "GET", "/intents/poll?limit=2", "");
     let mut qrefs: Vec<(&str, &str)> = qh.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
     qrefs.push(("Authorization", "Bearer op-admin-token"));
-    assert_eq!(http_raw(addr, "GET", "/events?from_seq=1&limit=99", "", &qrefs).0, 403);
-    assert_eq!(http_raw(addr, "GET", "/events?from_seq=1&limit=2", "", &qrefs).0, 200);
+    assert_eq!(http_raw(addr, "GET", "/intents/poll?limit=99", "", &qrefs).0, 403);
+    assert_eq!(http_raw(addr, "GET", "/intents/poll?limit=2", "", &qrefs).0, 200);
+
+    // AUD-R01: Bearer-only operator reads `/events` (200), `/state` (200), `/knowledge` (200) while body is paired;
+    // peripheral body HMAC WITHOUT Bearer gets 403!
+    assert_eq!(
+        http_raw(addr, "GET", "/events?from_seq=1&limit=2", "", &[("Authorization", "Bearer op-admin-token")]).0,
+        200
+    );
+    assert_eq!(
+        http_raw(addr, "GET", "/state", "", &[("Authorization", "Bearer op-admin-token")]).0,
+        200
+    );
+    assert_eq!(
+        http_raw(addr, "GET", "/knowledge", "", &[("Authorization", "Bearer op-admin-token")]).0,
+        200
+    );
+    let ev_body_only = sign_headers("cam_1", cam_secret, 5, "GET", "/events?from_seq=1&limit=2", "");
+    let ebrefs: Vec<(&str, &str)> = ev_body_only.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
+    assert_eq!(http_raw(addr, "GET", "/events?from_seq=1&limit=2", "", &ebrefs).0, 401);
 
     // Note: nonce 4 persisted to disk -> restart MUST still reject replayed nonce 4!
     srv.join();
     let _ = acc.join();
 
-    // C2: Operator routes refuse unauthenticated calls when body auth is enforced & no Bearer token!
+    // C2 + AUD-R02: Operator AND exempt read routes refuse unauthenticated calls when body auth is enforced & no Bearer token!
     let mut rt2 = UltronRuntime::open_or_genesis(&dir.0, SelfId::new("u-auth"), InnatePriors::genesis()).unwrap();
     rt2.load_body_secrets_json(&format!(r#"{{"cam_1":"{}"}}"#, encode_hex_lower(cam_secret))).unwrap();
     let listener2 = TcpListener::bind("127.0.0.1:0").unwrap();
@@ -195,14 +213,20 @@ fn test_per_body_hmac_auth_spoof_rejection_and_nonce_replay() {
     assert_eq!(http_raw(addr2, "POST", "/backup", "{}", &[]).0, 403);
     assert_eq!(http_raw(addr2, "POST", "/shutdown", "", &[]).0, 403);
     assert_eq!(http_raw(addr2, "GET", "/memory/search?q=x", "", &[]).0, 403);
+    assert_eq!(http_raw(addr2, "GET", "/metrics", "", &[]).0, 403);
+    assert_eq!(http_raw(addr2, "GET", "/language/lookup?token=x", "", &[]).0, 403);
+    assert_eq!(http_raw(addr2, "GET", "/body/calibration?body_id=cam_1", "", &[]).0, 403);
+    assert_eq!(http_raw(addr2, "GET", "/body/auth/status", "", &[]).0, 403);
+    assert_eq!(http_raw(addr2, "GET", "/spatial/radius?x=0&y=0&z=0&radius=1", "", &[]).0, 403);
+    assert_eq!(http_raw(addr2, "GET", "/spatial/occlusion?entity_id=x", "", &[]).0, 403);
     assert_eq!(http_raw(addr2, "POST", "/body/auth/register", r#"{"body_id":"evil","secret_hex":"0123456789abcdef0123456789abcdef"}"#, &[]).0, 403);
 
-    let replay_after_restart = sign_headers("cam_1", cam_secret, 4, "GET", "/events?from_seq=1&limit=2", "");
+    let replay_after_restart = sign_headers("cam_1", cam_secret, 4, "GET", "/intents/poll?limit=2", "");
     let rrefs: Vec<(&str, &str)> = replay_after_restart.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
-    assert_eq!(http_raw(addr2, "GET", "/events?from_seq=1&limit=2", "", &rrefs).0, 403);
-    let fresh_after_restart = sign_headers("cam_1", cam_secret, 5, "GET", "/events?from_seq=1&limit=2", "");
+    assert_eq!(http_raw(addr2, "GET", "/intents/poll?limit=2", "", &rrefs).0, 403);
+    let fresh_after_restart = sign_headers("cam_1", cam_secret, 6, "GET", "/intents/poll?limit=2", "");
     let frefs: Vec<(&str, &str)> = fresh_after_restart.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
-    assert_eq!(http_raw(addr2, "GET", "/events?from_seq=1&limit=2", "", &frefs).0, 200);
+    assert_eq!(http_raw(addr2, "GET", "/intents/poll?limit=2", "", &frefs).0, 200);
     srv2.join();
     let _ = acc2.join();
 }

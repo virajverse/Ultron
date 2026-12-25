@@ -55,7 +55,17 @@ impl EarOrgan {
         pcm_i16_le: &[u8],
         intra: &IntraBodySignals,
     ) -> Result<(Option<CochleaFeatures>, VadState, String), String> {
-        self.process_internal(pcm_i16_le, None, intra)
+        self.process_internal(pcm_i16_le, None, intra, None)
+    }
+
+    /// Mono PCM chunk entry point with live foreground window title for privacy masking (`AUD-C03`).
+    pub fn process_pcm_chunk_with_title(
+        &mut self,
+        pcm_i16_le: &[u8],
+        intra: &IntraBodySignals,
+        active_window_title: Option<&str>,
+    ) -> Result<(Option<CochleaFeatures>, VadState, String), String> {
+        self.process_internal(pcm_i16_le, None, intra, active_window_title)
     }
 
     /// Stereo PCM chunk entry point (interleaved `[L, R, L, R, ...]` little-endian `i16`).
@@ -86,7 +96,7 @@ impl EarOrgan {
             self.cochlea.sample_rate_hz,
             self.mic_spacing_m,
         );
-        let (feat, vad_state, obs) = self.process_internal(&mono_bytes, az, intra)?;
+        let (feat, vad_state, obs) = self.process_internal(&mono_bytes, az, intra, None)?;
         Ok((feat, vad_state, az, obs))
     }
 
@@ -95,6 +105,7 @@ impl EarOrgan {
         mono_pcm_le: &[u8],
         azimuth_rad: Option<f64>,
         intra: &IntraBodySignals,
+        active_window_title: Option<&str>,
     ) -> Result<(Option<CochleaFeatures>, VadState, String), String> {
         let ts = now_unix_ns();
         self.last_shm_error = None;
@@ -117,7 +128,7 @@ impl EarOrgan {
         match self.link.check_capture_consent_in_context(
             CapabilityKey::MicAmbient,
             intra.context,
-            None,
+            active_window_title,
         ) {
             PrivacyCheck::Permitted => {}
             PrivacyCheck::Masked {

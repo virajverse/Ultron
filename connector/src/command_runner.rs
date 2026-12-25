@@ -308,6 +308,7 @@ pub struct CommandRunner {
     wal: IntentWal,
     locks: ActuatorLockTable,
     aborted_intents: BTreeSet<String>,
+    aborted_order: VecDeque<String>,
     failed_groups: VecDeque<String>,
     pub e_stop: Arc<AtomicBool>,
 }
@@ -318,6 +319,7 @@ impl CommandRunner {
             wal: IntentWal::open(wal_path)?,
             locks: ActuatorLockTable::default(),
             aborted_intents: BTreeSet::new(),
+            aborted_order: VecDeque::new(),
             failed_groups: VecDeque::new(),
             e_stop: Arc::new(AtomicBool::new(false)),
         })
@@ -342,10 +344,30 @@ impl CommandRunner {
     }
 
     pub fn mark_aborted(&mut self, intent_id: impl Into<String>) {
-        if self.aborted_intents.len() >= 1024 {
-            let _ = self.aborted_intents.pop_first();
+        let id = intent_id.into();
+        if self.aborted_intents.contains(&id) {
+            return;
         }
-        self.aborted_intents.insert(intent_id.into());
+        while self.aborted_intents.len() >= 1024 {
+            if let Some(oldest) = self.aborted_order.pop_front() {
+                self.aborted_intents.remove(&oldest);
+            } else {
+                break;
+            }
+        }
+        self.aborted_order.push_back(id.clone());
+        self.aborted_intents.insert(id);
+    }
+
+    fn take_aborted(&mut self, intent_id: &str) -> bool {
+        if self.aborted_intents.remove(intent_id) {
+            if let Some(pos) = self.aborted_order.iter().position(|x| x == intent_id) {
+                self.aborted_order.remove(pos);
+            }
+            true
+        } else {
+            false
+        }
     }
 
     /// Returns durable WAL entries waiting for HTTP 200/202 outcome acknowledgment (`AUD-H38b`).
@@ -383,7 +405,7 @@ impl CommandRunner {
                 skipped_duplicate: false,
             }));
         }
-        if self.aborted_intents.remove(&cmd.intent_id) {
+        if self.take_aborted(&cmd.intent_id) {
             if let Some(ref gid) = cmd.coordination_group_id {
                 self.record_failed_group(gid.clone());
             }
@@ -607,7 +629,7 @@ impl CommandRunner {
                 skipped_duplicate: false,
             });
         }
-        if self.aborted_intents.remove(&cmd.intent_id) {
+        if self.take_aborted(&cmd.intent_id) {
             if let Some(ref gid) = cmd.coordination_group_id {
                 self.record_failed_group(gid.clone());
             }

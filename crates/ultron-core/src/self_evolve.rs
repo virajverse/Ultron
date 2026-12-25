@@ -22,7 +22,7 @@ use crate::learning::guard_constitutional_lock;
 use crate::memory::EpisodicMemory;
 use crate::metacognition::MetacognitionEngine;
 
-const MIN_REPLAY_EPISODES: usize = 6;
+const MIN_REPLAY_EPISODES: usize = 9;
 const MIN_IMPROVEMENT_MARGIN: f64 = 0.01;
 const ROLLBACK_REGRESSION_MARGIN: f64 = 0.04;
 
@@ -193,14 +193,10 @@ impl SelfEvolutionEngine {
             .skip(win_start)
             .filter(|e| domain_matches_key(e, domain_key))
             .count();
-        // `EpisodeRecordEvent` does not carry a dedicated `domain_key` field; when callers
-        // tag provenance/actions with `domain_key`, scope strictly to that domain, otherwise
-        // fall back to the bounded 64-episode window so logical buckets remain evaluable.
-        let effective_domain = if scoped_eps >= MIN_REPLAY_EPISODES {
-            domain_key
-        } else {
-            "autonomous"
-        };
+        // Strictly scope every domain key to its own episodes — never silently fall back
+        // cross-domain to `"autonomous"` (`AUD-B05`).
+        let effective_domain = domain_key;
+        let _ = scoped_eps;
         let domain_matches = |e: &crate::memory::EpisodeEntry| -> bool {
             domain_matches_key(e, effective_domain)
         };
@@ -223,8 +219,7 @@ impl SelfEvolutionEngine {
             };
         }
 
-        // Build disjoint filtered train/holdout splits inside the bounded 64-episode domain window
-        // so holdout never leaks into training score and cannot pass vacuously on Unknown/other-domain tails!
+        // Require a real disjoint holdout split on every evolution step (`AUD-B05`).
         let eligible_indices: Vec<usize> = memory
             .all()
             .iter()
@@ -236,6 +231,17 @@ impl SelfEvolutionEngine {
         let elig_n = eligible_indices.len();
         let split_k = (elig_n * 2) / 3;
         let use_holdout = split_k >= 4 && elig_n.saturating_sub(split_k) >= 3;
+        if !use_holdout {
+            return EvolutionOutcome {
+                evaluated: false,
+                promoted: false,
+                rolled_back: false,
+                incumbent_score: 0.0,
+                candidate_score: 0.0,
+                detail: format!("insufficient_holdout_split(elig={},k={})", elig_n, split_k),
+                event: None,
+            };
+        }
         let split_mid = if use_holdout {
             eligible_indices[split_k]
         } else {

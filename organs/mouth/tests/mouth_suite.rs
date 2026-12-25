@@ -201,3 +201,45 @@ fn test_mouth_no_self_cancel_fifo_priority_honest_lightweight_and_panic_guard() 
         let _ = std::fs::remove_file(&hi_wav);
     }
 }
+
+#[test]
+fn test_cancel_queued_and_pre_captured_expected_gen() {
+    let mut c = ConsentMatrix::default();
+    c.set(CapabilityKey::SpeakerTts, ConsentDecision::Allow);
+    let mut mouth = MouthOrgan::new(OrganBridgeLink::new(
+        SenseIdentity::new("b1", SenseOwner::User("viraj".into()), SenseContext::Office, None),
+        "mouth",
+        "local",
+        c,
+        None,
+        "CPU",
+    ));
+    let intra = IntraBodySignals::default();
+    assert!(mouth.enqueue(UtteranceRequest {
+        utterance_id: "q1".into(),
+        text: "first".into(),
+        priority: SpeechPriority::Normal,
+        target_body_id: None,
+    }));
+    assert!(mouth.enqueue(UtteranceRequest {
+        utterance_id: "q2".into(),
+        text: "second".into(),
+        priority: SpeechPriority::Normal,
+        target_body_id: None,
+    }));
+    assert!(mouth.cancel_queued("q1"), "queued q1 must cancel cleanly");
+    assert_eq!(mouth.peek_next_id(), Some("q2"));
+
+    let mut sink = RecordingSink {
+        spoken: Vec::new(),
+        bump_gen_on_speak: false,
+        should_panic: false,
+    };
+    let stale_gen = mouth.cancel_gen.load(Ordering::Acquire);
+    mouth.trigger_force_abort();
+    let cancelled = mouth
+        .speak_next_with_gen(&mut sink, &intra, Some(stale_gen))
+        .expect("must return Cancelled outcome");
+    assert_eq!(cancelled.execution_status, "Cancelled");
+    assert!(sink.spoken.is_empty(), "aborted utterance must NEVER invoke synthesizer");
+}

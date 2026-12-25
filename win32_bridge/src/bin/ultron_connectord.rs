@@ -19,7 +19,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use ultron_connector::command_runner::{AbortPolicyMode, CommandRunner, ExecutableCommand};
-use ultron_connector::consent::{CapabilityKey, ConsentDecision, ConsentMatrix};
+use ultron_connector::consent::{CapabilityKey, ConsentDecision, ConsentMatrix, PrivacyCheck};
 use ultron_connector::coupling::IntraBodySignals;
 use ultron_connector::diagnostics::{LatencyPercentiles, OrganTelemetrySnapshot, write_rolling_report};
 use ultron_connector::discovery::{HotplugDebouncer, PowerRecoveryEvent, handle_power_event};
@@ -67,19 +67,19 @@ fn decode_hex(hex: &str) -> Option<Vec<u8>> {
     Some(out)
 }
 
+struct LiveMouthEnv {
+    identity: SenseIdentity,
+    consent: ConsentMatrix,
+    time_sync: TimeSync,
+    privacy_sensitive: bool,
+    intra: IntraBodySignals,
+}
+
 enum MouthCmd {
     Enqueue {
         req: UtteranceRequest,
-        privacy_sensitive: bool,
-        intra: IntraBodySignals,
     },
-    UpdateEnv {
-        identity: SenseIdentity,
-        consent: ConsentMatrix,
-        time_sync: TimeSync,
-        privacy_sensitive: bool,
-        intra: IntraBodySignals,
-    },
+    Cancel(String),
     Stop,
 }
 
@@ -710,7 +710,7 @@ fn main() {
     } else {
         None
     };
-    let eye_ep_str = eye_sidecar
+    let mut eye_ep_str = eye_sidecar
         .as_ref()
         .map(|s| s.active_ep.clone())
         .unwrap_or_else(|| "none".to_string());
@@ -933,6 +933,16 @@ fn main() {
         })
     };
 
+    // Dedicated shared live environment for `Mouth` so consent revocation & privacy masking
+    // apply atomically with ZERO dropped `UpdateEnv` messages (`AUD-H02`)!
+    let mouth_live_env = Arc::new(Mutex::new(LiveMouthEnv {
+        identity: eye.link.identity.clone(),
+        consent: consent.clone(),
+        time_sync: eye.link.time_sync.clone(),
+        privacy_sensitive: true,
+        intra: IntraBodySignals::default(),
+    }));
+    let mouth_env_worker = Arc::clone(&mouth_live_env);
     // Dedicated async `Mouth` worker thread so slow Piper/SAPI5/Edge TTS NEVER starves
     // DXGI, 100 ms WASAPI capture, VAD barge-in, `AbortIntent`, or `PowerSuspend` (`AUD-C08`)!
     let (mouth_cmd_tx, mouth_cmd_rx) = mpsc::sync_channel::<MouthCmd>(32);
@@ -943,85 +953,59 @@ fn main() {
     let mouth_cg_worker = Arc::clone(&mouth_cancel_gen);
     let mouth_dropped_worker = Arc::clone(&mouth_dropped);
     let mouth_thread = thread::spawn(move || {
-        let mut cur_intra = IntraBodySignals::default();
         let mut prev_internal_drops = 0u64;
+        let handle_cmd = |cmd: MouthCmd, mouth: &mut MouthOrgan, res_tx: &mpsc::Sender<SpeechResult>| -> bool {
+            match cmd {
+                MouthCmd::Enqueue { req } => {
+                    let uid = req.utterance_id.clone();
+                    if !mouth.enqueue(req) {
+                        eprintln!("warning: mouth worker queue full or wrong target; dropped utterance");
+                        let _ = res_tx.send(SpeechResult {
+                            utterance_id: uid,
+                            execution_status: "RejectedPrecondition",
+                            played_ms: 0,
+                            used_lightweight_voice: false,
+                            backend_used: "none",
+                            detail: Some("mouth_queue_full_or_wrong_target".to_string()),
+                        });
+                    }
+                    true
+                }
+                MouthCmd::Cancel(uid) => {
+                    if mouth.cancel_queued(&uid) {
+                        let _ = res_tx.send(SpeechResult {
+                            utterance_id: uid,
+                            execution_status: "Cancelled",
+                            played_ms: 0,
+                            used_lightweight_voice: false,
+                            backend_used: "none",
+                            detail: Some("aborted_while_queued".to_string()),
+                        });
+                    }
+                    true
+                }
+                MouthCmd::Stop => false,
+            }
+        };
         while !mouth_stop.load(Ordering::Acquire) {
             loop {
                 match mouth_cmd_rx.try_recv() {
-                    Ok(MouthCmd::Enqueue {
-                        req,
-                        privacy_sensitive,
-                        intra,
-                    }) => {
-                        hybrid_synth.privacy_sensitive = privacy_sensitive;
-                        cur_intra = intra;
-                        let uid = req.utterance_id.clone();
-                        if !mouth.enqueue(req) {
-                            eprintln!("warning: mouth worker queue full or wrong target; dropped utterance");
-                            let _ = mouth_res_tx.send(SpeechResult {
-                                utterance_id: uid,
-                                execution_status: "RejectedPrecondition",
-                                played_ms: 0,
-                                used_lightweight_voice: false,
-                                backend_used: "none",
-                                detail: Some("mouth_queue_full_or_wrong_target".to_string()),
-                            });
+                    Ok(cmd) => {
+                        if !handle_cmd(cmd, &mut mouth, &mouth_res_tx) {
+                            return;
                         }
                     }
-                    Ok(MouthCmd::UpdateEnv {
-                        identity,
-                        consent,
-                        time_sync,
-                        privacy_sensitive,
-                        intra,
-                    }) => {
-                        mouth.link.identity = identity;
-                        mouth.link.consent = consent;
-                        mouth.link.time_sync = time_sync;
-                        hybrid_synth.privacy_sensitive = privacy_sensitive;
-                        cur_intra = intra;
-                    }
-                    Ok(MouthCmd::Stop) => return,
                     Err(mpsc::TryRecvError::Empty) => break,
                     Err(mpsc::TryRecvError::Disconnected) => return,
                 }
             }
             if mouth.pending_len() == 0 {
                 match mouth_cmd_rx.recv_timeout(Duration::from_millis(25)) {
-                    Ok(MouthCmd::Enqueue {
-                        req,
-                        privacy_sensitive,
-                        intra,
-                    }) => {
-                        hybrid_synth.privacy_sensitive = privacy_sensitive;
-                        cur_intra = intra;
-                        let uid = req.utterance_id.clone();
-                        if !mouth.enqueue(req) {
-                            eprintln!("warning: mouth worker queue full or wrong target; dropped utterance");
-                            let _ = mouth_res_tx.send(SpeechResult {
-                                utterance_id: uid,
-                                execution_status: "RejectedPrecondition",
-                                played_ms: 0,
-                                used_lightweight_voice: false,
-                                backend_used: "none",
-                                detail: Some("mouth_queue_full_or_wrong_target".to_string()),
-                            });
+                    Ok(cmd) => {
+                        if !handle_cmd(cmd, &mut mouth, &mouth_res_tx) {
+                            return;
                         }
                     }
-                    Ok(MouthCmd::UpdateEnv {
-                        identity,
-                        consent,
-                        time_sync,
-                        privacy_sensitive,
-                        intra,
-                    }) => {
-                        mouth.link.identity = identity;
-                        mouth.link.consent = consent;
-                        mouth.link.time_sync = time_sync;
-                        hybrid_synth.privacy_sensitive = privacy_sensitive;
-                        cur_intra = intra;
-                    }
-                    Ok(MouthCmd::Stop) => return,
                     Err(mpsc::RecvTimeoutError::Timeout) => continue,
                     Err(mpsc::RecvTimeoutError::Disconnected) => return,
                 }
@@ -1032,14 +1016,30 @@ fn main() {
                     .fetch_add(cur_internal_drops - prev_internal_drops, Ordering::Relaxed);
                 prev_internal_drops = cur_internal_drops;
             }
+            let cur_intra = if let Ok(env) = mouth_env_worker.lock() {
+                mouth.link.identity = env.identity.clone();
+                mouth.link.consent = env.consent.clone();
+                mouth.link.time_sync = env.time_sync.clone();
+                hybrid_synth.privacy_sensitive = env.privacy_sensitive;
+                env.intra.clone()
+            } else {
+                // Lock poisoned -> fail closed to Deny!
+                let mut deny_all = ConsentMatrix::default();
+                for cap in CapabilityKey::ALL {
+                    deny_all.set(cap, ConsentDecision::Deny);
+                }
+                mouth.link.consent = deny_all;
+                hybrid_synth.privacy_sensitive = true;
+                IntraBodySignals::default()
+            };
             hybrid_synth.set_online_enabled(mouth_online.load(Ordering::Acquire));
+            let expected_gen = mouth_cg_worker.load(Ordering::Acquire);
             if let Some(next_id) = mouth.peek_next_id().map(str::to_string) {
-                let speech_gen = mouth_cg_worker.load(Ordering::Acquire);
                 if let Ok(mut g) = mouth_speech_id.lock() {
-                    *g = Some((next_id, speech_gen));
+                    *g = Some((next_id, expected_gen));
                 }
             }
-            let spoken_res = mouth.speak_next(&mut hybrid_synth, &cur_intra);
+            let spoken_res = mouth.speak_next_with_gen(&mut hybrid_synth, &cur_intra, Some(expected_gen));
             if let Ok(mut g) = mouth_speech_id.lock() {
                 *g = None;
             }
@@ -1114,6 +1114,31 @@ fn main() {
                     );
                 }
             }
+            // Flush in-flight async `speak_tts` WAL entries so they never stay stuck as `Dispatched` (`AUD-H02`).
+            for (iid, cmd) in std::mem::take(&mut in_flight_speak_intents) {
+                if let Ok(out) = runner.complete_async_intent(
+                    &cmd,
+                    "LocalReflexOverride",
+                    None,
+                    Some("local_estop_kill_switch".to_string()),
+                    "critical",
+                ) {
+                    if let Ok(st) = post_outcome_report(
+                        &transport,
+                        &iid,
+                        out.execution_status,
+                        cur_tick,
+                        out.reflex_reason.as_deref(),
+                        out.observed_post_state_ref.as_deref(),
+                        "{}",
+                        out.priority,
+                    ) {
+                        if st == 200 || st == 202 {
+                            let _ = runner.mark_outcome_acked(&iid);
+                        }
+                    }
+                }
+            }
             let estop_obs = ear.link.build_absent_observation(
                 "body_estop",
                 "system",
@@ -1172,6 +1197,7 @@ fn main() {
                         OsLifecycleEvent::PowerSuspend => {
                             let _ = handle_power_event(PowerRecoveryEvent::Suspend, &mut f, &mut id, now_unix_ms());
                             suspended = true;
+                            mouth_cancel_gen.fetch_add(1, Ordering::AcqRel);
                             if dxgi.take().is_some() {
                                 capacity.sensor_channels.release(1.0);
                             }
@@ -1251,7 +1277,32 @@ fn main() {
                 json_escape(&body_id),
                 ch_json.join(",")
             );
-            let _ = transport.send_capability(&recap_body);
+            let recap_t0 = Instant::now();
+            let recap_w0 = now_unix_ms() as f64;
+            match transport.send_capability(&recap_body) {
+                Ok(resp) if resp.status == 200 => {
+                    let rtt_ms = recap_t0.elapsed().as_secs_f64() * 1000.0;
+                    if let Ok(v) = parse_json(&resp.body) {
+                        if let Some(o) = v.as_obj() {
+                            if let (Some(epoch), Some(st_ms), Some(tk)) = (
+                                o.get("server_epoch").and_then(JsonVal::as_u64),
+                                o.get("server_time_ms").and_then(JsonVal::as_f64),
+                                o.get("server_tick").and_then(JsonVal::as_u64),
+                            ) {
+                                if let Ok(mut ts) = ts_shared.lock() {
+                                    ts.record_roundtrip(recap_w0, recap_w0 + rtt_ms, st_ms, tk, epoch);
+                                }
+                            }
+                        }
+                    }
+                }
+                Ok(resp) => {
+                    eprintln!("warning: recap /capability rejected HTTP {} body={}", resp.status, resp.body);
+                }
+                Err(e) => {
+                    eprintln!("warning: recap /capability failed: {}", e);
+                }
+            }
             sync_tf_from_runtime(&mut tf_tree, transport.as_ref(), &mut tf_edges_count);
         }
 
@@ -1280,13 +1331,19 @@ fn main() {
         };
         let cur_privacy = eye.link.identity.context.is_privacy_sensitive()
             || ultron_connector::consent::is_sensitive_window_title(active_title.as_deref());
-        let _ = mouth_cmd_tx.try_send(MouthCmd::UpdateEnv {
-            identity: eye.link.identity.clone(),
-            consent: consent.clone(),
-            time_sync: eye.link.time_sync.clone(),
-            privacy_sensitive: cur_privacy,
-            intra: intra.clone(),
-        });
+        // Cancel active speech immediately when `SpeakerTts` consent is revoked (`AUD-H02`).
+        if consent.get(CapabilityKey::SpeakerTts) != ConsentDecision::Allow
+            && mouth_speaking_flag.load(Ordering::Acquire)
+        {
+            mouth_cancel_gen.fetch_add(1, Ordering::AcqRel);
+        }
+        if let Ok(mut env) = mouth_live_env.lock() {
+            env.identity = eye.link.identity.clone();
+            env.consent = consent.clone();
+            env.time_sync = eye.link.time_sync.clone();
+            env.privacy_sensitive = cur_privacy;
+            env.intra = intra.clone();
+        }
 
         // Drain completed utterances from the async `Mouth` worker thread and finish WAL/outcomes!
         while let Ok(sr) = mouth_res_rx.try_recv() {
@@ -1351,6 +1408,7 @@ fn main() {
         let mut non_aborts = Vec::new();
         for msg in drained {
             if let DownlinkMsg::AbortIntent(iid) = msg {
+                let _ = mouth_cmd_tx.try_send(MouthCmd::Cancel(iid.clone()));
                 runner.mark_aborted(iid);
             } else {
                 non_aborts.push(msg);
@@ -1377,8 +1435,6 @@ fn main() {
                             priority,
                             target_body_id,
                         },
-                        privacy_sensitive: cur_privacy,
-                        intra: intra.clone(),
                     }) {
                         mouth_dropped.fetch_add(1, Ordering::Relaxed);
                         eprintln!("warning: dropped outbound_comm id={} ({})", id, e);
@@ -1402,7 +1458,7 @@ fn main() {
                 } => {
                     if let Some(ref target) = target_body_selection {
                         if target != &body_id {
-                            let _ = post_outcome_report(
+                            if let Ok(st) = post_outcome_report(
                                 &transport,
                                 &intent_id,
                                 "RejectedPrecondition",
@@ -1411,13 +1467,16 @@ fn main() {
                                 None,
                                 "{}",
                                 "normal",
-                            );
-                            outcomes_sent += 1;
+                            ) {
+                                if st == 200 || st == 202 {
+                                    outcomes_sent += 1;
+                                }
+                            }
                             continue;
                         }
                     }
                     let Some(max_effort_val) = max_effort else {
-                        let _ = post_outcome_report(
+                        if let Ok(st) = post_outcome_report(
                             &transport,
                             &intent_id,
                             "RejectedPrecondition",
@@ -1426,8 +1485,11 @@ fn main() {
                             None,
                             "{}",
                             "normal",
-                        );
-                        outcomes_sent += 1;
+                        ) {
+                            if st == 200 || st == 202 {
+                                outcomes_sent += 1;
+                            }
+                        }
                         continue;
                     };
 
@@ -1442,7 +1504,7 @@ fn main() {
                         };
                         match parsed {
                             Err(reason) => {
-                                let _ = post_outcome_report(
+                                if let Ok(st) = post_outcome_report(
                                     &transport,
                                     &intent_id,
                                     "RejectedPrecondition",
@@ -1451,8 +1513,11 @@ fn main() {
                                     None,
                                     "{}",
                                     "normal",
-                                );
-                                outcomes_sent += 1;
+                                ) {
+                                    if st == 200 || st == 202 {
+                                        outcomes_sent += 1;
+                                    }
+                                }
                             }
                             Ok(enabled) => {
                                 let cmd = ExecutableCommand {
@@ -1515,7 +1580,7 @@ fn main() {
                                         }
                                     }
                                     Err(e) => {
-                                        let _ = post_outcome_report(
+                                        if let Ok(st) = post_outcome_report(
                                             &transport,
                                             &intent_id,
                                             "Failed",
@@ -1524,8 +1589,11 @@ fn main() {
                                             None,
                                             "{}",
                                             "normal",
-                                        );
-                                        outcomes_sent += 1;
+                                        ) {
+                                            if st == 200 || st == 202 {
+                                                outcomes_sent += 1;
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -1577,8 +1645,6 @@ fn main() {
                                             priority: SpeechPriority::Normal,
                                             target_body_id: Some(body_id.clone()),
                                         },
-                                        privacy_sensitive: cur_privacy,
-                                        intra: intra.clone(),
                                     }) {
                                         Ok(()) => {
                                             in_flight_speak_intents.insert(intent_id, cmd);
@@ -1629,7 +1695,7 @@ fn main() {
                                 }
                             }
                         } else {
-                            let _ = post_outcome_report(
+                            if let Ok(st) = post_outcome_report(
                                 &transport,
                                 &intent_id,
                                 "RejectedPrecondition",
@@ -1638,8 +1704,11 @@ fn main() {
                                 None,
                                 "{}",
                                 "normal",
-                            );
-                            outcomes_sent += 1;
+                            ) {
+                                if st == 200 || st == 202 {
+                                    outcomes_sent += 1;
+                                }
+                            }
                         }
                     } else if effect == "mouse_move" {
                         if let (Some(rx), Some(ry)) = (x, y) {
@@ -1688,7 +1757,7 @@ fn main() {
                                     }
                                 }
                                 Err(e) => {
-                                    let _ = post_outcome_report(
+                                    if let Ok(st) = post_outcome_report(
                                         &transport,
                                         &intent_id,
                                         "RejectedPrecondition",
@@ -1697,12 +1766,15 @@ fn main() {
                                         None,
                                         "{}",
                                         "normal",
-                                    );
-                                    outcomes_sent += 1;
+                                    ) {
+                                        if st == 200 || st == 202 {
+                                            outcomes_sent += 1;
+                                        }
+                                    }
                                 }
                             }
                         } else {
-                            let _ = post_outcome_report(
+                            if let Ok(st) = post_outcome_report(
                                 &transport,
                                 &intent_id,
                                 "RejectedPrecondition",
@@ -1711,11 +1783,14 @@ fn main() {
                                 None,
                                 "{}",
                                 "normal",
-                            );
-                            outcomes_sent += 1;
+                            ) {
+                                if st == 200 || st == 202 {
+                                    outcomes_sent += 1;
+                                }
+                            }
                         }
                     } else {
-                        let _ = post_outcome_report(
+                        if let Ok(st) = post_outcome_report(
                             &transport,
                             &intent_id,
                             "RejectedPrecondition",
@@ -1724,8 +1799,11 @@ fn main() {
                             None,
                             "{}",
                             "normal",
-                        );
-                        outcomes_sent += 1;
+                        ) {
+                            if st == 200 || st == 202 {
+                                outcomes_sent += 1;
+                            }
+                        }
                     }
                 }
             }
@@ -1736,7 +1814,9 @@ fn main() {
         if let Some(ref mic) = wasapi {
             if let Ok(pcm) = mic.read_mono_i16_le() {
                 if pcm.len() >= 1024 && (pcm.len() % 2 == 0) {
-                    if let Ok((feat_opt, vad_state, obs_json)) = ear.process_pcm_chunk(&pcm, &intra) {
+                    if let Ok((feat_opt, vad_state, obs_json)) =
+                        ear.process_pcm_chunk_with_title(&pcm, &intra, active_title.as_deref())
+                    {
                         if let Some(ref feat) = feat_opt {
                             last_noise_floor_db = Some(feat.noise_floor_db);
                         }
@@ -1753,9 +1833,23 @@ fn main() {
                                     );
                                 }
                             }
-                            // Offline Silero VAD v6 + faster-whisper speech segmentation (strictly consent-gated).
+                            // Strictly gate buffering + Whisper transcription on live `MicStt` consent (`AUD-C03`)!
+                            let stt_permitted = ear.link.check_capture_consent_in_context(
+                                CapabilityKey::MicStt,
+                                intra.context,
+                                active_title.as_deref(),
+                            ) == PrivacyCheck::Permitted;
                             let mut drop_sidecar = false;
-                            if let Some(ref mut sc) = ear_sidecar {
+                            if !stt_permitted {
+                                if ear_in_speech || !ear_speech_buf.is_empty() {
+                                    ear_speech_buf.clear();
+                                    ear_in_speech = false;
+                                    ear_silence_chunks = 0;
+                                    if let Some(ref mut sc) = ear_sidecar {
+                                        let _ = sc.reset_vad();
+                                    }
+                                }
+                            } else if let Some(ref mut sc) = ear_sidecar {
                                 match sc.vad_speech_prob_le(&pcm, ear_sr) {
                                     Ok(prob) => {
                                         let allow_feed = !intra.mouth_speaking || vad_state != VadState::Silence;
@@ -1877,13 +1971,33 @@ fn main() {
                     let teacher_opt = eye_sidecar
                         .as_mut()
                         .map(|s| s as &mut dyn VisionTeacher);
-                    let eye_res = eye.process_frame_with_teacher(
+                    let mut eye_res = eye.process_frame_with_teacher(
                         &frame.as_raw_image(),
                         CapabilityKey::ScreenCapture,
-                        active_title,
+                        active_title.clone(),
                         &intra,
                         teacher_opt,
                     );
+                    if let Err(ref e) = eye_res {
+                        if eye_sidecar.is_some() {
+                            eprintln!(
+                                "warning: eye_sidecar failed ({}); disabling sidecar and falling back to DSP",
+                                e
+                            );
+                            eye_sidecar = None;
+                            eye_ep_str = "CPU".to_string();
+                            eye.link.active_ep = "CPU".to_string();
+                            eye_res = eye.process_frame_with_teacher(
+                                &frame.as_raw_image(),
+                                CapabilityKey::ScreenCapture,
+                                active_title,
+                                &intra,
+                                None,
+                            );
+                        } else {
+                            eprintln!("warning: eye DSP process_frame failed: {}", e);
+                        }
+                    }
                     if let Ok((sum_opt, _dets, obs_json)) = eye_res {
                         let is_absent = obs_json.contains("\"absent_signal\"");
                         let should_send = match sum_opt {
@@ -1927,8 +2041,19 @@ fn main() {
                 }
                 Ok(DxgiCaptureOutcome::Timeout) => {}
                 Ok(DxgiCaptureOutcome::AccessLost) => {
-                    eprintln!("DXGI_ERROR_ACCESS_LOST — reinitializing duplicator");
+                    eprintln!("DXGI_ERROR_ACCESS_LOST — releasing slot & reinitializing duplicator");
+                    drop(dxgi.take());
+                    capacity.sensor_channels.release(1.0);
+                    if let Ok(mut f) = fsm_shared.lock() {
+                        let _ = f.transition(OrganState::Recovering, "dxgi_access_lost", now_unix_ms(), false);
+                    }
                     dxgi = DxgiDuplicator::open_primary().ok();
+                    if dxgi.is_some() {
+                        let _ = capacity.sensor_channels.try_reserve(1.0);
+                        if let Ok(mut f) = fsm_shared.lock() {
+                            let _ = f.transition(OrganState::Streaming, "dxgi_recovered", now_unix_ms(), false);
+                        }
+                    }
                 }
                 Err(e) => {
                     eprintln!("DXGI error: {}", e);

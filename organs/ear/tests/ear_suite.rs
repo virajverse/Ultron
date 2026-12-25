@@ -257,13 +257,16 @@ fn test_hung_sidecar_rpc_times_out_and_kills_child() {
         "import json,sys,time\nsys.stdout.write(json.dumps({'ok':True,'model_id':'hang','active_ep':'CPU','stt_ready':True,'vad_ready':True})+'\\n')\nsys.stdout.flush()\n_=sys.stdin.readline()\ntime.sleep(120)\n",
     )
     .unwrap();
-    let vad = PathBuf::from(r"E:\ULTRON\models\ear\silero_vad\silero_vad_v6.onnx");
-    let whisper = PathBuf::from(r"E:\ULTRON\models\ear\faster-whisper-tiny");
-    let py = PathBuf::from(r"E:\Taliyo Tech\VirajVerse\Brain_Mind\.venv\Scripts\python.exe");
-    if !(py.is_file() && vad.is_file() && whisper.is_dir()) {
-        let _ = std::fs::remove_file(&script);
-        return;
-    }
+    let vad = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("sidecar").join("ear_ml_sidecar.py");
+    let whisper = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let py = std::env::var_os("ULTRON_PYTHON")
+        .map(PathBuf::from)
+        .filter(|p| p.is_file())
+        .or_else(|| {
+            let p = PathBuf::from(r"E:\Taliyo Tech\VirajVerse\Brain_Mind\.venv\Scripts\python.exe");
+            p.is_file().then_some(p)
+        })
+        .unwrap_or_else(|| PathBuf::from("python"));
 
     let mut sc = EarMlSidecar::spawn_with_timeouts(
         &EarSidecarConfig {

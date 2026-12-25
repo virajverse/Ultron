@@ -177,9 +177,13 @@ fn test_eye_privacy_blocks_shm_occlusion_stride_and_live_e2e() {
     assert_eq!(eye.link.send_observation(&conn, &obs_2).unwrap(), 200, "{}", obs_2);
     assert_eq!(eye.link.send_observation(&conn, &obs_w).unwrap(), 200, "{}", obs_w);
     assert_eq!(eye.link.send_observation(&conn, &obs_upi).unwrap(), 200, "{}", obs_upi);
-    let ev = conn.get("/events?from_seq=1&limit=20", Duration::from_secs(2)).unwrap();
+    let ev = op.get("/events?from_seq=1&limit=20", Duration::from_secs(2)).unwrap();
     assert_eq!(ev.status, 200);
-    assert!(ev.body.contains("ObservationReceived") || ev.body.contains("events"));
+    assert!(
+        ev.body.contains("WorldEntityUpserted") && ev.body.contains("eye_body"),
+        "expected real persisted eye_body WorldEntityUpserted events: {}",
+        ev.body
+    );
 }
 
 #[test]

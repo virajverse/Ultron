@@ -347,35 +347,32 @@ impl DecisionEngine {
                         adjusted_commit_floor.max(0.75)
                     ),
                 )
-            } else if conf_val >= adjusted_commit_floor {
-                (
-                    DecisionRegime::AutonomousCommit,
-                    true,
-                    format!(
-                        "confidence({:.2}) >= calibrated_floor({:.2})",
-                        conf_val, adjusted_commit_floor
-                    ),
-                )
-            } else if chosen.0.reversibility == ReversibilityClass::Reversible
-                && chosen.0.is_epistemic_probe
-            {
-                (
-                    DecisionRegime::EpistemicProbe,
-                    true,
-                    format!(
-                        "below_commit_floor({:.2} < {:.2})_explicit_reversible_probe",
-                        conf_val, adjusted_commit_floor
-                    ),
-                )
             } else {
-                (
-                    DecisionRegime::SafeHoldOrAbort,
-                    false,
-                    format!(
-                        "below_commit_floor({:.2} < {:.2})_safe_hold",
-                        conf_val, adjusted_commit_floor
-                    ),
-                )
+                let required_floor =
+                    if chosen.0.reversibility == ReversibilityClass::PartiallyReversible {
+                        adjusted_commit_floor.max(0.75)
+                    } else {
+                        adjusted_commit_floor
+                    };
+                if conf_val >= required_floor {
+                    (
+                        DecisionRegime::AutonomousCommit,
+                        true,
+                        format!(
+                            "confidence({:.2}) >= required_floor({:.2})",
+                            conf_val, required_floor
+                        ),
+                    )
+                } else {
+                    (
+                        DecisionRegime::SafeHoldOrAbort,
+                        false,
+                        format!(
+                            "below_commit_floor({:.2} < {:.2})_safe_hold",
+                            conf_val, required_floor
+                        ),
+                    )
+                }
             }
         };
 

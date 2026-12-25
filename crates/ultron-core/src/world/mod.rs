@@ -197,6 +197,44 @@ impl SingleWorld {
         staleness_rate_per_tick: f64,
         high_stakes: bool,
     ) -> Result<Vec<KernelEvent>, KernelError> {
+        self.commit_entity_with_unknown(
+            seq,
+            tick,
+            entity_id,
+            stratum,
+            label,
+            attributes,
+            features,
+            status,
+            confidence,
+            false,
+            provenance,
+            source_id,
+            staleness_rate_per_tick,
+            high_stakes,
+        )
+    }
+
+    /// Commits an entity while distinguishing genuine `ReliabilityOrUnknown::Unknown` from
+    /// calibrated `0.0` so Unknown readings never coerce to `logit(0.05)` (`AUD-B01`).
+    #[allow(clippy::too_many_arguments)]
+    pub fn commit_entity_with_unknown(
+        &mut self,
+        seq: CausalSeq,
+        tick: MonotonicTick,
+        entity_id: EntityId,
+        stratum: WorldStratum,
+        label: String,
+        attributes: BTreeMap<String, String>,
+        features: FeatureMap,
+        status: EpistemicStatus,
+        confidence: Reliability,
+        is_confidence_unknown: bool,
+        provenance: ProvenanceId,
+        source_id: Option<String>,
+        staleness_rate_per_tick: f64,
+        high_stakes: bool,
+    ) -> Result<Vec<KernelEvent>, KernelError> {
         if provenance.is_empty() {
             return Err(KernelError::MissingProvenance("entity commit".to_string()));
         }
@@ -275,15 +313,28 @@ impl SingleWorld {
             let in_overflow_bloom = existing.source_ids.len() >= MAX_TRACKED_SOURCES
                 && bloom_contains(&existing.source_overflow_bloom, &src_key);
             let is_independent_source = !in_exact_sources && !in_overflow_bloom;
-            let incoming_lr = logit(safe_clamp(confidence.get(), 0.05, 0.98, 0.5));
+            let incoming_lr = if is_confidence_unknown {
+                0.0
+            } else {
+                logit(safe_clamp(confidence.get(), 0.05, 0.98, 0.5))
+            };
             // Same source repeating itself gets heavily attenuated (0.15x) so a stuck sensor
             // cannot spoof multi-source corroboration — including sources beyond MAX_TRACKED_SOURCES!
             let source_weight = if is_independent_source { 1.0 } else { 0.15 };
 
-            // Anti-regression (`docs/03 §4.3`): a single non-Verified conflicting observation
-            // must NEVER silently overwrite a Verified belief — keep the conflict explicit!
-            let incoming_beats = if existing.status == EpistemicStatus::Verified
+            // Anti-regression (`docs/01 §3.4`, `docs/03 §4.3`):
+            // - Unknown readings never beat calibrated beliefs.
+            // - Non-Verified claims never silently overwrite Verified truth.
+            // - Hypotheses never silently overwrite grounded beliefs (preserve conflict explicitly!).
+            let incoming_beats = if is_confidence_unknown && existing.status.is_grounded_current() {
+                false
+            } else if existing.status == EpistemicStatus::Verified
                 && status != EpistemicStatus::Verified
+                && has_conflict
+            {
+                false
+            } else if existing.status.is_grounded_current()
+                && status == EpistemicStatus::Hypothesis
                 && has_conflict
             {
                 false
@@ -291,12 +342,19 @@ impl SingleWorld {
                 confidence.get() > existing.confidence.get()
                     || (status == EpistemicStatus::Verified
                         && existing.status != EpistemicStatus::Verified
+                        && !is_confidence_unknown
                         && confidence.get() >= existing.confidence.get())
             };
 
-            // Never let a new conflicting claim silently overwrite an already-`Contradicted` entity
-            // before explicit contradiction resolution (`AUD-C05` / `AUD-H06a`)!
-            if has_conflict && (!incoming_beats || existing.status == EpistemicStatus::Contradicted) {
+            // Preserve conflicting claims explicitly for grounded or contradicted entities
+            // (`AUD-B03`, `docs/01 §3.4`) unless a calibrated `Verified` claim upgrades non-Verified.
+            let must_preserve_conflict = has_conflict
+                && (existing.status.is_grounded_current()
+                    || existing.status == EpistemicStatus::Contradicted)
+                && !(status == EpistemicStatus::Verified
+                    && existing.status != EpistemicStatus::Verified
+                    && !is_confidence_unknown);
+            if has_conflict && (!incoming_beats || must_preserve_conflict) {
                 // Penalize existing log-odds by source-weighted opposing evidence, keeping conflict explicit.
                 let cid = self.next_contradiction_id();
                 let (target_key, existing_claim_val, incoming_claim_val, ex_fv, in_fv) =
@@ -345,20 +403,23 @@ impl SingleWorld {
                         }
                     }
                     mut_ent.status = EpistemicStatus::Contradicted;
-                    mut_ent.log_odds = apply_contradiction_penalty(
-                        mut_ent.log_odds,
-                        confidence,
-                        source_weight,
-                    );
-                    // Keep `confidence` synchronized with penalized `log_odds` so future
-                    // non-conflicting updates cannot silently beat a stale pre-conflict number!
-                    let penalized_p = safe_clamp(
-                        ultron_contracts::sigmoid(mut_ent.log_odds),
-                        0.005,
-                        0.995,
-                        0.5,
-                    );
-                    mut_ent.confidence = Reliability::new(penalized_p).unwrap_or(mut_ent.confidence);
+                    if !is_confidence_unknown {
+                        mut_ent.log_odds = apply_contradiction_penalty(
+                            mut_ent.log_odds,
+                            confidence,
+                            source_weight,
+                        );
+                        // Keep `confidence` synchronized with penalized `log_odds` so future
+                        // non-conflicting updates cannot silently beat a stale pre-conflict number!
+                        let penalized_p = safe_clamp(
+                            ultron_contracts::sigmoid(mut_ent.log_odds),
+                            0.005,
+                            0.995,
+                            0.5,
+                        );
+                        mut_ent.confidence =
+                            Reliability::new(penalized_p).unwrap_or(mut_ent.confidence);
+                    }
                 }
                 self.current_seq = seq;
                 self.current_tick = tick;
@@ -420,44 +481,55 @@ impl SingleWorld {
                 }
             }
 
-            let next_lo = if has_conflict && incoming_beats {
-                safe_clamp(incoming_lr, -MAX_LOG_ODDS, MAX_LOG_ODDS, 0.0)
+            let (next_lo, conf_out) = if is_confidence_unknown {
+                // Skip Bayesian LR update when incoming confidence is genuinely Unknown (`AUD-B01`).
+                (existing.log_odds, existing.confidence)
+            } else if has_conflict && incoming_beats {
+                (
+                    safe_clamp(incoming_lr, -MAX_LOG_ODDS, MAX_LOG_ODDS, 0.0),
+                    confidence,
+                )
             } else if is_independent_source {
                 // True signed Bayesian log-odds update: independent low-confidence evidence
                 // genuinely lowers belief (no upward-only `.max(0.0)` ratchet!).
-                safe_clamp(
+                let lo = safe_clamp(
                     existing.log_odds + incoming_lr,
                     -MAX_LOG_ODDS,
                     MAX_LOG_ODDS,
                     existing.log_odds,
-                )
+                );
+                let p = safe_clamp(sigmoid(lo), 0.005, 0.995, confidence.get());
+                (lo, Reliability::new(p).unwrap_or(confidence))
             } else {
                 // Same-source repeat uses bounded EWMA toward the sensor's calibrated reading
                 // so a stuck 0.70 sensor converges to 0.70 instead of ratcheting to 0.995!
-                safe_clamp(
+                let lo = safe_clamp(
                     (1.0 - SAME_SOURCE_EWMA_ALPHA) * existing.log_odds
                         + SAME_SOURCE_EWMA_ALPHA * incoming_lr,
                     -MAX_LOG_ODDS,
                     MAX_LOG_ODDS,
                     existing.log_odds,
-                )
-            };
-            // On repeated observations cap fused probability inside [0.005, 0.995] (Law 18).
-            let p = safe_clamp(sigmoid(next_lo), 0.005, 0.995, confidence.get());
-            let conf_out = if has_conflict && incoming_beats {
-                confidence
-            } else {
-                Reliability::new(p).unwrap_or(confidence)
+                );
+                let p = safe_clamp(sigmoid(lo), 0.005, 0.995, confidence.get());
+                (lo, Reliability::new(p).unwrap_or(confidence))
             };
             (next_lo, conf_out, sources, bloom, next_status)
         } else {
-            let lo = safe_clamp(
-                logit(safe_clamp(confidence.get(), 0.05, 0.98, 0.5)),
-                -MAX_LOG_ODDS,
-                MAX_LOG_ODDS,
-                0.0,
-            );
-            (lo, confidence, alloc::vec![src_key], [0u64; 4], status)
+            let (lo, init_conf) = if is_confidence_unknown {
+                // Uninformative prior log-odds (0.0) without fabricating 0.05 certainty (`AUD-B01`).
+                (0.0, Reliability::ZERO)
+            } else {
+                (
+                    safe_clamp(
+                        logit(safe_clamp(confidence.get(), 0.05, 0.98, 0.5)),
+                        -MAX_LOG_ODDS,
+                        MAX_LOG_ODDS,
+                        0.0,
+                    ),
+                    confidence,
+                )
+            };
+            (lo, init_conf, alloc::vec![src_key], [0u64; 4], status)
         };
 
         let merged_features = if let Some(existing) = &existing_opt {

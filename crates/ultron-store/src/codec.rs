@@ -1182,7 +1182,7 @@ impl<'a> Decoder<'a> {
                 let status = decode_status(self.read_u8()?)?;
                 let confidence = self.read_reliability()?;
                 let base_confidence = self.read_reliability()?;
-                let log_odds = self.read_f64()?;
+                let log_odds = self.read_finite_f64()?;
                 let source_ids = self.read_vec(|d| d.read_str())?;
                 let mut source_overflow_bloom = [0u64; 4];
                 for word in &mut source_overflow_bloom {
@@ -1190,7 +1190,10 @@ impl<'a> Decoder<'a> {
                 }
                 let provenance = ProvenanceId::new(self.read_str()?);
                 let last_observed_tick = MonotonicTick(self.read_u64()?);
-                let staleness_rate_per_tick = self.read_f64()?;
+                let staleness_rate_per_tick = self.read_finite_f64()?;
+                if staleness_rate_per_tick < 0.0 {
+                    return Err(err("negative staleness_rate_per_tick in WorldEntityUpserted"));
+                }
                 let is_decay_update = self.read_bool()?;
                 Ok(KernelEvent::WorldEntityUpserted(WorldEntityEvent {
                     entity_id,
@@ -1243,7 +1246,7 @@ impl<'a> Decoder<'a> {
                 incoming_source_id: self.read_str()?,
                 incoming_confidence: self.read_reliability()?,
                 incoming_evidence_count: self.read_u32()?,
-                incoming_source_weight: self.read_f64()?,
+                incoming_source_weight: self.read_finite_f64()?,
                 high_stakes_paused: self.read_bool()?,
                 provenance: ProvenanceId::new(self.read_str()?),
             })),
@@ -1261,7 +1264,7 @@ impl<'a> Decoder<'a> {
                 outcome_label: self.read_str()?,
                 effect_deltas: self.read_vec(|d| d.read_feature_effect())?,
                 is_intervention: self.read_bool()?,
-                weight: self.read_f64()?,
+                weight: self.read_finite_f64()?,
             })),
             8 => Ok(KernelEvent::EpisodeRecorded(EpisodeRecordEvent {
                 episode_id: EpisodeId::new(self.read_str()?),
@@ -1309,7 +1312,7 @@ impl<'a> Decoder<'a> {
                 confidence: self.read_reliability()?,
                 successes: self.read_u32()?,
                 contradictions: self.read_u32()?,
-                drift_score: self.read_f64()?,
+                drift_score: self.read_finite_f64()?,
                 counterexample_episodes: self.read_vec(|d| Ok(EpisodeId::new(d.read_str()?)))?,
                 source_episodes: self.read_vec(|d| Ok(EpisodeId::new(d.read_str()?)))?,
                 provenance: ProvenanceId::new(self.read_str()?),
@@ -1466,7 +1469,7 @@ impl<'a> Decoder<'a> {
                 contradictions_checked: self.read_usize()?,
                 rules_split: self.read_usize()?,
                 rules_merged: self.read_usize()?,
-                trigger_backlog_score: self.read_f64()?,
+                trigger_backlog_score: self.read_finite_f64()?,
             }),
             20 => {
                 let body_id = BodyId::new(self.read_str()?);
@@ -1516,7 +1519,7 @@ impl<'a> Decoder<'a> {
             22 => Ok(KernelEvent::LatentConceptUpserted(LatentConceptEvent {
                 concept_id: self.read_str()?,
                 member_predicates: self.read_vec(|d| d.read_feature_predicate())?,
-                pmi_bits: self.read_f64()?,
+                pmi_bits: self.read_finite_f64()?,
                 support: self.read_u32()?,
                 status: decode_status(self.read_u8()?)?,
                 confidence: self.read_reliability()?,
@@ -1527,7 +1530,13 @@ impl<'a> Decoder<'a> {
             24 => Ok(KernelEvent::CausalRegimeFlipped {
                 action: self.read_str()?,
                 regime_epoch: self.read_u64()?,
-                decay_factor: self.read_f64()?,
+                decay_factor: {
+                    let df = self.read_finite_f64()?;
+                    if !(0.0..=1.0).contains(&df) {
+                        return Err(err("decay_factor out of [0, 1] in CausalRegimeFlipped"));
+                    }
+                    df
+                },
                 keep_recent: self.read_usize()?,
                 context_predicates: self.read_vec(|d| d.read_feature_predicate())?,
             }),
@@ -1544,10 +1553,10 @@ impl<'a> Decoder<'a> {
             26 => Ok(KernelEvent::PolicyEvolved {
                 proposal_id: self.read_str()?,
                 parameter: self.read_str()?,
-                previous_value: self.read_f64()?,
-                new_value: self.read_f64()?,
-                incumbent_score: self.read_f64()?,
-                candidate_score: self.read_f64()?,
+                previous_value: self.read_finite_f64()?,
+                new_value: self.read_finite_f64()?,
+                incumbent_score: self.read_finite_f64()?,
+                candidate_score: self.read_finite_f64()?,
                 evidence_episodes: self.read_usize()?,
                 rationale: self.read_str()?,
                 snapshot: self.read_evolved_snapshot()?,
@@ -1632,7 +1641,7 @@ impl<'a> Decoder<'a> {
                 topic: self.read_str()?,
                 encounters: self.read_u32()?,
                 unknowns: self.read_u32()?,
-                familiarity_ema: self.read_f64()?,
+                familiarity_ema: self.read_finite_f64()?,
                 last_tick: MonotonicTick(self.read_u64()?),
             })),
             34 => Ok(KernelEvent::DialogueTurnRecorded(DialogueTurnEvent {

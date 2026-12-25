@@ -123,9 +123,10 @@ fn test_world_archive_label_override_replay_and_cap_512() {
     let eid = EntityId::new("sensor_tag");
 
     let mut seq = ultron_contracts::CausalSeq(1);
-    // 560 strictly stronger label overrides exercise both `apply_entity_event` archive parity AND 512 cap!
+    // 560 strictly stronger conflicting claims resolved explicitly exercise BOTH
+    // contradiction preservation (`AUD-B03`) AND `superseded_archive` 512 cap + replay parity!
     for i in 0..560u64 {
-        let conf = 0.40 + (i as f64) * 0.001;
+        let conf = 0.50 + (i as f64) * 0.0008;
         let status = EpistemicStatus::Observed;
         let evs = w_live
             .commit_entity(
@@ -144,8 +145,25 @@ fn test_world_archive_label_override_replay_and_cap_512() {
                 false,
             )
             .unwrap();
+        let mut ctr_id = None;
         for ev in evs {
+            if let KernelEvent::ContradictionOpened(ref ce) = ev {
+                ctr_id = Some(ce.contradiction_id.clone());
+            }
             log.push((seq, MonotonicTick(i + 1), ev));
+            seq = seq.next();
+        }
+        if let Some(cid) = ctr_id {
+            let rev = w_live
+                .resolve_contradiction(
+                    seq,
+                    MonotonicTick(i + 1),
+                    &cid,
+                    true,
+                    "corroborated_override".into(),
+                )
+                .unwrap();
+            log.push((seq, MonotonicTick(i + 1), rev));
             seq = seq.next();
         }
     }

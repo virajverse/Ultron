@@ -54,6 +54,7 @@ class SileroVadOnnx:
             self.h = np.zeros(tuple(int(d) if isinstance(d, int) else 1 for d in h_shape), dtype=np.float32)
             self.c = np.zeros(tuple(int(d) if isinstance(d, int) else 1 for d in c_shape), dtype=np.float32)
             self.sr_arr = np.array(16000, dtype=np.int64) if "sr" in self.input_names else None
+        self.remainder = np.zeros(0, dtype=np.float32)
 
     def reset(self):
         if self.context is not None:
@@ -63,18 +64,24 @@ class SileroVadOnnx:
         else:
             self.h.fill(0.0)
             self.c.fill(0.0)
+        self.remainder = np.zeros(0, dtype=np.float32)
 
     def prob_16k(self, pcm_f32: np.ndarray) -> float:
         if pcm_f32.size == 0:
             return 0.0
         win = self.win
+        # Keep FIFO remainder instead of zero-padding short tails into RNN context (`AUD-H01`).
+        if self.remainder.size > 0:
+            buf = np.concatenate([self.remainder, pcm_f32.astype(np.float32, copy=False)])
+        else:
+            buf = pcm_f32.astype(np.float32, copy=False)
+        full_len = (buf.size // win) * win
+        self.remainder = buf[full_len:].copy()
+        if full_len == 0:
+            return 0.0
         max_p = 0.0
-        for off in range(0, pcm_f32.size, win):
-            chunk = pcm_f32[off : off + win]
-            if chunk.size < win:
-                padded = np.zeros(win, dtype=np.float32)
-                padded[: chunk.size] = chunk
-                chunk = padded
+        for off in range(0, full_len, win):
+            chunk = buf[off : off + win]
             if self.context is not None:
                 x = np.concatenate([self.context, chunk]).reshape(1, self.expected_len).astype(np.float32, copy=False)
                 self.context = chunk[-self.ctx_len :].copy()
@@ -191,6 +198,23 @@ def load_whisper(model_dir: str, prefer_device: str):
     raise RuntimeError(f"failed to load offline whisper from {model_dir}: {last_err}")
 
 
+def has_repetitive_ngram(text: str, max_n: int = 4, min_repeats: int = 3) -> bool:
+    """Detects Whisper decoding loops (e.g. 'human scientist human scientist human scientist')."""
+    words = [w.strip(".,!?;:\"'()[]{}").lower() for w in text.split()]
+    words = [w for w in words if w]
+    if len(words) < min_repeats:
+        return False
+    for n in range(1, max_n + 1):
+        span = n * min_repeats
+        if len(words) < span:
+            continue
+        for i in range(0, len(words) - span + 1):
+            gram = words[i : i + n]
+            if all(words[i + k * n : i + (k + 1) * n] == gram for k in range(1, min_repeats)):
+                return True
+    return False
+
+
 def emit(obj: dict):
     sys.stdout.write(json.dumps(obj, ensure_ascii=False) + "\n")
     sys.stdout.flush()
@@ -272,9 +296,9 @@ def main():
             if whisper_model is None:
                 emit({"ok": False, "error": f"stt unavailable: {whisper_err}"})
                 continue
-            # Short-circuit near-silent PCM before Whisper to prevent silence hallucinations (`AUD-H20`).
+            # Short-circuit quiet/fan-noise PCM before Whisper to prevent silence hallucinations (`AUD-H01`).
             rms = float(np.sqrt(np.mean(pcm16 * pcm16))) if pcm16.size > 0 else 0.0
-            if rms < 1e-4:
+            if rms < 0.002:
                 emit({"ok": True, "text": "", "language": None, "confidence": None, "active_ep": active_ep, "filtered": "silence"})
                 continue
             lang_raw = req.get("language")
@@ -282,7 +306,7 @@ def main():
             segs, info = whisper_model.transcribe(
                 pcm16,
                 language=lang_hint,
-                beam_size=1,
+                beam_size=2,
                 vad_filter=False,
                 condition_on_previous_text=False,
             )
@@ -295,17 +319,22 @@ def main():
                 lp = getattr(seg, "avg_logprob", None)
                 nsp = getattr(seg, "no_speech_prob", 0.0)
                 cr = getattr(seg, "compression_ratio", 1.0)
-                # Drop obvious silence/loop hallucinations (`AUD-H20`).
-                if isinstance(nsp, (int, float)) and nsp > 0.75:
+                # Drop silence, low-logprob, high-compression, and n-gram loop hallucinations (`AUD-H01`).
+                if isinstance(nsp, (int, float)) and nsp > 0.6:
                     continue
-                if isinstance(cr, (int, float)) and cr > 2.6:
+                if isinstance(cr, (int, float)) and cr > 2.2:
                     continue
-                if isinstance(lp, (int, float)) and math.isfinite(lp) and lp < -1.5:
+                if isinstance(lp, (int, float)) and math.isfinite(lp) and lp < -1.0:
+                    continue
+                if has_repetitive_ngram(t):
                     continue
                 texts.append(t)
                 if isinstance(lp, (int, float)) and math.isfinite(lp):
                     logprobs.append(float(lp))
             full_text = " ".join(texts).strip()
+            if full_text and has_repetitive_ngram(full_text):
+                emit({"ok": True, "text": "", "language": getattr(info, "language", None), "confidence": None, "active_ep": active_ep, "filtered": "repetition"})
+                continue
             conf = None
             if logprobs and full_text:
                 mean_lp = sum(logprobs) / len(logprobs)

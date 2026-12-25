@@ -229,10 +229,29 @@ impl MouthOrgan {
         }
     }
 
+    pub fn cancel_queued(&mut self, utterance_id: &str) -> bool {
+        let before = self.pending_len();
+        self.q_critical.retain(|r| r.utterance_id != utterance_id);
+        self.q_high.retain(|r| r.utterance_id != utterance_id);
+        self.q_normal.retain(|r| r.utterance_id != utterance_id);
+        self.pending_len() < before
+    }
+
     pub fn speak_next<S: SpeechSynthesizer>(
         &mut self,
         synth: &mut S,
         intra: &IntraBodySignals,
+    ) -> Option<SpeechResult> {
+        self.speak_next_with_gen(synth, intra, None)
+    }
+
+    /// Speaks the next queued utterance while honoring an optional pre-captured `expected_gen`
+    /// so an abort arriving between peeking the utterance ID and entering playback is never lost (`AUD-H02`).
+    pub fn speak_next_with_gen<S: SpeechSynthesizer>(
+        &mut self,
+        synth: &mut S,
+        intra: &IntraBodySignals,
+        expected_gen_override: Option<u64>,
     ) -> Option<SpeechResult> {
         let req = self.pop_next()?;
         let consent = self.link.consent.check_actuation_in_context(
@@ -259,10 +278,21 @@ impl MouthOrgan {
         }
         let coup = self.link.coupling_now(intra);
         let req_lightweight = coup.tts_use_lightweight_voice;
-        // Set `active_priority` BEFORE reading `expected_gen` so `trigger_barge_in` cannot cancel `SafetyCritical` (`AUD-M42`)!
+        // Set `active_priority` BEFORE checking/reading `expected_gen` so `trigger_barge_in` cannot cancel `SafetyCritical` (`AUD-M42`, `AUD-H02`)!
         self.active_priority
             .store(Self::prio_code(req.priority), Ordering::Release);
-        let expected_gen = self.cancel_gen.load(Ordering::Acquire);
+        let expected_gen = expected_gen_override.unwrap_or_else(|| self.cancel_gen.load(Ordering::Acquire));
+        if self.cancel_gen.load(Ordering::Acquire) != expected_gen {
+            self.active_priority.store(0, Ordering::Release);
+            return Some(SpeechResult {
+                utterance_id: req.utterance_id,
+                execution_status: "Cancelled",
+                played_ms: 0,
+                used_lightweight_voice: false,
+                backend_used: "none",
+                detail: Some("cancelled_before_speak".to_string()),
+            });
+        }
         self.speaking_flag.store(true, Ordering::Release);
         let _guard = SpeakingFlagGuard(Arc::clone(&self.speaking_flag));
         let res = synth.speak(&req.text, req_lightweight, &self.cancel_gen, expected_gen);

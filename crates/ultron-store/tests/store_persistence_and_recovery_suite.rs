@@ -867,3 +867,121 @@ fn test_audit_regressions_mid_log_inflated_len_and_codec_bounds() {
     let enc_scm = encode_stamped_event(&bad_scm).unwrap();
     assert!(decode_stamped_event(&enc_scm).is_err(), "mismatched SCM weights/parents must fail decode");
 }
+
+#[test]
+fn test_codec_rejects_nan_in_hardened_fields_and_fault_flood_evicts() {
+    use ultron_store::MemorySearchIndex;
+
+    // AUD-R06: NaN/Inf in previously unchecked `read_f64()` fields MUST fail decode.
+    let bad_log_odds = StampedEvent {
+        seq: CausalSeq(1),
+        tick: MonotonicTick(1),
+        event: KernelEvent::WorldEntityUpserted(WorldEntityEvent {
+            entity_id: EntityId::new("e1"),
+            stratum: WorldStratum::ExternalEnvironment,
+            label: "lbl".into(),
+            attributes: BTreeMap::new(),
+            features: FeatureMap::new(),
+            status: EpistemicStatus::Observed,
+            confidence: rel(0.8),
+            base_confidence: rel(0.8),
+            log_odds: f64::NAN,
+            source_ids: vec!["s1".into()],
+            source_overflow_bloom: [0; 4],
+            provenance: ProvenanceId::new("p1"),
+            last_observed_tick: MonotonicTick(1),
+            staleness_rate_per_tick: 0.0,
+            is_decay_update: false,
+        }),
+    };
+    let enc_lo = encode_stamped_event(&bad_log_odds).unwrap();
+    assert!(decode_stamped_event(&enc_lo).is_err(), "NaN log_odds must fail decode");
+
+    let bad_staleness = StampedEvent {
+        seq: CausalSeq(1),
+        tick: MonotonicTick(1),
+        event: KernelEvent::WorldEntityUpserted(WorldEntityEvent {
+            entity_id: EntityId::new("e2"),
+            stratum: WorldStratum::ExternalEnvironment,
+            label: "lbl".into(),
+            attributes: BTreeMap::new(),
+            features: FeatureMap::new(),
+            status: EpistemicStatus::Observed,
+            confidence: rel(0.8),
+            base_confidence: rel(0.8),
+            log_odds: 1.0,
+            source_ids: vec!["s1".into()],
+            source_overflow_bloom: [0; 4],
+            provenance: ProvenanceId::new("p1"),
+            last_observed_tick: MonotonicTick(1),
+            staleness_rate_per_tick: -0.1,
+            is_decay_update: false,
+        }),
+    };
+    let enc_st = encode_stamped_event(&bad_staleness).unwrap();
+    assert!(decode_stamped_event(&enc_st).is_err(), "negative staleness_rate_per_tick must fail decode");
+
+    let bad_decay = StampedEvent {
+        seq: CausalSeq(1),
+        tick: MonotonicTick(1),
+        event: KernelEvent::CausalRegimeFlipped {
+            action: "act".into(),
+            regime_epoch: 1,
+            decay_factor: 1.5,
+            keep_recent: 4,
+            context_predicates: vec![],
+        },
+    };
+    let enc_dc = encode_stamped_event(&bad_decay).unwrap();
+    assert!(decode_stamped_event(&enc_dc).is_err(), "decay_factor > 1.0 must fail decode");
+
+    let bad_pmi = StampedEvent {
+        seq: CausalSeq(1),
+        tick: MonotonicTick(1),
+        event: KernelEvent::LatentConceptUpserted(LatentConceptEvent {
+            concept_id: "c1".into(),
+            member_predicates: vec![],
+            pmi_bits: f64::INFINITY,
+            support: 1,
+            status: EpistemicStatus::Hypothesis,
+            confidence: rel(0.5),
+        }),
+    };
+    let enc_pmi = encode_stamped_event(&bad_pmi).unwrap();
+    assert!(decode_stamped_event(&enc_pmi).is_err(), "Inf pmi_bits must fail decode");
+
+    // AUD-R07: A noisy Fault flood must evict oldest Faults instead of wedging MemorySearchIndex.
+    let mut idx = MemorySearchIndex::new();
+    let mut batch = Vec::with_capacity(10_050);
+    for i in 1..=10_050u64 {
+        batch.push(StampedEvent {
+            seq: CausalSeq(i),
+            tick: MonotonicTick(i),
+            event: KernelEvent::FaultRecorded(HealthFault {
+                subsystem: "cam".into(),
+                severity: FaultSeverity::Warning,
+                code: "NOISE_FAULT".into(),
+                detail: format!("fault_{}", i),
+                tick: MonotonicTick(i),
+            }),
+        });
+    }
+    let _ = idx.index_events(&batch);
+    let ep_ev = StampedEvent {
+        seq: CausalSeq(10_051),
+        tick: MonotonicTick(10_051),
+        event: KernelEvent::FaultRecorded(HealthFault {
+            subsystem: "core".into(),
+            severity: FaultSeverity::Critical,
+            code: "LATEST_FAULT_TOKEN".into(),
+            detail: "kept".into(),
+            tick: MonotonicTick(10_051),
+        }),
+    };
+    let _ = idx.index_events(&[ep_ev]);
+    assert_eq!(idx.last_indexed_seq(), 10_051);
+    assert!(!idx.is_saturated_protected(), "fault flood must NOT saturate protected index slots");
+    let hits = idx.search("LATEST_FAULT_TOKEN", 5);
+    assert!(!hits.is_empty(), "latest fault must remain searchable after eviction");
+    assert!(idx.doc_count() <= 10_005, "fault docs must stay bounded, got {}", idx.doc_count());
+}

@@ -11,7 +11,7 @@
   "consent_defaults": {
     "camera_rgb": "ask",
     "screen_capture": "ask",
-    "mic_ambient": "allow",
+    "mic_ambient": "ask",
     "mic_stt": "ask",
     "speaker_tts": "allow",
     "mouse_keyboard": "ask",

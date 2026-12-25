@@ -252,10 +252,14 @@ fn visual_object_tracker_live_observe_occlusion_and_restart_parity() {
         let (s4, r4) = http_raw(addr, "POST", "/observe", f4, &h4r);
         assert_eq!(s4, 200, "frame4 failed: {}", r4);
 
-        let hs = sign_hdrs("eye_cam", "k1", secret, 6, "GET", "/state", "");
-        let hsr: Vec<(&str, &str)> = hs.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
-        let (st, state_json) = http_raw(addr, "GET", "/state", "", &hsr);
+        let (st, state_json) = http_raw(addr, "GET", "/state", "", &bearer);
         assert_eq!(st, 200, "state failed: {}", state_json);
+        let (st_body_only, _) = {
+            let hs = sign_hdrs("eye_cam", "k1", secret, 6, "GET", "/state", "");
+            let hsr: Vec<(&str, &str)> = hs.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
+            http_raw(addr, "GET", "/state", "", &hsr)
+        };
+        assert_eq!(st_body_only, 401, "peripheral body must NOT dump global /state");
         assert!(state_json.contains("vis_track:1"), "missing vis_track:1: {}", state_json);
         assert!(!state_json.contains("vis_track:2"), "cup spawned duplicate track: {}", state_json);
         assert!(state_json.contains("\"vis_depth_is_metric\":false"), "missing non-metric flag: {}", state_json);

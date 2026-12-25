@@ -96,8 +96,6 @@ pub fn tokenize_surface(text: &str) -> Vec<String> {
                     | '”'
                     | '\u{0964}'
                     | '\u{0965}'
-                    | '\u{200C}'
-                    | '\u{200D}'
             )
     }) {
         let norm = normalize_token(piece);
@@ -208,7 +206,7 @@ impl LexiconEngine {
                 && !tracked_tokens.contains(t)
                 && self.token_counts.len() + new_tok_count >= MAX_TOKENS
             {
-                if !self.evict_one_lowest_pair(&protected_tokens, &protected_targets) {
+                if !self.evict_one_lowest_token(&protected_tokens) {
                     continue;
                 }
             }
@@ -221,7 +219,7 @@ impl LexiconEngine {
                     && !tracked_targets.contains(tg)
                     && self.target_counts.len() + new_tgt_count >= MAX_TARGETS
                 {
-                    if !self.evict_one_lowest_pair(&protected_tokens, &protected_targets) {
+                    if !self.evict_one_lowest_target(&protected_targets) {
                         continue;
                     }
                 }
@@ -278,14 +276,14 @@ impl LexiconEngine {
         }
     }
 
-    /// Removes the single lowest-support pair (preferring non-Reality-corroborated pairs and
-    /// never evicting keys active in the current event), cleaning orphaned marginals safely!
+    /// Evicts the single lowest-support pair, decrementing token/target marginals safely
+    /// (clamped to `>= max remaining pair support`) so evicted history cannot inflate PMI (`AUD-B07`).
     fn evict_one_lowest_pair(
         &mut self,
         protected_tokens: &alloc::collections::BTreeSet<&str>,
         protected_targets: &alloc::collections::BTreeSet<&str>,
     ) -> bool {
-        let Some((evict_key, _evict_cnt)) = self
+        let Some((evict_key, evict_cnt)) = self
             .pair_counts
             .iter()
             .filter(|((t, tg), _)| {
@@ -302,23 +300,115 @@ impl LexiconEngine {
         else {
             return false;
         };
-        self.pair_counts.remove(&evict_key);
-        self.explicit_teach_counts.remove(&evict_key);
-        self.bindings.remove(&evict_key);
-        // Only remove token/target marginal once NO remaining pair references it (prevents orphaned pairs!).
-        let tok_still_used = self.pair_counts.keys().any(|(t, _)| t == &evict_key.0);
-        if !tok_still_used {
-            self.token_counts.remove(&evict_key.0);
-        }
-        let tgt_still_used = self.pair_counts.keys().any(|(_, tg)| tg == &evict_key.1);
-        if !tgt_still_used {
-            self.target_counts.remove(&evict_key.1);
-        }
+        self.remove_pair_and_update_marginals(&evict_key, evict_cnt);
         true
     }
 
+    fn evict_one_lowest_token(
+        &mut self,
+        protected_tokens: &alloc::collections::BTreeSet<&str>,
+    ) -> bool {
+        let Some(victim) = self
+            .token_counts
+            .iter()
+            .filter(|(t, _)| !protected_tokens.contains(t.as_str()))
+            .min_by(|a, b| {
+                let ra: u64 = self
+                    .bindings
+                    .range((a.0.clone(), String::new())..)
+                    .take_while(|((t, _), _)| t == a.0)
+                    .map(|(_, bd)| bd.reality_support as u64)
+                    .sum();
+                let rb: u64 = self
+                    .bindings
+                    .range((b.0.clone(), String::new())..)
+                    .take_while(|((t, _), _)| t == b.0)
+                    .map(|(_, bd)| bd.reality_support as u64)
+                    .sum();
+                ra.cmp(&rb).then_with(|| a.1.cmp(b.1)).then_with(|| a.0.cmp(b.0))
+            })
+            .map(|(t, _)| t.clone())
+        else {
+            return false;
+        };
+        let keys: Vec<((String, String), u32)> = self
+            .pair_counts
+            .range((victim.clone(), String::new())..)
+            .take_while(|((t, _), _)| t == &victim)
+            .map(|(k, &v)| (k.clone(), v))
+            .collect();
+        for (k, c) in keys {
+            self.remove_pair_and_update_marginals(&k, c);
+        }
+        self.token_counts.remove(&victim);
+        true
+    }
+
+    fn evict_one_lowest_target(
+        &mut self,
+        protected_targets: &alloc::collections::BTreeSet<&str>,
+    ) -> bool {
+        let Some(victim) = self
+            .target_counts
+            .iter()
+            .filter(|(tg, _)| !protected_targets.contains(tg.as_str()))
+            .min_by(|a, b| a.1.cmp(b.1).then_with(|| a.0.cmp(b.0)))
+            .map(|(tg, _)| tg.clone())
+        else {
+            return false;
+        };
+        let keys: Vec<((String, String), u32)> = self
+            .pair_counts
+            .iter()
+            .filter(|((_, tg), _)| tg == &victim)
+            .map(|(k, &v)| (k.clone(), v))
+            .collect();
+        for (k, c) in keys {
+            self.remove_pair_and_update_marginals(&k, c);
+        }
+        self.target_counts.remove(&victim);
+        true
+    }
+
+    fn remove_pair_and_update_marginals(&mut self, evict_key: &(String, String), evict_cnt: u32) {
+        self.pair_counts.remove(evict_key);
+        self.explicit_teach_counts.remove(evict_key);
+        self.bindings.remove(evict_key);
+        let max_tok_rem = self
+            .pair_counts
+            .range((evict_key.0.clone(), String::new())..)
+            .take_while(|((t, _), _)| t == &evict_key.0)
+            .map(|(_, &v)| v)
+            .max()
+            .unwrap_or(0);
+        if max_tok_rem == 0 {
+            self.token_counts.remove(&evict_key.0);
+        } else if let Some(tc) = self.token_counts.get_mut(&evict_key.0) {
+            *tc = tc.saturating_sub(evict_cnt).max(max_tok_rem);
+        }
+        let max_tgt_rem = self
+            .pair_counts
+            .iter()
+            .filter(|((_, tg), _)| tg == &evict_key.1)
+            .map(|(_, &v)| v)
+            .max()
+            .unwrap_or(0);
+        if max_tgt_rem == 0 {
+            self.target_counts.remove(&evict_key.1);
+        } else if let Some(tgc) = self.target_counts.get_mut(&evict_key.1) {
+            *tgc = tgc.saturating_sub(evict_cnt).max(max_tgt_rem);
+        }
+    }
+
     fn recompute_all_bindings(&mut self) {
-        let total = (self.total_observations.max(1)) as f64;
+        let max_marginal = self
+            .token_counts
+            .values()
+            .chain(self.target_counts.values())
+            .copied()
+            .max()
+            .unwrap_or(1) as u64;
+        let total = self.total_observations.max(max_marginal).max(1) as f64;
         let multi_target = self.target_counts.len() > 1;
         let keys: Vec<(String, String)> = self.pair_counts.keys().cloned().collect();
 
@@ -332,7 +422,8 @@ impl LexiconEngine {
                 self.bindings.remove(&key);
                 continue;
             }
-            let p_xy = (support as f64) / total;
+            let bounded_sup = support.min(t_cnt).min(tg_cnt);
+            let p_xy = (bounded_sup as f64) / total;
             let p_x = (t_cnt as f64) / total;
             let p_y = (tg_cnt as f64) / total;
             let ratio = if p_x * p_y > 1e-12 {
@@ -389,8 +480,10 @@ impl LexiconEngine {
         let norm = normalize_token(token);
         let mut out: Vec<LexiconBinding> = self
             .bindings
-            .values()
-            .filter(|b| b.token == norm && b.status != EpistemicStatus::Contradicted)
+            .range((norm.clone(), String::new())..)
+            .take_while(|((t, _), _)| t == &norm)
+            .map(|(_, b)| b)
+            .filter(|b| b.status != EpistemicStatus::Contradicted)
             .cloned()
             .collect();
         out.sort_by(|a, b| {
@@ -412,10 +505,11 @@ impl LexiconEngine {
             0.12
         };
         let hits = self.bindings_for_token(&norm);
-        if let Some(c) = self
+        if let Some((_, c)) = self
             .bindings
-            .values()
-            .find(|b| b.token == norm && b.status == EpistemicStatus::Contradicted)
+            .range((norm.clone(), String::new())..)
+            .take_while(|((t, _), _)| t == &norm)
+            .find(|(_, b)| b.status == EpistemicStatus::Contradicted)
         {
             // Never mask a contradicted binding behind a weaker unverified Hypothesis!
             let top_strong = hits

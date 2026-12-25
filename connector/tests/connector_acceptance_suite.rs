@@ -843,3 +843,40 @@ fn test_audit_regressions_consent_unicode_micstt_and_plugin_bad_crc() {
     assert!(frame.is_none());
     assert!(matches!(bad.health, PluginChannelHealth::Unavailable(_)));
 }
+
+#[test]
+fn test_aborted_intents_evicts_fifo_not_alphabetically() {
+    use ultron_connector::command_runner::CommandRunner;
+    let dir = TempDir::new("abort_fifo");
+    let mut runner = CommandRunner::new(&dir.0.join("wal.bin")).unwrap();
+    // Insert "zzz_first" FIRST, then 1024 entries starting with "a...", verifying "zzz_first" is evicted FIFO!
+    runner.mark_aborted("zzz_first");
+    for i in 0..1024u32 {
+        runner.mark_aborted(format!("a_{:04}", i));
+    }
+    let mut c = ConsentMatrix::default();
+    c.set(CapabilityKey::MouseKeyboard, ConsentDecision::Allow);
+    let mk_cmd = |id: &str| ExecutableCommand {
+        intent_id: id.into(),
+        actuator_id: "cursor".into(),
+        capability: CapabilityKey::MouseKeyboard,
+        coordination_group_id: None,
+        allow_irreversible: false,
+        is_irreversible: false,
+        human_confirmed: false,
+        effort_ratio: 0.1,
+        max_effort_ratio: 0.5,
+        max_duration_ms: 500,
+        abort_on_reflex: true,
+        abort_policy: AbortPolicyMode::HaltImmediately,
+    };
+    let out_old = runner
+        .begin_async_intent(&mk_cmd("zzz_first"), &c, SenseContext::Office, None)
+        .unwrap();
+    assert!(out_old.is_none(), "FIFO oldest 'zzz_first' should have been evicted");
+    let out_new = runner
+        .begin_async_intent(&mk_cmd("a_1023"), &c, SenseContext::Office, None)
+        .unwrap()
+        .expect("newest 'a_1023' must stay aborted");
+    assert_eq!(out_new.execution_status, "Cancelled");
+}

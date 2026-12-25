@@ -4,17 +4,35 @@
 //! - Communicates over private stdin/stdout JSONL (no TCP port, `YOLO_OFFLINE=1`, zero internet!).
 //! - Sidecar crash NEVER crashes `EyeOrgan` or `ultron_connectord`.
 
+use std::collections::VecDeque;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Child, ChildStdin, Command, Stdio};
-use std::sync::Mutex;
-use std::sync::mpsc::{self, Receiver};
+use std::process::{Child, Command, Stdio};
+use std::sync::{Arc, Mutex};
+use std::sync::mpsc::{self, Receiver, SyncSender};
 use std::thread;
 use std::time::Duration;
 
 const MAX_EYE_LINE_BYTES: usize = 1024 * 1024;
+const MAX_EYE_STDERR_BYTES: usize = 8192;
 const EYE_HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(120);
 const EYE_RPC_TIMEOUT: Duration = Duration::from_secs(30);
+
+fn format_stderr_tail(buf: &Arc<Mutex<VecDeque<u8>>>) -> String {
+    let Ok(g) = buf.lock() else {
+        return String::new();
+    };
+    if g.is_empty() {
+        return String::new();
+    }
+    let bytes: Vec<u8> = g.iter().copied().collect();
+    let s = String::from_utf8_lossy(&bytes).trim().to_string();
+    if s.is_empty() {
+        String::new()
+    } else {
+        format!(" [stderr: {}]", s)
+    }
+}
 
 use ultron_connector::json::{JsonVal, json_escape, parse_json};
 
@@ -66,8 +84,10 @@ impl EyeSidecarConfig {
 
 pub struct EyeMlSidecar {
     child: Child,
-    stdin: ChildStdin,
+    write_tx: SyncSender<String>,
+    write_ack_rx: Mutex<Receiver<Result<(), String>>>,
     line_rx: Mutex<Receiver<Result<String, String>>>,
+    stderr_tail: Arc<Mutex<VecDeque<u8>>>,
     timed_out: bool,
     pub model_id: String,
     pub active_ep: String,
@@ -113,11 +133,11 @@ impl EyeMlSidecar {
             .env("PYTHONUTF8", "1")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
-            .stderr(Stdio::null())
+            .stderr(Stdio::piped())
             .spawn()
             .map_err(|e| format!("spawn eye_ml_sidecar failed: {}", e))?;
 
-        let stdin = match child.stdin.take() {
+        let mut stdin_raw = match child.stdin.take() {
             Some(s) => s,
             None => {
                 let _ = child.kill();
@@ -133,6 +153,45 @@ impl EyeMlSidecar {
                 return Err("missing eye sidecar stdout".to_string());
             }
         };
+        let stderr_tail = Arc::new(Mutex::new(VecDeque::with_capacity(MAX_EYE_STDERR_BYTES)));
+        if let Some(mut stderr_raw) = child.stderr.take() {
+            let tail_ref = Arc::clone(&stderr_tail);
+            thread::spawn(move || {
+                let mut buf = [0u8; 1024];
+                loop {
+                    match stderr_raw.read(&mut buf) {
+                        Ok(0) | Err(_) => break,
+                        Ok(n) => {
+                            if let Ok(mut g) = tail_ref.lock() {
+                                for &b in &buf[..n] {
+                                    if g.len() >= MAX_EYE_STDERR_BYTES {
+                                        g.pop_front();
+                                    }
+                                    g.push_back(b);
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        // Dedicated stdin writer thread so a wedged child pipe NEVER blocks `roundtrip` past `EYE_RPC_TIMEOUT` (`AUD-C01`)!
+        let (write_tx, write_rx) = mpsc::sync_channel::<String>(1);
+        let (write_ack_tx, write_ack_rx) = mpsc::sync_channel::<Result<(), String>>(1);
+        thread::spawn(move || {
+            while let Ok(payload) = write_rx.recv() {
+                let res = stdin_raw
+                    .write_all(payload.as_bytes())
+                    .and_then(|_| stdin_raw.write_all(b"\n"))
+                    .and_then(|_| stdin_raw.flush())
+                    .map_err(|e| format!("write eye sidecar failed: {}", e));
+                let failed = res.is_err();
+                let _ = write_ack_tx.try_send(res);
+                if failed {
+                    break;
+                }
+            }
+        });
         // Dedicated bounded reader thread so hung YOLO/Depth inference NEVER freezes `ultron_connectord` (`AUD-C09`)!
         let (line_tx, line_rx) = mpsc::sync_channel::<Result<String, String>>(4);
         thread::spawn(move || {
@@ -166,12 +225,15 @@ impl EyeMlSidecar {
             Ok(Err(e)) => {
                 let _ = child.kill();
                 let _ = child.wait();
-                return Err(e);
+                return Err(format!("{}{}", e, format_stderr_tail(&stderr_tail)));
             }
             Err(_) => {
                 let _ = child.kill();
                 let _ = child.wait();
-                return Err("eye_ml_sidecar handshake timed out".to_string());
+                return Err(format!(
+                    "eye_ml_sidecar handshake timed out{}",
+                    format_stderr_tail(&stderr_tail)
+                ));
             }
         };
         let val = match parse_json(line.trim()) {
@@ -212,8 +274,10 @@ impl EyeMlSidecar {
             .map(str::to_string);
         Ok(Self {
             child,
-            stdin,
+            write_tx,
+            write_ack_rx: Mutex::new(write_ack_rx),
             line_rx: Mutex::new(line_rx),
+            stderr_tail,
             timed_out: false,
             model_id,
             active_ep,
@@ -228,11 +292,41 @@ impl EyeMlSidecar {
         if self.timed_out {
             return Err("eye_ml_sidecar disabled after prior timeout".to_string());
         }
-        self.stdin
-            .write_all(req_json.as_bytes())
-            .and_then(|_| self.stdin.write_all(b"\n"))
-            .and_then(|_| self.stdin.flush())
-            .map_err(|e| format!("write eye sidecar failed: {}", e))?;
+        if let Err(e) = self.write_tx.try_send(req_json.to_string()) {
+            let _ = self.child.kill();
+            let _ = self.child.wait();
+            self.timed_out = true;
+            return Err(format!(
+                "eye_ml_sidecar stdin unavailable ({}); child killed{}",
+                e,
+                format_stderr_tail(&self.stderr_tail)
+            ));
+        }
+        let write_res = {
+            let rx = self
+                .write_ack_rx
+                .lock()
+                .map_err(|_| "eye sidecar write_ack lock poisoned".to_string())?;
+            rx.recv_timeout(EYE_RPC_TIMEOUT)
+        };
+        match write_res {
+            Ok(Ok(())) => {}
+            Ok(Err(e)) => {
+                let _ = self.child.kill();
+                let _ = self.child.wait();
+                self.timed_out = true;
+                return Err(format!("{}{}", e, format_stderr_tail(&self.stderr_tail)));
+            }
+            Err(_) => {
+                let _ = self.child.kill();
+                let _ = self.child.wait();
+                self.timed_out = true;
+                return Err(format!(
+                    "eye_ml_sidecar stdin write timed out; child killed{}",
+                    format_stderr_tail(&self.stderr_tail)
+                ));
+            }
+        }
         let rx_res = {
             let rx = self
                 .line_rx
@@ -246,19 +340,25 @@ impl EyeMlSidecar {
                 let _ = self.child.kill();
                 let _ = self.child.wait();
                 self.timed_out = true;
-                return Err(e);
+                return Err(format!("{}{}", e, format_stderr_tail(&self.stderr_tail)));
             }
             Err(mpsc::RecvTimeoutError::Timeout) => {
                 let _ = self.child.kill();
                 let _ = self.child.wait();
                 self.timed_out = true;
-                return Err("eye_ml_sidecar roundtrip timed out; child killed".to_string());
+                return Err(format!(
+                    "eye_ml_sidecar roundtrip timed out; child killed{}",
+                    format_stderr_tail(&self.stderr_tail)
+                ));
             }
             Err(mpsc::RecvTimeoutError::Disconnected) => {
                 let _ = self.child.kill();
                 let _ = self.child.wait();
                 self.timed_out = true;
-                return Err("eye_ml_sidecar closed stdout (process exited)".to_string());
+                return Err(format!(
+                    "eye_ml_sidecar closed stdout (process exited){}",
+                    format_stderr_tail(&self.stderr_tail)
+                ));
             }
         };
         let val = parse_json(line.trim())?;
@@ -395,8 +495,7 @@ impl VisionTeacher for EyeMlSidecar {
 impl Drop for EyeMlSidecar {
     fn drop(&mut self) {
         if !self.timed_out {
-            let _ = self.stdin.write_all(b"{\"op\":\"shutdown\"}\n");
-            let _ = self.stdin.flush();
+            let _ = self.write_tx.try_send("{\"op\":\"shutdown\"}".to_string());
             for _ in 0..10 {
                 if self.child.try_wait().ok().flatten().is_some() {
                     return;

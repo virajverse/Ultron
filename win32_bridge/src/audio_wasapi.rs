@@ -71,11 +71,42 @@ pub fn list_active_capture_endpoint_ids() -> Result<Vec<String>, String> {
 }
 
 #[cfg(windows)]
+struct WasapiBufferGuard<'a> {
+    capture: &'a IAudioCaptureClient,
+    frames: u32,
+    released: bool,
+}
+#[cfg(windows)]
+impl<'a> WasapiBufferGuard<'a> {
+    fn release_now(mut self) -> Result<(), String> {
+        self.released = true;
+        unsafe {
+            self.capture
+                .ReleaseBuffer(self.frames)
+                .map_err(|e| format!("ReleaseBuffer failed: {}", e))
+        }
+    }
+}
+#[cfg(windows)]
+impl Drop for WasapiBufferGuard<'_> {
+    fn drop(&mut self) {
+        if !self.released {
+            unsafe {
+                let _ = self.capture.ReleaseBuffer(self.frames);
+            }
+        }
+    }
+}
+
+#[cfg(windows)]
 pub struct WasapiCapture {
     pub info: AudioEndpointInfo,
+    is_ieee_float: bool,
     client: IAudioClient,
     capture: IAudioCaptureClient,
     _com: ComGuard,
+    // Keep `WasapiCapture` `!Send` / `!Sync` to respect COM thread apartment affinity (`AUD-H06`).
+    _not_send: std::marker::PhantomData<*mut ()>,
 }
 
 #[cfg(windows)]
@@ -107,6 +138,19 @@ impl WasapiCapture {
                 return Err("GetMixFormat returned null pointer".to_string());
             }
             let fmt = *fmt_ptr;
+            // Inspect `wFormatTag` / `WAVEFORMATEXTENSIBLE::SubFormat` (`offset 24`) to distinguish IEEE float from PCM int (`AUD-H06`).
+            let is_ieee_float = match fmt.wFormatTag {
+                3 => true, // WAVE_FORMAT_IEEE_FLOAT
+                0xFFFE if fmt.cbSize >= 22 => {
+                    let sub_ptr = (fmt_ptr as *const u8).add(24);
+                    let sub = std::slice::from_raw_parts(sub_ptr, 16);
+                    sub == [
+                        0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x10, 0x00, 0x80, 0x00, 0x00, 0xaa,
+                        0x00, 0x38, 0x9b, 0x71,
+                    ]
+                }
+                _ => false,
+            };
             // Enlarge shared-mode buffer to 1s (10_000_000 * 100ns) so 500ms loop intervals don't drop 80% of audio (`AUD-H31`)!
             let info = AudioEndpointInfo {
                 id: id_str,
@@ -129,9 +173,11 @@ impl WasapiCapture {
                 .map_err(|e| format!("IAudioClient::Start failed: {}", e))?;
             Ok(Self {
                 info,
+                is_ieee_float,
                 client,
                 capture,
                 _com: com,
+                _not_send: std::marker::PhantomData,
             })
         }
     }
@@ -157,14 +203,20 @@ impl WasapiCapture {
                 self.capture
                     .GetBuffer(&mut data_ptr, &mut frames, &mut flags, None, None)
                     .map_err(|e| format!("GetBuffer failed: {}", e))?;
+                let guard = WasapiBufferGuard {
+                    capture: &self.capture,
+                    frames,
+                    released: false,
+                };
                 let samples = (frames as usize)
                     .checked_mul(channels)
                     .ok_or("WASAPI frame*channel overflow")?;
                 let silent = (flags & 0x2) != 0; // AUDCLNT_BUFFERFLAGS_SILENT
                 if silent || data_ptr.is_null() {
-                    out.resize(out.len() + (frames as usize) * 2, 0u8);
-                } else if bps == 32 {
-                    let bytes = std::slice::from_raw_parts(data_ptr as *const u8, samples * 4);
+                    out.resize(out.len() + (frames as usize).checked_mul(2).ok_or("WASAPI out len overflow")?, 0u8);
+                } else if bps == 32 && self.is_ieee_float {
+                    let byte_len = samples.checked_mul(4).ok_or("WASAPI f32 byte len overflow")?;
+                    let bytes = std::slice::from_raw_parts(data_ptr as *const u8, byte_len);
                     for frame in bytes.chunks_exact(channels * 4) {
                         let mut sum = 0.0f32;
                         for ch in frame.chunks_exact(4) {
@@ -177,8 +229,20 @@ impl WasapiCapture {
                         let s = (m.clamp(-1.0, 1.0) * 32767.0) as i16;
                         out.extend_from_slice(&s.to_le_bytes());
                     }
+                } else if bps == 32 {
+                    let byte_len = samples.checked_mul(4).ok_or("WASAPI i32 byte len overflow")?;
+                    let bytes = std::slice::from_raw_parts(data_ptr as *const u8, byte_len);
+                    for frame in bytes.chunks_exact(channels * 4) {
+                        let mut sum: i64 = 0;
+                        for ch in frame.chunks_exact(4) {
+                            sum += i32::from_le_bytes([ch[0], ch[1], ch[2], ch[3]]) as i64;
+                        }
+                        let avg = (sum / channels as i64) >> 16;
+                        out.extend_from_slice(&(avg.clamp(-32768, 32767) as i16).to_le_bytes());
+                    }
                 } else if bps == 24 {
-                    let bytes = std::slice::from_raw_parts(data_ptr as *const u8, samples * 3);
+                    let byte_len = samples.checked_mul(3).ok_or("WASAPI i24 byte len overflow")?;
+                    let bytes = std::slice::from_raw_parts(data_ptr as *const u8, byte_len);
                     for frame in bytes.chunks_exact(channels * 3) {
                         let mut sum: i64 = 0;
                         for ch in frame.chunks_exact(3) {
@@ -189,7 +253,8 @@ impl WasapiCapture {
                         out.extend_from_slice(&(avg.clamp(-32768, 32767) as i16).to_le_bytes());
                     }
                 } else if bps == 16 {
-                    let bytes = std::slice::from_raw_parts(data_ptr as *const u8, samples * 2);
+                    let byte_len = samples.checked_mul(2).ok_or("WASAPI i16 byte len overflow")?;
+                    let bytes = std::slice::from_raw_parts(data_ptr as *const u8, byte_len);
                     for frame in bytes.chunks_exact(channels * 2) {
                         let mut sum: i32 = 0;
                         for ch in frame.chunks_exact(2) {
@@ -199,12 +264,9 @@ impl WasapiCapture {
                         out.extend_from_slice(&s.to_le_bytes());
                     }
                 } else {
-                    let _ = self.capture.ReleaseBuffer(frames);
                     return Err(format!("unsupported WASAPI bits_per_sample {}", bps));
                 }
-                self.capture
-                    .ReleaseBuffer(frames)
-                    .map_err(|e| format!("ReleaseBuffer failed: {}", e))?;
+                guard.release_now()?;
             }
             Ok(out)
         }

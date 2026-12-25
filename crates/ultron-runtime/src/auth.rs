@@ -44,16 +44,22 @@ impl BodyAuthRegistry {
                 .map_err(|e| format!("failed to read nonce store '{}': {}", path.display(), e))?;
             if let Ok(JsonVal::Obj(map)) = parse_json(&text) {
                 for (bid, v) in map {
-                    let parsed = v
-                        .as_str()
-                        .and_then(|s| s.parse::<u64>().ok())
-                        .or_else(|| v.as_f64().filter(|x| x.is_finite() && *x >= 0.0).map(|x| x as u64));
-                    if let Some(n) = parsed {
-                        let cur = self.last_nonces.get(&bid).copied().unwrap_or(0);
-                        self.last_nonces.insert(bid.clone(), cur.max(n));
-                        // Cold restart fail-closed: treat all nonces <= persisted high-water mark as seen!
-                        self.nonce_windows.insert(bid, u64::MAX);
-                    }
+                    let n = match v {
+                        JsonVal::Str(s) => s
+                            .parse::<u64>()
+                            .map_err(|_| format!("corrupt nonce value for '{}' in '{}'", bid, path.display()))?,
+                        _ => {
+                            return Err(format!(
+                                "invalid non-string nonce value for '{}' in '{}'",
+                                bid,
+                                path.display()
+                            ));
+                        }
+                    };
+                    let cur = self.last_nonces.get(&bid).copied().unwrap_or(0);
+                    self.last_nonces.insert(bid.clone(), cur.max(n));
+                    // Cold restart fail-closed: treat all nonces <= persisted high-water mark as seen!
+                    self.nonce_windows.insert(bid, u64::MAX);
                 }
             } else {
                 return Err(format!("corrupt nonce store '{}'", path.display()));
@@ -79,26 +85,32 @@ impl BodyAuthRegistry {
             }
             if let Some(kmap) = obj.get("keys").and_then(JsonVal::as_obj) {
                 for (bid, arr_val) in kmap {
-                    if let Some(arr) = arr_val.as_arr() {
-                        let mut ring = Vec::new();
-                        for entry in arr {
-                            if let Some(eo) = entry.as_obj() {
-                                if let (Some(kid), Some(hex)) = (
-                                    eo.get("kid").and_then(JsonVal::as_str),
-                                    eo.get("secret_hex").and_then(JsonVal::as_str),
-                                ) {
-                                    if let Some(bytes) = decode_hex_bytes(hex) {
-                                        if bytes.len() >= 16 && !kid.trim().is_empty() {
-                                            ring.push((kid.trim().to_string(), bytes));
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        if !ring.is_empty() {
-                            ring.truncate(MAX_ACTIVE_KEYS_PER_BODY);
-                            self.keys.insert(bid.clone(), ring);
-                        }
+                    let arr = arr_val.as_arr().ok_or_else(|| {
+                        format!("auth state keys for '{}' must be an array", bid)
+                    })?;
+                    let mut ring = Vec::new();
+                    for entry in arr {
+                        let eo = entry.as_obj().ok_or_else(|| {
+                            format!("auth state key entry for '{}' must be an object", bid)
+                        })?;
+                        let kid = eo
+                            .get("kid")
+                            .and_then(JsonVal::as_str)
+                            .map(str::trim)
+                            .filter(|s| !s.is_empty())
+                            .ok_or_else(|| format!("auth state missing kid for '{}'", bid))?;
+                        let hex = eo
+                            .get("secret_hex")
+                            .and_then(JsonVal::as_str)
+                            .ok_or_else(|| format!("auth state missing secret_hex for '{}'", bid))?;
+                        let bytes = decode_hex_bytes(hex)
+                            .filter(|b| b.len() >= 16)
+                            .ok_or_else(|| format!("auth state corrupt secret_hex for '{}'", bid))?;
+                        ring.push((kid.to_string(), bytes));
+                    }
+                    if !ring.is_empty() {
+                        ring.truncate(MAX_ACTIVE_KEYS_PER_BODY);
+                        self.keys.insert(bid.clone(), ring);
                     }
                 }
             }
@@ -382,6 +394,36 @@ impl BodyAuthRegistry {
             }
         }
 
+        // Verify HMAC FIRST (`AUD-R10`) so unauthenticated callers never probe `last_nonce` window!
+        let msg = canonical_body_signing_message(nonce, method, path, body.as_bytes());
+        let valid_sig = match req_kid {
+            Some(target_kid) => {
+                let mut matched = false;
+                for (kid, secret) in key_ring {
+                    if kid == target_kid {
+                        let expected = hmac_sha256(secret, &msg);
+                        if ct_eq_bytes(&expected, &sig_bytes) {
+                            matched = true;
+                        }
+                    }
+                }
+                matched
+            }
+            None => {
+                let mut matched = false;
+                for (_kid, secret) in key_ring {
+                    let expected = hmac_sha256(secret, &msg);
+                    if ct_eq_bytes(&expected, &sig_bytes) {
+                        matched = true;
+                    }
+                }
+                matched
+            }
+        };
+        if !valid_sig {
+            return Err((403, "invalid X-Ultron-Signature".to_string()));
+        }
+
         let last_nonce = self.last_nonces.get(body_id).copied().unwrap_or(0);
         let prev_win = self.nonce_windows.get(body_id).copied().unwrap_or(0);
         if nonce == 0 || nonce == u64::MAX {
@@ -411,35 +453,6 @@ impl BodyAuthRegistry {
             }
             next_win = prev_win | mask;
             next_last = last_nonce;
-        }
-
-        let msg = canonical_body_signing_message(nonce, method, path, body.as_bytes());
-        let valid_sig = match req_kid {
-            Some(target_kid) => {
-                let mut matched = false;
-                for (kid, secret) in key_ring {
-                    if kid == target_kid {
-                        let expected = hmac_sha256(secret, &msg);
-                        if ct_eq_bytes(&expected, &sig_bytes) {
-                            matched = true;
-                        }
-                    }
-                }
-                matched
-            }
-            None => {
-                let mut matched = false;
-                for (_kid, secret) in key_ring {
-                    let expected = hmac_sha256(secret, &msg);
-                    if ct_eq_bytes(&expected, &sig_bytes) {
-                        matched = true;
-                    }
-                }
-                matched
-            }
-        };
-        if !valid_sig {
-            return Err((403, "invalid X-Ultron-Signature".to_string()));
         }
         self.last_nonces.insert(body_id.to_string(), next_last);
         self.nonce_windows.insert(body_id.to_string(), next_win);

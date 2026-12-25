@@ -170,19 +170,20 @@ fn test_multi_body_intent_and_speech_isolation() {
         .unwrap_err();
     assert_eq!(err.0, 403);
 
-    // `cam_1` MUST NOT steal `arm_1`'s intent or `phone_1`'s speech; it may see broadcast `i_any`.
+    // `cam_1` MUST NOT steal `arm_1`'s intent, `phone_1`'s speech, or unassigned `target: None` intent (`AUD-R03`).
     let cam_poll = rt.poll_outbound_json_for_body(10, Some("cam_1"));
     assert!(!cam_poll.contains("i_arm"), "cam_1 leaked arm_1 intent: {}", cam_poll);
-    assert!(cam_poll.contains("i_any"), "cam_1 missed broadcast intent: {}", cam_poll);
+    assert!(!cam_poll.contains("i_any"), "cam_1 stole unassigned target:None intent: {}", cam_poll);
     assert!(
         !cam_poll.contains("phone reply"),
         "cam_1 leaked phone_1 speech: {}",
         cam_poll
     );
 
-    // `arm_1` receives `i_arm` and NOT `phone_1`'s speech.
+    // `arm_1` receives `i_arm` and NOT `i_any` or `phone_1`'s speech.
     let arm_poll = rt.poll_outbound_json_for_body(10, Some("arm_1"));
     assert!(arm_poll.contains("i_arm"), "arm_1 missed its intent: {}", arm_poll);
+    assert!(!arm_poll.contains("i_any"), "arm_1 stole unassigned target:None intent: {}", arm_poll);
     assert!(
         !arm_poll.contains("phone reply"),
         "arm_1 leaked phone_1 speech: {}",
@@ -196,6 +197,10 @@ fn test_multi_body_intent_and_speech_isolation() {
         "phone_1 missed its speech: {}",
         phone_poll
     );
+
+    // Operator (`None`) can still inspect/consume unassigned `i_any`.
+    let op_poll = rt.poll_outbound_json_for_body(10, None);
+    assert!(op_poll.contains("i_any"), "operator missed unassigned intent: {}", op_poll);
     assert!(
         phone_poll.contains("\"target_body_selection\":\"phone_1\""),
         "missing target_body_selection field: {}",
@@ -813,4 +818,104 @@ fn test_audit_regressions_token_split_decision_outcome_pct_delete_detections_non
         .is_err(),
         "corrupt body_auth_nonces.json MUST fail closed (AUD-H08)"
     );
+}
+
+#[test]
+fn test_http_spatial_routes_authz_wait_429_saturation_and_unbound_probe_guard() {
+    let dir = TempDir::new("http_spatial_429");
+    let rt = UltronRuntime::open_or_genesis(
+        dir.0.clone(),
+        SelfId::new("u_sp429"),
+        InnatePriors::genesis(),
+    )
+    .unwrap();
+    let rt_handle = Arc::new(Mutex::new(rt));
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let addr = listener.local_addr().unwrap();
+    let (srv, acc) = spawn_runtime_server(
+        listener,
+        Arc::clone(&rt_handle),
+        ServerConfig {
+            api_token: Some("op-sp".into()),
+            worker_threads: 4,
+            ..ServerConfig::default()
+        },
+    )
+    .unwrap();
+    let bearer = [("Authorization", "Bearer op-sp")];
+    let k = b"0123456789abcdef0123456789abcdef";
+    assert_eq!(
+        http_raw(
+            addr,
+            "POST",
+            "/body/auth/register",
+            &format!(r#"{{"body_id":"b1","kid":"k1","secret_hex":"{}"}}"#, encode_hex_lower(k)),
+            &bearer,
+        )
+        .0,
+        200
+    );
+
+    // AUD-T06: Real HTTP authz + query parsing on /spatial/pose, /spatial/occlusion, /spatial/radius.
+    assert_eq!(
+        http_raw(addr, "POST", "/spatial/pose", r#"{"entity_id":"wall","position":[0,0,2],"half_extents":[2,2,0]}"#, &[]).0,
+        401,
+        "unauthenticated POST /spatial/pose must return 401"
+    );
+    assert_eq!(
+        http_raw(addr, "POST", "/spatial/pose", r#"{"entity_id":"wall","position":[0,0,2],"half_extents":[2,2,0]}"#, &bearer).0,
+        200
+    );
+    assert_eq!(
+        http_raw(addr, "POST", "/spatial/pose", r#"{"entity_id":"cup","position":[0,0,4],"half_extents":[0.2,0.2,0.2]}"#, &bearer).0,
+        200
+    );
+    let (st_occ, occ_body) = http_raw(
+        addr,
+        "GET",
+        "/spatial/occlusion?entity_id=cup&ox=0&oy=0&oz=0&horizon=2",
+        "",
+        &bearer,
+    );
+    assert_eq!(st_occ, 200, "{}", occ_body);
+    assert!(occ_body.contains("\"is_occluded\":true") && occ_body.contains("\"wall\""), "{}", occ_body);
+    let (st_rad, rad_body) = http_raw(
+        addr,
+        "GET",
+        "/spatial/radius?x=0&y=0&z=0&radius=5",
+        "",
+        &bearer,
+    );
+    assert_eq!(st_rad, 200, "{}", rad_body);
+    assert!(rad_body.contains("cup") && rad_body.contains("wall"), "{}", rad_body);
+
+    // AUD-R11: Unbound `required_primitive: null` epistemic probe MUST NOT emit an ActionIntent.
+    let probe_dec = r#"{"action":"decide","candidates":[{"action_name":"mystery_probe","target_summary":"t","required_primitive":null,"reversibility":"Reversible","is_epistemic_probe":true}]}"#;
+    let (st_p, body_p) = http_raw(addr, "POST", "/decision", probe_dec, &bearer);
+    assert_eq!(st_p, 200, "{}", body_p);
+    assert!(body_p.contains("\"outbound_intents\":[]"), "unbound probe must be blocked: {}", body_p);
+
+    // AUD-T05: Real concurrent GET /intents/wait saturation returns 429 cleanly without starving /health!
+    let mut wait_handles = Vec::new();
+    for i in 0..8u64 {
+        let path = "/intents/wait?limit=4&timeout_ms=1500";
+        let hs = sign_headers_kid("b1", Some("k1"), k, i + 1, "GET", path, "");
+        wait_handles.push(thread::spawn(move || {
+            let hr: Vec<(&str, &str)> = hs.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
+            http_raw(addr, "GET", path, "", &hr).0
+        }));
+    }
+    thread::sleep(Duration::from_millis(120));
+    let (st_health, _) = http_raw(addr, "GET", "/health", "", &[]);
+    assert_eq!(st_health, 200, "/health must stay responsive during /intents/wait saturation");
+    let statuses: Vec<u16> = wait_handles.into_iter().map(|h| h.join().unwrap()).collect();
+    assert!(
+        statuses.contains(&429),
+        "expected HTTP 429 saturation under 8 concurrent /intents/wait, got {:?}",
+        statuses
+    );
+
+    let _ = http_raw(addr, "POST", "/shutdown", "{}", &bearer);
+    let _ = acc.join();
+    let _ = srv.join();
 }
