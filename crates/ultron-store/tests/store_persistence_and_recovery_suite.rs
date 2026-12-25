@@ -790,3 +790,80 @@ fn test_snapshot_atomic_compact_post_compact_wal_and_tamper_rejection() {
     fs::write(&snap_path, &bad_hdr).unwrap();
     assert!(load_snapshot_verified(&snap_path).is_err());
 }
+
+#[test]
+fn test_audit_regressions_mid_log_inflated_len_and_codec_bounds() {
+    // 1. AUD-C07: Inflating `payload_len` inside a mid-log frame (still <= MAX_FRAME_BYTES)
+    //    before later valid EVR1 frames MUST fail closed instead of silently truncating!
+    let dir = TempDir::new("wal_inflated_mid");
+    let priors = InnatePriors::genesis();
+    let (mut brain, ev0) = BrainKernel::genesis(SelfId::new("u-store-c07"), priors).unwrap();
+    let mut evs = vec![ev0, reg_body(&mut brain, "b1")];
+    for t in 1..=3u64 {
+        let obs = mk_obs(&format!("c{}", t), "b1", "e1", t, t % 2 == 0, t as f64);
+        let (out, _, _) = brain.step(MonotonicTick(t), &[obs], &[], &[], false).unwrap();
+        evs.extend(out.emitted_events);
+    }
+    let wal_path = dir.path.join("wal.log");
+    {
+        let (mut store, _) = PersistentBrainStore::open(&dir.path).unwrap();
+        store.append_batch(&evs).unwrap();
+    }
+    // Frame 0 begins at offset 16 (WAL_HEADER_LEN): [EVR1 (4)] [payload_len u32 LE (4)] ...
+    let mut wf = OpenOptions::new().read(true).write(true).open(&wal_path).unwrap();
+    wf.seek(SeekFrom::Start(20)).unwrap();
+    wf.write_all(&500_000u32.to_le_bytes()).unwrap();
+    wf.sync_all().unwrap();
+    drop(wf);
+    assert!(
+        PersistentBrainStore::open(&dir.path).is_err(),
+        "inflated mid-log payload_len before later EVR1 frames MUST fail closed (AUD-C07)"
+    );
+
+    // 2. AUD-M25: Codec rejects non-finite spatial/SCM fields, negative half_extents,
+    //    and mismatched SCM weights/parents lengths.
+    let bad_spatial_nan = StampedEvent {
+        seq: CausalSeq(1),
+        tick: MonotonicTick(1),
+        event: KernelEvent::SpatialPoseUpdated(SpatialPoseEvent {
+            entity_id: EntityId::new("cup"),
+            position: [f64::NAN, 0.0, 1.0],
+            velocity: [0.0, 0.0, 0.0],
+            half_extents: [0.1, 0.1, 0.1],
+            observed_tick: MonotonicTick(1),
+            teleport_detected: false,
+        }),
+    };
+    let enc_nan = encode_stamped_event(&bad_spatial_nan).unwrap();
+    assert!(decode_stamped_event(&enc_nan).is_err(), "NaN spatial position must fail decode");
+
+    let bad_spatial_neg = StampedEvent {
+        seq: CausalSeq(1),
+        tick: MonotonicTick(1),
+        event: KernelEvent::SpatialPoseUpdated(SpatialPoseEvent {
+            entity_id: EntityId::new("cup"),
+            position: [0.0, 0.0, 1.0],
+            velocity: [0.0, 0.0, 0.0],
+            half_extents: [-0.2, 0.1, 0.1],
+            observed_tick: MonotonicTick(1),
+            teleport_detected: false,
+        }),
+    };
+    let enc_neg = encode_stamped_event(&bad_spatial_neg).unwrap();
+    assert!(decode_stamped_event(&enc_neg).is_err(), "negative half_extents must fail decode");
+
+    let bad_scm = StampedEvent {
+        seq: CausalSeq(1),
+        tick: MonotonicTick(1),
+        event: KernelEvent::ScmEquationUpserted(ScmEquationEvent {
+            variable: "y".into(),
+            kind: ScmEquationKind::Linear,
+            parents: vec!["x1".into(), "x2".into()],
+            weights: vec![1.0],
+            intercept: 0.0,
+            threshold: 0.5,
+        }),
+    };
+    let enc_scm = encode_stamped_event(&bad_scm).unwrap();
+    assert!(decode_stamped_event(&enc_scm).is_err(), "mismatched SCM weights/parents must fail decode");
+}

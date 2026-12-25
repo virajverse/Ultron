@@ -228,7 +228,7 @@ impl BrainKernel {
         Ok(kernel)
     }
 
-    /// Computes canonical SHA-256 hex digest over all persistent cognitive state.
+    /// Computes canonical SHA-256 hex digest over all event-sourced persistent cognitive state.
     pub fn state_digest_hex(&self) -> String {
         let mut h = Sha256::new();
         h.update_str(self.self_locus.id().as_str());
@@ -254,6 +254,77 @@ impl BrainKernel {
         self.lexicon.hash_into(&mut h);
         self.creator_auth.hash_into(&mut h);
         h.update_f64(self.error_accumulator);
+        h.finalize_hex()
+    }
+
+    /// Computes full materialized snapshot digest covering ALL serialized fields in
+    /// `export_state_bytes()` (including working-state fields not individually event-sourced:
+    /// `eligibility`, `active_plan_cursor`, `numeric_history`, `last_observed_features`,
+    /// `last_entity_features`, `promoted_consolidation_pairs`, and `last_awareness_mode`).
+    pub fn full_snapshot_digest_hex(&self) -> String {
+        let mut h = Sha256::new();
+        h.update_str(&self.state_digest_hex());
+        h.update_u64(match self.last_awareness_mode {
+            AwarenessMode::ActiveInteractive => 0,
+            AwarenessMode::FocusedDeliberation => 1,
+            AwarenessMode::BackgroundMaintenance => 2,
+            AwarenessMode::SafeHold => 3,
+        });
+        h.update_u64(self.numeric_history_total as u64);
+        h.update_u64(self.last_numeric_discovery_total as u64);
+        h.update_u64(self.last_observed_features.len() as u64);
+        for (k, v) in &self.last_observed_features {
+            h.update_str(k);
+            h.update_str(&v.canonical_string());
+        }
+        h.update_u64(self.last_entity_features.len() as u64);
+        for (eid, fm) in &self.last_entity_features {
+            h.update_str(eid.as_str());
+            h.update_u64(fm.len() as u64);
+            for (k, v) in fm {
+                h.update_str(k);
+                h.update_str(&v.canonical_string());
+            }
+        }
+        h.update_u64(self.numeric_history.len() as u64);
+        for (t, m) in &self.numeric_history {
+            h.update_u64(t.0);
+            h.update_u64(m.len() as u64);
+            for (k, v) in m {
+                h.update_str(k);
+                h.update_f64(*v);
+            }
+        }
+        h.update_u64(self.promoted_consolidation_pairs.len() as u64);
+        for (a, b) in &self.promoted_consolidation_pairs {
+            h.update_str(a);
+            h.update_str(b);
+        }
+        match &self.active_plan_cursor {
+            None => h.update_u64(0),
+            Some(c) => {
+                h.update_u64(1);
+                h.update_u64(c.next_step_idx as u64);
+                h.update_u64(c.plan.steps.len() as u64);
+                for s in &c.plan.steps {
+                    h.update_str(&s.action);
+                    h.update_str(&s.principle_id);
+                    h.update_str(&s.expected_effect);
+                    h.update_f64(s.step_confidence.get());
+                }
+                h.update_str(
+                    c.last_dispatched_intent_id
+                        .as_ref()
+                        .map(|i| i.as_str())
+                        .unwrap_or(""),
+                );
+                h.update_u64(c.verified_steps_executed.len() as u64);
+                for v in &c.verified_steps_executed {
+                    h.update_str(v);
+                }
+            }
+        }
+        self.eligibility.hash_into(&mut h);
         h.finalize_hex()
     }
 
@@ -2082,8 +2153,12 @@ impl BrainKernel {
                 ReversibilityClass::PartiallyReversible => 0.25,
                 ReversibilityClass::Irreversible => 0.75,
             };
+            // Inside the Brain's own autonomous loop, explicitly mark low-harm `Reversible`
+            // exploratory/planned candidates as epistemic probes when no high-stakes pause is open
+            // (so `decision.rs` stays 100% fail-closed for untrusted HTTP `POST /decision` callers!).
             let is_probe = reversibility == ReversibilityClass::Reversible
-                && ((!is_planned && state_samples < 3) || is_best_experiment);
+                && !snap.has_high_stakes_pause()
+                && ((!is_planned && state_samples < 3) || is_best_experiment || mcts_preferred.as_deref() == Some(prim.as_str()) || planned_next.as_deref() == Some(prim.as_str()));
             cands.push(ActionCandidate {
                 action_name: prim.clone(),
                 target_summary: "autonomous".to_string(),
@@ -3058,42 +3133,45 @@ impl BrainKernel {
             ));
         }
 
-        // Match zero-LLM learned `effect:<spec>` bindings across tokenized words + explicit hints.
-        // Never auto-executes from untrusted inbound speech; surfaces proposed/ambiguous effects for confirmation.
+        // Match zero-LLM learned `effect:<spec>` bindings via indexed lookup (no O(tokens * MAX_PAIRS) scan).
+        // Gate strictly on non-zero calibrated confidence so Unknown / ultra-low STT never proposes actions!
+        let stt_conf_sufficient = match prep.encoding_confidence {
+            ReliabilityOrUnknown::Calibrated(r) => r.get() >= 0.35,
+            ReliabilityOrUnknown::Unknown => false,
+        };
         let mut matched_effects: alloc::collections::BTreeMap<String, (f64, EpistemicStatus)> =
             alloc::collections::BTreeMap::new();
-        for tok in &prep.candidate_tokens {
-            let norm = crate::lexicon::normalize_token(tok);
-            if norm.is_empty() {
-                continue;
-            }
-            for b in self.lexicon.all_bindings() {
-                if b.token == norm
-                    && b.conditional_prob >= 0.40
-                    && b.status != EpistemicStatus::Contradicted
-                {
-                    if let Some(spec) = b.target_key.strip_prefix("effect:") {
-                        let spec = spec.trim();
-                        if !spec.is_empty() {
-                            let w = b.confidence.get();
-                            match matched_effects.get(spec) {
-                                Some((prev_w, _)) if *prev_w >= w => {}
-                                _ => {
-                                    matched_effects.insert(spec.to_string(), (w, b.status));
+        if stt_conf_sufficient {
+            for tok in &prep.candidate_tokens {
+                let norm = crate::lexicon::normalize_token(tok);
+                if norm.is_empty() {
+                    continue;
+                }
+                for b in self.lexicon.bindings_for_token(&norm) {
+                    if b.conditional_prob >= 0.40 && b.status != EpistemicStatus::Contradicted {
+                        if let Some(spec) = b.target_key.strip_prefix("effect:") {
+                            let spec = spec.trim();
+                            if !spec.is_empty() {
+                                let w = b.confidence.get();
+                                match matched_effects.get(spec) {
+                                    Some((prev_w, _)) if *prev_w >= w => {}
+                                    _ => {
+                                        matched_effects.insert(spec.to_string(), (w, b.status));
+                                    }
                                 }
                             }
                         }
                     }
                 }
             }
-        }
-        for prop in &inbound.candidate_propositions {
-            if let Some(ref eff) = prop.requested_effect_hint {
-                let spec = eff.trim();
-                if !spec.is_empty() {
-                    matched_effects
-                        .entry(spec.to_string())
-                        .or_insert((0.0, EpistemicStatus::Hypothesis));
+            for prop in &inbound.candidate_propositions {
+                if let Some(ref eff) = prop.requested_effect_hint {
+                    let spec = eff.trim();
+                    if !spec.is_empty() {
+                        matched_effects
+                            .entry(spec.to_string())
+                            .or_insert((0.0, EpistemicStatus::Hypothesis));
+                    }
                 }
             }
         }
@@ -3121,12 +3199,13 @@ impl BrainKernel {
         let outbound_comm = if prep.treat_as_unverified_hypothesis {
             self.hypothesis_counter = self.hypothesis_counter.saturating_add(1);
             let hid = HypothesisId::new(format!("hyp-{}", self.hypothesis_counter));
+            // Never coerce `Unknown` -> 0.25 or inflate low STT up to a 0.05 floor (`docs/06 §3`, Law 18)!
             let conf = match prep.encoding_confidence {
                 ReliabilityOrUnknown::Calibrated(r) => {
-                    Reliability::new(safe_clamp(r.get() * 0.5, 0.05, 0.49, 0.25))
+                    Reliability::new(safe_clamp(r.get() * 0.5, 0.0, 0.49, 0.0))
                         .unwrap_or(Reliability::ZERO)
                 }
-                ReliabilityOrUnknown::Unknown => Reliability::new(0.25).unwrap_or(Reliability::ZERO),
+                ReliabilityOrUnknown::Unknown => Reliability::ZERO,
             };
             let ev = self.world.record_hypothesis(
                 self.next_seq,
@@ -3181,20 +3260,18 @@ impl BrainKernel {
             tick,
         );
         emitted.push(self.stamp(tick, turn_ev));
-        if prep.treat_as_unverified_hypothesis {
-            let tom_conf = match prep.encoding_confidence {
-                ReliabilityOrUnknown::Calibrated(r) => r,
-                ReliabilityOrUnknown::Unknown => Reliability::new(0.25).unwrap_or(Reliability::ZERO),
-            };
-            if let Some(tom_ev) = self.tom.record_agent_belief(
-                "external_partner",
-                format!("claim:{}", inbound.source_observation.as_str()),
-                Some(FeatureValue::Cat(inbound.surface_text.clone())),
-                EpistemicStatus::Hypothesis,
-                tom_conf,
-                tick,
-            ) {
-                emitted.push(self.stamp(tick, tom_ev));
+        if prep.treat_as_unverified_hypothesis && stt_conf_sufficient {
+            if let ReliabilityOrUnknown::Calibrated(tom_conf) = prep.encoding_confidence {
+                if let Some(tom_ev) = self.tom.record_agent_belief(
+                    "external_partner",
+                    format!("claim:{}", inbound.source_observation.as_str()),
+                    Some(FeatureValue::Cat(inbound.surface_text.clone())),
+                    EpistemicStatus::Hypothesis,
+                    tom_conf,
+                    tick,
+                ) {
+                    emitted.push(self.stamp(tick, tom_ev));
+                }
             }
         }
 

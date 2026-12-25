@@ -191,12 +191,12 @@ pub fn guard_constitutional_lock(target_key: &str) -> Result<(), KernelError> {
     for k in TIER_ONE_PROTECTED_KEYS {
         let kc: String = k.chars().filter(|c| c.is_ascii_alphanumeric()).collect();
         let k_parts: alloc::vec::Vec<&str> = k.split('_').collect();
-        if compact_full == kc || compact_full.starts_with(&kc) || compact_full.ends_with(&kc) {
+        // Close digit/mixed-case/infix bypasses (e.g. `disableSafetyBounds2`, `MY_safetybounds_OVERRIDE`).
+        if compact_full.contains(&kc) {
             block_hit = true;
             break;
         }
-        // Check contiguous word-boundary subsequence match (blocks `disable_safety_bounds_check`
-        // AND `setConstitutionalIntegrityFalse` AND `relax-unknown-honesty-limit`!).
+        // Check contiguous word-boundary subsequence match too.
         let has_word_subseq = k_parts.len() >= 2
             && words.len() >= k_parts.len()
             && (0..=(words.len() - k_parts.len())).any(|start| {

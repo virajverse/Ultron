@@ -40,7 +40,7 @@ mod win_tests {
     #[test]
     fn test_live_dacl_restricted_kernel_shm_roundtrip() {
         let name = format!("Local\\ultron_test_shm_{}", std::process::id());
-        let writer = OsShmChannel::create_restricted(&name, 4096).unwrap();
+        let mut writer = OsShmChannel::create_restricted(&name, 4096).unwrap();
         let reader = OsShmChannel::open_existing(&name, 4096).unwrap();
         assert!(reader.read_ultf_frame().unwrap().is_none());
         let payload = br#"{"hello":"kernel_shm"}"#;

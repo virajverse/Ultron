@@ -359,9 +359,11 @@ impl KnowledgeBase {
                     }
                 }
                 existing.source_episodes.push(episode_id);
-                let total = (existing.successes + existing.contradictions).max(1) as f64;
+                let total = (existing.successes + existing.contradictions) as f64;
+                // Laplace smoothing keeps certainty strictly inside (0.0, 1.0) per Law 18.
                 existing.confidence =
-                    Reliability::new((existing.successes as f64) / total).unwrap_or(existing.confidence);
+                    Reliability::new((existing.successes as f64 + 1.0) / (total + 2.0))
+                        .unwrap_or(existing.confidence);
                 if existing.successes >= 2 && existing.contradictions == 0 {
                     existing.status = EpistemicStatus::Verified;
                 } else if existing.status == EpistemicStatus::Contradicted
@@ -372,9 +374,10 @@ impl KnowledgeBase {
             } else {
                 existing.contradictions = existing.contradictions.saturating_add(1);
                 existing.counterexample_episodes.push(episode_id);
-                let total = (existing.successes + existing.contradictions).max(1) as f64;
+                let total = (existing.successes + existing.contradictions) as f64;
                 existing.confidence =
-                    Reliability::new((existing.successes as f64) / total).unwrap_or(existing.confidence);
+                    Reliability::new((existing.successes as f64 + 1.0) / (total + 2.0))
+                        .unwrap_or(existing.confidence);
                 existing.status = EpistemicStatus::Contradicted;
             }
             existing.drift_score = (existing.contradictions as f64)
@@ -723,12 +726,22 @@ impl KnowledgeBase {
             }
         }
 
-        // Supersede older rules replaced by tighter splits or regime flips.
+        // Supersede older rules only with a replacement targeting the same outcome.
         for old_id in prev_active_ids {
             if !next_active_ids.contains(&old_id) {
-                if let Some(replacement) = next_active_ids.iter().next().cloned() {
+                let old_outcome = self.principles.get(&old_id).map(|p| p.expected_effect.clone());
+                let replacement = next_active_ids
+                    .iter()
+                    .find(|nid| {
+                        self.principles
+                            .get(*nid)
+                            .map(|p| Some(p.expected_effect.clone()) == old_outcome)
+                            .unwrap_or(false)
+                    })
+                    .cloned();
+                if let Some(rep_id) = replacement {
                     if let Some(sup_ev) =
-                        self.supersede(&old_id, &replacement, trigger_episode.clone())
+                        self.supersede(&old_id, &rep_id, trigger_episode.clone())
                     {
                         emitted.push(sup_ev);
                     }
@@ -1148,7 +1161,8 @@ fn find_best_split(
         }
     }
 
-    let f_count = keys.iter().filter(|k| !k.starts_with("quad:")).count().max(1) as f64;
+    // Include `quad:*` features in the multiple-testing Bonferroni penalty (`AUD-H06f`).
+    let f_count = keys.len().max(1) as f64;
     let f_penalty_bits = ultron_contracts::safe_ln(f_count).unwrap_or(0.0) / ultron_contracts::LN_2;
     let mut best: Option<(FeaturePredicate, f64)> = None;
 
@@ -1203,7 +1217,11 @@ fn find_best_split(
             };
             let mut idx = 0usize;
             while idx < pairs {
-                let mid = 0.5 * (nums[idx] + nums[idx + 1]);
+                let mid = nums[idx] + 0.5 * (nums[idx + 1] - nums[idx]);
+                if !mid.is_finite() {
+                    idx += stride;
+                    continue;
+                }
                 candidates.push(FeaturePredicate::GtNum {
                     key: key.clone(),
                     threshold: mid,
@@ -1284,6 +1302,9 @@ fn find_best_split_or_pair(
     already_used: &[FeaturePredicate],
     max_rule_depth: usize,
 ) -> Option<Vec<FeaturePredicate>> {
+    if already_used.len() >= max_rule_depth {
+        return None;
+    }
     if let Some((single, _ig)) = find_best_split(subset, target, already_used) {
         return Some(alloc::vec![single]);
     }
@@ -1298,7 +1319,8 @@ fn find_best_split_or_pair(
             keys.insert(k.clone());
         }
     }
-    let f_count = keys.iter().filter(|k| !k.starts_with("quad:")).count().max(1) as f64;
+    // Include `quad:*` features in pairwise multiple-testing penalty too.
+    let f_count = keys.len().max(1) as f64;
     let f_penalty_bits = ultron_contracts::safe_ln(f_count).unwrap_or(0.0) / ultron_contracts::LN_2;
     let mut atoms: Vec<FeaturePredicate> = Vec::new();
     for key in keys {

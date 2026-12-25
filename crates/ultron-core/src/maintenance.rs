@@ -130,7 +130,7 @@ const MAX_PROMOTED_CONSOLIDATION_PAIRS: usize = 512;
                 Vec::new(),
                 rec.episode_id.clone(),
                 rec.provenance.clone(),
-                true,
+                false,
             );
             events.push(pe_ev);
             promoted += 1;

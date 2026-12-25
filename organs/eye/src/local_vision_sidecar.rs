@@ -4,9 +4,17 @@
 //! - Communicates over private stdin/stdout JSONL (no TCP port, `YOLO_OFFLINE=1`, zero internet!).
 //! - Sidecar crash NEVER crashes `EyeOrgan` or `ultron_connectord`.
 
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
+use std::process::{Child, ChildStdin, Command, Stdio};
+use std::sync::Mutex;
+use std::sync::mpsc::{self, Receiver};
+use std::thread;
+use std::time::Duration;
+
+const MAX_EYE_LINE_BYTES: usize = 1024 * 1024;
+const EYE_HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(90);
+const EYE_RPC_TIMEOUT: Duration = Duration::from_secs(30);
 
 use ultron_connector::json::{JsonVal, json_escape, parse_json};
 
@@ -59,7 +67,8 @@ impl EyeSidecarConfig {
 pub struct EyeMlSidecar {
     child: Child,
     stdin: ChildStdin,
-    stdout: BufReader<ChildStdout>,
+    line_rx: Mutex<Receiver<Result<String, String>>>,
+    timed_out: bool,
     pub model_id: String,
     pub active_ep: String,
     pub depth_ready: bool,
@@ -108,21 +117,76 @@ impl EyeMlSidecar {
             .spawn()
             .map_err(|e| format!("spawn eye_ml_sidecar failed: {}", e))?;
 
-        let stdin = child.stdin.take().ok_or("missing eye sidecar stdin")?;
-        let stdout_raw = child.stdout.take().ok_or("missing eye sidecar stdout")?;
-        let mut stdout = BufReader::new(stdout_raw);
+        let stdin = match child.stdin.take() {
+            Some(s) => s,
+            None => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err("missing eye sidecar stdin".to_string());
+            }
+        };
+        let stdout_raw = match child.stdout.take() {
+            Some(s) => s,
+            None => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err("missing eye sidecar stdout".to_string());
+            }
+        };
+        // Dedicated bounded reader thread so hung YOLO/Depth inference NEVER freezes `ultron_connectord` (`AUD-C09`)!
+        let (line_tx, line_rx) = mpsc::sync_channel::<Result<String, String>>(4);
+        thread::spawn(move || {
+            let mut reader = BufReader::new(stdout_raw);
+            loop {
+                let mut line = String::new();
+                let res = (&mut reader)
+                    .take((MAX_EYE_LINE_BYTES + 1) as u64)
+                    .read_line(&mut line);
+                match res {
+                    Ok(0) => break,
+                    Ok(n) if n > MAX_EYE_LINE_BYTES => {
+                        let _ = line_tx.try_send(Err("eye sidecar line exceeded MAX_EYE_LINE_BYTES".to_string()));
+                        break;
+                    }
+                    Ok(_) => {
+                        if line_tx.send(Ok(line)).is_err() {
+                            break;
+                        }
+                    }
+                    Err(e) => {
+                        let _ = line_tx.try_send(Err(format!("read eye sidecar failed: {}", e)));
+                        break;
+                    }
+                }
+            }
+        });
 
-        let mut line = String::new();
-        let n = stdout
-            .read_line(&mut line)
-            .map_err(|e| format!("read eye sidecar handshake failed: {}", e))?;
-        if n == 0 {
+        let line = match line_rx.recv_timeout(EYE_HANDSHAKE_TIMEOUT) {
+            Ok(Ok(l)) => l,
+            Ok(Err(e)) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(e);
+            }
+            Err(_) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err("eye_ml_sidecar handshake timed out".to_string());
+            }
+        };
+        let val = match parse_json(line.trim()) {
+            Ok(v) => v,
+            Err(e) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(e);
+            }
+        };
+        let Some(obj) = val.as_obj() else {
             let _ = child.kill();
             let _ = child.wait();
-            return Err("eye_ml_sidecar exited before ready handshake".to_string());
-        }
-        let val = parse_json(line.trim())?;
-        let obj = val.as_obj().ok_or("eye sidecar handshake not JSON object")?;
+            return Err("eye sidecar handshake not JSON object".to_string());
+        };
         if obj.get("ok").and_then(JsonVal::as_bool) != Some(true) {
             let _ = child.kill();
             let _ = child.wait();
@@ -149,7 +213,8 @@ impl EyeMlSidecar {
         Ok(Self {
             child,
             stdin,
-            stdout,
+            line_rx: Mutex::new(line_rx),
+            timed_out: false,
             model_id,
             active_ep,
             depth_ready,
@@ -160,19 +225,42 @@ impl EyeMlSidecar {
     }
 
     fn roundtrip(&mut self, req_json: &str) -> Result<JsonVal, String> {
+        if self.timed_out {
+            return Err("eye_ml_sidecar disabled after prior timeout".to_string());
+        }
         self.stdin
             .write_all(req_json.as_bytes())
             .and_then(|_| self.stdin.write_all(b"\n"))
             .and_then(|_| self.stdin.flush())
             .map_err(|e| format!("write eye sidecar failed: {}", e))?;
-        let mut line = String::new();
-        let n = self
-            .stdout
-            .read_line(&mut line)
-            .map_err(|e| format!("read eye sidecar failed: {}", e))?;
-        if n == 0 {
-            return Err("eye_ml_sidecar closed stdout (process exited)".to_string());
-        }
+        let rx_res = {
+            let rx = self
+                .line_rx
+                .lock()
+                .map_err(|_| "eye sidecar rx lock poisoned".to_string())?;
+            rx.recv_timeout(EYE_RPC_TIMEOUT)
+        };
+        let line = match rx_res {
+            Ok(Ok(l)) => l,
+            Ok(Err(e)) => {
+                let _ = self.child.kill();
+                let _ = self.child.wait();
+                self.timed_out = true;
+                return Err(e);
+            }
+            Err(mpsc::RecvTimeoutError::Timeout) => {
+                let _ = self.child.kill();
+                let _ = self.child.wait();
+                self.timed_out = true;
+                return Err("eye_ml_sidecar roundtrip timed out; child killed".to_string());
+            }
+            Err(mpsc::RecvTimeoutError::Disconnected) => {
+                let _ = self.child.kill();
+                let _ = self.child.wait();
+                self.timed_out = true;
+                return Err("eye_ml_sidecar closed stdout (process exited)".to_string());
+            }
+        };
         let val = parse_json(line.trim())?;
         let obj = val.as_obj().ok_or("eye sidecar response not JSON object")?;
         if obj.get("ok").and_then(JsonVal::as_bool) != Some(true) {
@@ -196,6 +284,9 @@ impl VisionTeacher for EyeMlSidecar {
     }
 
     fn detect(&mut self, img: &RawImage<'_>) -> Result<Vec<VisionDetection>, String> {
+        if img.width == 0 || img.height == 0 || img.width > 4096 || img.height > 4096 {
+            return Err(format!("invalid image dimensions {}x{} (max 4096)", img.width, img.height));
+        }
         let fmt = match img.format {
             PixelFormat::Bgra32 => "bgra",
             PixelFormat::Rgba32 => "rgba",
@@ -256,23 +347,34 @@ impl VisionTeacher for EyeMlSidecar {
                 .filter(|c| c.is_finite())
                 .map(|c| c.clamp(0.0, 1.0));
             let bbox_norm = match o.get("bbox_norm").and_then(JsonVal::as_arr) {
-                Some(b) if b.len() == 4 => [
-                    b[0].as_f64().unwrap_or(0.0).clamp(0.0, 1.0),
-                    b[1].as_f64().unwrap_or(0.0).clamp(0.0, 1.0),
-                    b[2].as_f64().unwrap_or(0.0).clamp(0.0, 1.0),
-                    b[3].as_f64().unwrap_or(0.0).clamp(0.0, 1.0),
-                ],
-                _ => [0.0, 0.0, 0.0, 0.0],
+                Some(b) if b.len() == 4 => {
+                    let (Some(x1), Some(y1), Some(x2), Some(y2)) = (
+                        b[0].as_f64(),
+                        b[1].as_f64(),
+                        b[2].as_f64(),
+                        b[3].as_f64(),
+                    ) else {
+                        continue;
+                    };
+                    if ![x1, y1, x2, y2].iter().all(|v| v.is_finite()) || x2 <= x1 || y2 <= y1 {
+                        continue;
+                    }
+                    [
+                        x1.clamp(0.0, 1.0),
+                        y1.clamp(0.0, 1.0),
+                        x2.clamp(0.0, 1.0),
+                        y2.clamp(0.0, 1.0),
+                    ]
+                }
+                _ => continue,
             };
             let depth_rel_norm = o
                 .get("depth_rel_norm")
                 .and_then(JsonVal::as_f64)
                 .filter(|d| d.is_finite())
                 .map(|d| d.clamp(0.0, 1.0));
-            let depth_is_metric = o
-                .get("depth_is_metric")
-                .and_then(JsonVal::as_bool)
-                .unwrap_or(false);
+            // Monocular relative depth from Depth-Anything is NEVER metric (`AUD-M41`).
+            let depth_is_metric = false;
             let occluded_by = o
                 .get("occluded_by")
                 .and_then(JsonVal::as_str)
@@ -292,13 +394,15 @@ impl VisionTeacher for EyeMlSidecar {
 
 impl Drop for EyeMlSidecar {
     fn drop(&mut self) {
-        let _ = self.stdin.write_all(b"{\"op\":\"shutdown\"}\n");
-        let _ = self.stdin.flush();
-        for _ in 0..10 {
-            if self.child.try_wait().ok().flatten().is_some() {
-                return;
+        if !self.timed_out {
+            let _ = self.stdin.write_all(b"{\"op\":\"shutdown\"}\n");
+            let _ = self.stdin.flush();
+            for _ in 0..10 {
+                if self.child.try_wait().ok().flatten().is_some() {
+                    return;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(20));
             }
-            std::thread::sleep(std::time::Duration::from_millis(20));
         }
         let _ = self.child.kill();
         let _ = self.child.wait();

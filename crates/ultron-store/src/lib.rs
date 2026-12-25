@@ -373,9 +373,10 @@ impl PersistentBrainStore {
         // Rotate active WAL into a synced cold archive segment before resetting active wal.log.
         if let (Some(first), Some(last)) = (self.wal.first_seq(), self.wal.last_seq()) {
             let existing_segs = list_archive_segments_strict(&self.archive_dir)?;
-            let already_covered = existing_segs
-                .iter()
-                .any(|(f, t, _, _)| *f <= first.0 && *t >= last.0);
+            // Only skip archiving if a covering segment actually passes strict WAL integrity check.
+            let already_covered = existing_segs.iter().any(|(f, t, _, p)| {
+                *f <= first.0 && *t >= last.0 && WalStore::open_strict(p).is_ok()
+            });
             if !already_covered {
                 let seg_name = format!("wal-{:012}-{:012}.log", first.0, last.0);
                 let seg_path = self.archive_dir.join(seg_name);
@@ -385,9 +386,16 @@ impl PersistentBrainStore {
                     true
                 };
                 if need_write {
-                    let tmp = self
-                        .archive_dir
-                        .join(format!("wal-{}-{}.{}.tmp", first.0, last.0, std::process::id()));
+                    static ARCH_SEQ: std::sync::atomic::AtomicU64 =
+                        std::sync::atomic::AtomicU64::new(1);
+                    let seq = ARCH_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    let tmp = self.archive_dir.join(format!(
+                        "wal-{}-{}.{}.{}.tmp",
+                        first.0,
+                        last.0,
+                        std::process::id(),
+                        seq
+                    ));
                     wal::copy_file_synced(self.wal.path(), &tmp)?;
                     fs::rename(&tmp, &seg_path).map_err(|e| {
                         let _ = fs::remove_file(&tmp);

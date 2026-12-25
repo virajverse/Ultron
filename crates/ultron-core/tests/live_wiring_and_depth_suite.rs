@@ -529,9 +529,14 @@ fn test_recursive_layer3_concepts_promotion_pruning_and_multi_way_contradiction(
         eng.all().any(|c| c.id.starts_with("meta_") && c.member_predicates.len() >= 6),
         "expected recursive Layer-3 concept with >= 6 predicates!"
     );
+    // Co-occurrence alone must ground `meta_*` to `Observed`, NEVER `Verified` (`docs/01 §3.3`, AUD-C06).
     assert!(
-        eng.all().any(|c| c.id.starts_with("meta_") && c.status == EpistemicStatus::Verified),
-        "expected empirical promotion of meta_* concept to Verified!"
+        eng.all().any(|c| c.id.starts_with("meta_") && c.status == EpistemicStatus::Observed),
+        "expected co-occurrence promotion of meta_* concept to Observed!"
+    );
+    assert!(
+        eng.all().all(|c| !c.id.starts_with("meta_") || c.status != EpistemicStatus::Verified),
+        "co-occurrence-only meta_* concept must not self-promote to Verified without outcome corroboration!"
     );
     let _pruned = eng.prune_stale_concepts();
 

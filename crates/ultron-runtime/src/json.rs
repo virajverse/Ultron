@@ -47,7 +47,13 @@ impl JsonVal {
 
     pub fn as_u64(&self) -> Option<u64> {
         match self {
-            Self::Num(n) if n.is_finite() && *n >= 0.0 && *n <= (u64::MAX as f64) => {
+            // Exact integer check (`< 2^64`, zero fractional truncation!).
+            Self::Num(n)
+                if n.is_finite()
+                    && n.fract() == 0.0
+                    && *n >= 0.0
+                    && *n < 18_446_744_073_709_551_616.0 =>
+            {
                 Some(*n as u64)
             }
             _ => None,
@@ -91,7 +97,7 @@ pub fn parse_query(raw_path: &str) -> (&str, BTreeMap<String, String>) {
     (path, map)
 }
 
-fn percent_decode(s: &str) -> String {
+pub fn percent_decode(s: &str) -> String {
     let b = s.as_bytes();
     let mut out = Vec::with_capacity(b.len());
     let mut i = 0;
@@ -216,6 +222,9 @@ impl<'a> Parser<'a> {
             }
             self.pos += 1;
             let val = self.parse_value(depth)?;
+            if map.contains_key(&key) {
+                return Err(format!("duplicate JSON object key '{}'", key));
+            }
             map.insert(key, val);
             self.skip_ws();
             match self.peek() {
@@ -276,8 +285,26 @@ impl<'a> Parser<'a> {
                     b't' => out.push('\t'),
                     b'u' => {
                         let cp = self.parse_hex4()?;
-                        let ch = char::from_u32(cp)
-                            .ok_or_else(|| format!("invalid unicode scalar U+{:04X}", cp))?;
+                        let ch = if (0xD800..=0xDBFF).contains(&cp) {
+                            // Decode UTF-16 surrogate pair cleanly.
+                            if self.bytes.get(self.pos) != Some(&b'\\')
+                                || self.bytes.get(self.pos + 1) != Some(&b'u')
+                            {
+                                return Err(format!("unpaired high surrogate U+{:04X}", cp));
+                            }
+                            self.pos += 2;
+                            let low = self.parse_hex4()?;
+                            if !(0xDC00..=0xDFFF).contains(&low) {
+                                return Err(format!("invalid low surrogate U+{:04X}", low));
+                            }
+                            let scalar =
+                                0x10000 + (((cp - 0xD800) << 10) | (low - 0xDC00));
+                            char::from_u32(scalar)
+                                .ok_or_else(|| format!("invalid surrogate scalar U+{:X}", scalar))?
+                        } else {
+                            char::from_u32(cp)
+                                .ok_or_else(|| format!("invalid unicode scalar U+{:04X}", cp))?
+                        };
                         out.push(ch);
                     }
                     other => return Err(format!("invalid escape '\\{}'", other as char)),

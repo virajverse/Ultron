@@ -443,7 +443,7 @@ impl<'a> BinDecoder<'a> {
     pub fn read_feature_value(&mut self) -> Result<FeatureValue, PortError> {
         match self.read_u8()? {
             0 => Ok(FeatureValue::Bool(self.read_bool()?)),
-            1 => Ok(FeatureValue::Num(self.read_f64()?)),
+            1 => Ok(FeatureValue::Num(self.read_finite_f64()?)),
             2 => Ok(FeatureValue::Cat(self.read_str()?)),
             other => Err(werr(format!("invalid FeatureValue tag {}", other))),
         }
@@ -469,11 +469,11 @@ impl<'a> BinDecoder<'a> {
             }),
             3 => Ok(FeaturePredicate::GtNum {
                 key: self.read_str()?,
-                threshold: self.read_f64()?,
+                threshold: self.read_finite_f64()?,
             }),
             4 => Ok(FeaturePredicate::LeNum {
                 key: self.read_str()?,
-                threshold: self.read_f64()?,
+                threshold: self.read_finite_f64()?,
             }),
             other => Err(werr(format!("invalid FeaturePredicate tag {}", other))),
         }
@@ -491,11 +491,11 @@ impl<'a> BinDecoder<'a> {
             }),
             2 => Ok(FeatureEffect::SetNum {
                 key: self.read_str()?,
-                value: self.read_f64()?,
+                value: self.read_finite_f64()?,
             }),
             3 => Ok(FeatureEffect::DeltaNum {
                 key: self.read_str()?,
-                delta: self.read_f64()?,
+                delta: self.read_finite_f64()?,
             }),
             4 => Ok(FeatureEffect::Clear {
                 key: self.read_str()?,

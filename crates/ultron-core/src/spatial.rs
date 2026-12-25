@@ -130,6 +130,9 @@ impl Aabb3 {
         }
         const EPS: f64 = 1e-9;
         let d = p1.sub(p0);
+        if (d.x * d.x + d.y * d.y + d.z * d.z) <= EPS * EPS {
+            return false;
+        }
         let mn = self.min();
         let mx = self.max();
         let mut t_min = 0.0f64;

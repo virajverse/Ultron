@@ -39,10 +39,18 @@ fn http_call(
     let _ = stream.set_read_timeout(Some(Duration::from_secs(8)));
     let _ = stream.set_write_timeout(Some(Duration::from_secs(5)));
 
-    let auth_hdr = bearer
-        .filter(|s| !s.is_empty())
-        .map(|tok| format!("Authorization: Bearer {}\r\n", tok))
-        .unwrap_or_default();
+    let auth_hdr = match bearer.filter(|s| !s.is_empty()) {
+        Some(tok) => {
+            if tok.bytes().any(|b| b == b'\r' || b == b'\n' || b < 0x20) {
+                return Err("Bearer token contains invalid control characters".to_string());
+            }
+            format!("Authorization: Bearer {}\r\n", tok)
+        }
+        None => String::new(),
+    };
+    if ep.bytes().any(|b| b == b'\r' || b == b'\n' || b < 0x20) {
+        return Err("endpoint contains invalid control characters".to_string());
+    }
     let req = format!(
         "{} {} HTTP/1.1\r\nHost: {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n{}Connection: close\r\n\r\n{}",
         method,
@@ -133,6 +141,7 @@ fn main() {
         match raw[cmd_idx].as_str() {
             "--endpoint" if cmd_idx + 1 < raw.len() => cmd_idx += 2,
             "--token" if cmd_idx + 1 < raw.len() => {
+                eprintln!("warning: --token exposes secret in process list; prefer ULTRON_API_TOKEN env var");
                 token = Some(raw[cmd_idx + 1].clone()).filter(|s| !s.is_empty());
                 cmd_idx += 2;
             }
@@ -191,7 +200,7 @@ fn main() {
                 .map(json_escape)
                 .collect();
             let body = format!(
-                "{{\"tokens\":[{}],\"target_keys\":[{}],\"is_explicit_teach\":true}}",
+                "{{\"tokens\":[{}],\"target_keys\":[{}],\"explicit\":true}}",
                 tj.join(","),
                 kj.join(",")
             );
@@ -258,7 +267,15 @@ fn main() {
                 std::process::exit(2);
             };
             let (prim, _val) = eff.split_once('=').unwrap_or((eff, ""));
-            let harm = flag_val(rest, "--harm").unwrap_or("0.05");
+            let harm_raw = flag_val(rest, "--harm").unwrap_or("0.05");
+            let harm_val = harm_raw
+                .parse::<f64>()
+                .ok()
+                .filter(|v| v.is_finite() && (0.0..=1.0).contains(v))
+                .unwrap_or_else(|| {
+                    eprintln!("invalid --harm '{}' (must be finite number in 0.0..=1.0)", harm_raw);
+                    std::process::exit(2);
+                });
             let rev = flag_val(rest, "--reversibility").unwrap_or("PartiallyReversible");
             let body_hint = flag_val(rest, "--body-id")
                 .map(|b| format!(",\"target_summary\":{}", json_escape(b)))
@@ -268,7 +285,7 @@ fn main() {
                 json_escape(eff),
                 json_escape(prim),
                 json_escape(rev),
-                harm,
+                harm_val,
                 body_hint,
             );
             http_call(&endpoint, "POST", "/decision", token.as_deref(), &body)
@@ -282,11 +299,24 @@ fn main() {
                 eprintln!("missing --action pause|resume|mute");
                 std::process::exit(2);
             };
-            let body = format!(
-                "{{\"body_id\":{},\"action\":{}}}",
-                json_escape(bid),
-                json_escape(action)
-            );
+            let body = match action {
+                "pause" => format!(
+                    "{{\"body_id\":{},\"listen_enabled\":false}}",
+                    json_escape(bid)
+                ),
+                "resume" => format!(
+                    "{{\"body_id\":{},\"listen_enabled\":true,\"reset_circuit\":true}}",
+                    json_escape(bid)
+                ),
+                "mute" => format!(
+                    "{{\"body_id\":{},\"mute_channels\":[\"audio\",\"vision\"]}}",
+                    json_escape(bid)
+                ),
+                other => {
+                    eprintln!("invalid --action '{}' (expected pause|resume|mute)", other);
+                    std::process::exit(2);
+                }
+            };
             http_call(&endpoint, "POST", "/body/control", token.as_deref(), &body)
         }
         "revoke" => {
@@ -318,11 +348,30 @@ fn main() {
                 std::process::exit(2);
             };
             let ext = flag_val(rest, "--ext").unwrap_or("0.5,0.5,0.5");
+            let parse_vec3 = |flag: &str, raw_v: &str| -> [f64; 3] {
+                let parts: Vec<&str> = raw_v.split(',').collect();
+                if parts.len() != 3 {
+                    eprintln!("invalid {} '{}' (expected x,y,z)", flag, raw_v);
+                    std::process::exit(2);
+                }
+                let mut out = [0.0f64; 3];
+                for (idx, p) in parts.iter().enumerate() {
+                    match p.trim().parse::<f64>() {
+                        Ok(v) if v.is_finite() => out[idx] = v,
+                        _ => {
+                            eprintln!("invalid numeric component '{}' in {}", p.trim(), flag);
+                            std::process::exit(2);
+                        }
+                    }
+                }
+                out
+            };
+            let pv = parse_vec3("--pos", pos);
+            let ev = parse_vec3("--ext", ext);
             let body = format!(
-                "{{\"entity_id\":{},\"position\":[{}],\"half_extents\":[{}]}}",
+                "{{\"entity_id\":{},\"position\":[{},{},{}],\"half_extents\":[{},{},{}]}}",
                 json_escape(eid),
-                pos,
-                ext
+                pv[0], pv[1], pv[2], ev[0], ev[1], ev[2]
             );
             http_call(&endpoint, "POST", "/spatial/pose", token.as_deref(), &body)
         }

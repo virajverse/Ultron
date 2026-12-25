@@ -215,6 +215,20 @@ impl MouthOrgan {
         self.cancel_gen.fetch_add(1, Ordering::AcqRel);
     }
 
+    /// Exposes shared `active_priority` atomic so external threads (e.g. live WASAPI VAD) can
+    /// perform non-`SafetyCritical` barge-in while `speak_next` runs on a dedicated worker thread.
+    pub fn active_priority_handle(&self) -> Arc<AtomicU8> {
+        Arc::clone(&self.active_priority)
+    }
+
+    /// Returns `true` if `SafetyCritical` speech is NOT currently playing (safe to barge in).
+    pub fn trigger_barge_in_shared(active_priority: &AtomicU8, cancel_gen: &AtomicU64) {
+        if active_priority.load(Ordering::Acquire) < Self::prio_code(SpeechPriority::SafetyCritical)
+        {
+            cancel_gen.fetch_add(1, Ordering::AcqRel);
+        }
+    }
+
     pub fn speak_next<S: SpeechSynthesizer>(
         &mut self,
         synth: &mut S,
@@ -245,14 +259,15 @@ impl MouthOrgan {
         }
         let coup = self.link.coupling_now(intra);
         let req_lightweight = coup.tts_use_lightweight_voice;
-        let expected_gen = self.cancel_gen.load(Ordering::Acquire);
-
+        // Set `active_priority` BEFORE reading `expected_gen` so `trigger_barge_in` cannot cancel `SafetyCritical` (`AUD-M42`)!
         self.active_priority
             .store(Self::prio_code(req.priority), Ordering::Release);
+        let expected_gen = self.cancel_gen.load(Ordering::Acquire);
         self.speaking_flag.store(true, Ordering::Release);
         let _guard = SpeakingFlagGuard(Arc::clone(&self.speaking_flag));
         let res = synth.speak(&req.text, req_lightweight, &self.cancel_gen, expected_gen);
         let cancelled_after = self.cancel_gen.load(Ordering::Acquire) != expected_gen;
+        self.active_priority.store(0, Ordering::Release);
         let (backend_used, fallback_detail) = synth.last_outcome_meta();
         let actual_lightweight = synth.last_used_lightweight(req_lightweight);
 

@@ -71,16 +71,20 @@ impl RuntimeConfigFile {
                 "bind" => cfg.bind = Some(val.to_string()),
                 "data_dir" => cfg.data_dir = Some(PathBuf::from(val)),
                 "workers" => {
-                    cfg.workers = Some(
-                        val.parse::<usize>()
-                            .map_err(|_| format!("line {}: invalid workers '{}'", idx + 1, val))?,
-                    );
+                    let w = val.parse::<usize>()
+                        .map_err(|_| format!("line {}: invalid workers '{}'", idx + 1, val))?;
+                    if w == 0 {
+                        return Err(format!("line {}: workers must be >= 1", idx + 1));
+                    }
+                    cfg.workers = Some(w);
                 }
                 "max_pending" => {
-                    cfg.max_pending = Some(
-                        val.parse::<usize>()
-                            .map_err(|_| format!("line {}: invalid max_pending '{}'", idx + 1, val))?,
-                    );
+                    let mp = val.parse::<usize>()
+                        .map_err(|_| format!("line {}: invalid max_pending '{}'", idx + 1, val))?;
+                    if mp == 0 {
+                        return Err(format!("line {}: max_pending must be >= 1", idx + 1));
+                    }
+                    cfg.max_pending = Some(mp);
                 }
                 "tick_wake_timeout_ms" => {
                     cfg.tick_wake_timeout_ms = Some(val.parse::<u64>().map_err(|_| {
@@ -98,14 +102,22 @@ impl RuntimeConfigFile {
                     })?;
                 }
                 "max_archived_segments" => {
-                    cfg.max_archived_segments = val.parse::<usize>().map_err(|_| {
+                    let mas = val.parse::<usize>().map_err(|_| {
                         format!("line {}: invalid max_archived_segments '{}'", idx + 1, val)
                     })?;
+                    if mas == 0 {
+                        return Err(format!("line {}: max_archived_segments must be >= 1", idx + 1));
+                    }
+                    cfg.max_archived_segments = mas;
                 }
                 "max_archive_bytes" => {
-                    cfg.max_archive_bytes = val.parse::<u64>().map_err(|_| {
+                    let mab = val.parse::<u64>().map_err(|_| {
                         format!("line {}: invalid max_archive_bytes '{}'", idx + 1, val)
                     })?;
+                    if mab == 0 {
+                        return Err(format!("line {}: max_archive_bytes must be >= 1", idx + 1));
+                    }
+                    cfg.max_archive_bytes = mab;
                 }
                 "require_body_auth" => {
                     cfg.require_body_auth = match val {
@@ -268,22 +280,58 @@ pub fn export_backup_bundle(
     }
     let canon_store = fs::canonicalize(store.dir())
         .map_err(|e| err(format!("canonicalize store dir failed: {}", e)))?;
+    let backups_root = store.dir().join("backups");
     let allowed_backups_root = canon_store.join("backups");
+    let intended_under_backups = dest_dir.starts_with(&backups_root) && dest_dir != backups_root;
+    if !intended_under_backups {
+        return Err(err(
+            "backup dest_dir must be strictly inside store 'backups/' directory".to_string(),
+        ));
+    }
     let dest_archive = dest_dir.join("archive");
-    // Pre-check existing destination path before creating directories so a symlink/same-dir
-    // target is rejected before touching disk.
+    // Pre-check deepest existing ancestor BEFORE `create_dir_all` so symlinked parents
+    // or a symlinked `backups/` folder cannot escape `store.dir()/backups/` (`AUD-H14`)!
+    let mut probe = dest_dir;
+    while !probe.exists() {
+        match probe.parent() {
+            Some(p) if !p.as_os_str().is_empty() => probe = p,
+            _ => break,
+        }
+    }
+    if backups_root.exists() {
+        let canon_backups = fs::canonicalize(&backups_root)
+            .map_err(|e| err(format!("canonicalize backups dir failed: {}", e)))?;
+        if !canon_backups.starts_with(&canon_store) || canon_backups == canon_store {
+            return Err(err(
+                "backup 'backups/' directory escapes live store root; refusing symlink".to_string(),
+            ));
+        }
+        if probe.exists() {
+            let canon_probe = fs::canonicalize(probe)
+                .map_err(|e| err(format!("canonicalize dest_dir ancestor failed: {}", e)))?;
+            if !canon_probe.starts_with(&canon_backups) {
+                return Err(err(
+                    "backup dest_dir ancestor escapes store 'backups/' directory".to_string(),
+                ));
+            }
+        }
+    } else if probe.exists() {
+        let canon_probe = fs::canonicalize(probe)
+            .map_err(|e| err(format!("canonicalize dest_dir ancestor failed: {}", e)))?;
+        if canon_probe != canon_store {
+            return Err(err(
+                "backup dest_dir must be strictly inside store 'backups/' directory".to_string(),
+            ));
+        }
+    }
     if dest_dir.exists() {
         let canon_existing = fs::canonicalize(dest_dir)
             .map_err(|e| err(format!("canonicalize dest_dir failed: {}", e)))?;
-        if canon_existing == canon_store
-            || canon_store.starts_with(&canon_existing)
-            || (canon_existing.starts_with(&canon_store)
-                && !(canon_existing.starts_with(&allowed_backups_root)
-                    && canon_existing != allowed_backups_root))
+        if !canon_existing.starts_with(&allowed_backups_root)
+            || canon_existing == allowed_backups_root
         {
             return Err(err(
-                "backup dest_dir overlaps live store directory; refusing to risk truncating live store"
-                    .to_string(),
+                "backup dest_dir must be strictly inside store 'backups/' directory".to_string(),
             ));
         }
     }
@@ -291,20 +339,22 @@ pub fn export_backup_bundle(
         .map_err(|e| err(format!("create backup dir failed: {}", e)))?;
     let canon_dest = fs::canonicalize(dest_dir)
         .map_err(|e| err(format!("canonicalize dest_dir failed: {}", e)))?;
-    if canon_dest == canon_store
-        || canon_store.starts_with(&canon_dest)
-        || (canon_dest.starts_with(&canon_store)
-            && !(canon_dest.starts_with(&allowed_backups_root)
-                && canon_dest != allowed_backups_root))
-    {
+    if !canon_dest.starts_with(&allowed_backups_root) || canon_dest == allowed_backups_root {
         return Err(err(
-            "backup dest_dir overlaps live store directory; refusing to risk truncating live store"
-                .to_string(),
+            "backup dest_dir must be strictly inside store 'backups/' directory".to_string(),
         ));
     }
 
     let mut entries: Vec<(String, u64, String)> = Vec::new();
-    for fname in ["snapshot.bin", "wal.log", "memory_index.bin"] {
+    // Include auth state, anti-replay nonces, and calibrations so restore NEVER wipes keys/nonces!
+    for fname in [
+        "snapshot.bin",
+        "wal.log",
+        "memory_index.bin",
+        "body_auth_state.json",
+        "body_auth_nonces.json",
+        "calibrations.json",
+    ] {
         let src = store.dir().join(fname);
         if src.exists() {
             let dst = dest_dir.join(fname);
@@ -312,8 +362,13 @@ pub fn export_backup_bundle(
             entries.push((fname.to_string(), sz, sha));
         }
     }
-    if let Ok(rd) = fs::read_dir(store.archive_dir()) {
-        let mut names: Vec<PathBuf> = rd.flatten().map(|e| e.path()).collect();
+    if store.archive_dir().exists() {
+        let rd = fs::read_dir(store.archive_dir())
+            .map_err(|e| err(format!("read archive dir failed: {}", e)))?;
+        let mut names: Vec<PathBuf> = Vec::new();
+        for item in rd {
+            names.push(item.map_err(|e| err(format!("archive dir entry failed: {}", e)))?.path());
+        }
         names.sort();
         for src in names {
             if src.extension().and_then(|s| s.to_str()) != Some("log") {
@@ -347,7 +402,9 @@ pub fn export_backup_bundle(
         files_json.join(",")
     );
 
-    let tmp = dest_dir.join(format!("manifest.{}.tmp", std::process::id()));
+    static TMP_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+    let seq = TMP_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let tmp = dest_dir.join(format!("manifest.{}.{}.tmp", std::process::id(), seq));
     let manifest_path = dest_dir.join("manifest.json");
     let mut f = OpenOptions::new()
         .create(true)

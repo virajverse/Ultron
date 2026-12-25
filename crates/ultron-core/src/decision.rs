@@ -335,6 +335,18 @@ impl DecisionEngine {
                         "epistemic_probe_rejected_not_reversible".to_string(),
                     )
                 }
+            } else if chosen.0.reversibility == ReversibilityClass::Irreversible {
+                // Hard safety gate: autonomous irreversible actuation requires explicit confirmation
+                // and must never fire below the `0.75` commit floor (`AUD-H05`).
+                (
+                    DecisionRegime::SafeHoldOrAbort,
+                    false,
+                    format!(
+                        "irreversible_requires_explicit_confirmation(conf={:.2},floor={:.2})",
+                        conf_val,
+                        adjusted_commit_floor.max(0.75)
+                    ),
+                )
             } else if conf_val >= adjusted_commit_floor {
                 (
                     DecisionRegime::AutonomousCommit,
@@ -344,12 +356,14 @@ impl DecisionEngine {
                         conf_val, adjusted_commit_floor
                     ),
                 )
-            } else if chosen.0.reversibility == ReversibilityClass::Reversible {
+            } else if chosen.0.reversibility == ReversibilityClass::Reversible
+                && chosen.0.is_epistemic_probe
+            {
                 (
                     DecisionRegime::EpistemicProbe,
                     true,
                     format!(
-                        "below_commit_floor({:.2} < {:.2})_downgraded_to_reversible_probe",
+                        "below_commit_floor({:.2} < {:.2})_explicit_reversible_probe",
                         conf_val, adjusted_commit_floor
                     ),
                 )
@@ -358,7 +372,7 @@ impl DecisionEngine {
                     DecisionRegime::SafeHoldOrAbort,
                     false,
                     format!(
-                        "irreversible_below_commit_floor({:.2} < {:.2})",
+                        "below_commit_floor({:.2} < {:.2})_safe_hold",
                         conf_val, adjusted_commit_floor
                     ),
                 )
@@ -387,7 +401,7 @@ impl DecisionEngine {
                         1.0,
                     ))
                     .unwrap_or(Reliability::ONE),
-                    allow_irreversible: chosen.0.reversibility == ReversibilityClass::Irreversible,
+                    allow_irreversible: false,
                     abort_on_reflex: true,
                 },
                 abort_policy: AbortPolicy::PauseAndReport,

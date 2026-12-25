@@ -69,10 +69,17 @@ impl SidecarPlugin {
                             let _ = tx.send(PluginMsg::Fault(format!("plugin_exit_or_eof:{}", e)));
                             break;
                         }
+                        if &hdr[0..4] != b"ULTF" {
+                            let _ = tx.try_send(PluginMsg::Fault("bad_ultf_magic".to_string()));
+                            break;
+                        }
                         let payload_len =
                             u32::from_le_bytes(hdr[30..34].try_into().unwrap()) as usize;
-                        if payload_len > 8 * 1024 * 1024 {
-                            let _ = tx.send(PluginMsg::Fault("plugin_payload_too_large".to_string()));
+                        // Verify header CRC-32C BEFORE allocating untrusted payload_len (`AUD-H27`)!
+                        let hdr_crc_stored =
+                            u32::from_le_bytes(hdr[34..38].try_into().unwrap());
+                        if payload_len > 8 * 1024 * 1024 || crate::wire::crc32c(&hdr[0..34]) != hdr_crc_stored {
+                            let _ = tx.try_send(PluginMsg::Fault("bad_header_crc_or_len".to_string()));
                             break;
                         }
                         let mut frame = Vec::with_capacity(ULTF_HEADER_BYTES + payload_len);

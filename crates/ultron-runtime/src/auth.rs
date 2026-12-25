@@ -133,7 +133,11 @@ impl BodyAuthRegistry {
             self.require_when_empty,
             bodies.join(",")
         );
-        let tmp = path.with_extension(format!("{}.tmp", std::process::id()));
+        let tmp = path.with_extension(format!(
+            "{}.{}.tmp",
+            std::process::id(),
+            next_auth_tmp_seq()
+        ));
         let mut f = OpenOptions::new()
             .create(true)
             .truncate(true)
@@ -166,7 +170,11 @@ impl BodyAuthRegistry {
             .map(|(k, v)| format!("{}:{}", json_escape(k), json_escape(&v.to_string())))
             .collect();
         let content = format!("{{{}}}", entries.join(","));
-        let tmp = path.with_extension(format!("{}.tmp", std::process::id()));
+        let tmp = path.with_extension(format!(
+            "{}.{}.tmp",
+            std::process::id(),
+            next_auth_tmp_seq()
+        ));
         let mut f = OpenOptions::new()
             .create(true)
             .truncate(true)
@@ -191,7 +199,12 @@ impl BodyAuthRegistry {
 
     pub fn set_require_auth(&mut self, require: bool) {
         // Fail-closed latch: once auth enforcement is turned on, never silently unlatch it to false!
-        self.require_when_empty = self.require_when_empty || require;
+        let next = self.require_when_empty || require;
+        let changed = next && !self.require_when_empty;
+        self.require_when_empty = next;
+        if changed && self.state_file.is_some() {
+            let _ = self.persist_state();
+        }
     }
 
     pub fn is_enforced(&self) -> bool {
@@ -333,11 +346,11 @@ impl BodyAuthRegistry {
             .map(|s| s.trim())
             .filter(|s| !s.is_empty());
 
-        // Block spoofed `body_id` at top level OR nested inside `observations[]` (C3)!
+        // Block spoofed `body_id` (exact untrimmed match — prevents `"cam1 "` bypass!) at top level or nested.
         if !body.trim().is_empty() {
             if let Ok(JsonVal::Obj(map)) = parse_json(body) {
                 if let Some(payload_bid) = map.get("body_id").and_then(JsonVal::as_str) {
-                    if payload_bid.trim() != body_id {
+                    if payload_bid != body_id {
                         return Err((
                             403,
                             format!(
@@ -354,7 +367,7 @@ impl BodyAuthRegistry {
                             .and_then(|o| o.get("body_id"))
                             .and_then(JsonVal::as_str)
                         {
-                            if ob_bid.trim() != body_id {
+                            if ob_bid != body_id {
                                 return Err((
                                     403,
                                     format!(
@@ -371,8 +384,8 @@ impl BodyAuthRegistry {
 
         let last_nonce = self.last_nonces.get(body_id).copied().unwrap_or(0);
         let prev_win = self.nonce_windows.get(body_id).copied().unwrap_or(0);
-        if nonce == 0 {
-            return Err((403, "invalid zero nonce".to_string()));
+        if nonce == 0 || nonce == u64::MAX {
+            return Err((403, "invalid nonce (0 or u64::MAX reserved)".to_string()));
         }
         let next_last;
         let next_win;
@@ -498,4 +511,9 @@ pub fn encode_hex_lower(bytes: &[u8]) -> String {
         out.push(HEX[(b & 0x0f) as usize] as char);
     }
     out
+}
+
+fn next_auth_tmp_seq() -> u64 {
+    static SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+    SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
 }

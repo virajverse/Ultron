@@ -338,8 +338,10 @@ fn write_verified_file(
 }
 
 fn temp_snapshot_path(path: &Path) -> PathBuf {
+    static TMP_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
     let pid = std::process::id();
+    let seq = TMP_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let mut p = path.as_os_str().to_os_string();
-    p.push(format!(".{}.tmp", pid));
+    p.push(format!(".{}.{}.tmp", pid, seq));
     PathBuf::from(p)
 }

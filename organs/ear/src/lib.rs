@@ -209,23 +209,35 @@ impl EarOrgan {
     }
 
     /// Formats a fallible `TranscriptHypothesis` for `POST /language/inbound` (strictly `is_external_claim: true`,
-    /// enforcing live `MicAmbient` consent and privacy masking BEFORE emitting any transcript text!).
+    /// enforcing live `MicStt` consent and privacy masking BEFORE emitting any transcript text!).
     pub fn build_language_inbound_json(
         &self,
         hyp: &crate::stt::TranscriptHypothesis,
         intra: &IntraBodySignals,
     ) -> Result<String, String> {
+        self.build_language_inbound_json_with_title(hyp, intra, None)
+    }
+
+    pub fn build_language_inbound_json_with_title(
+        &self,
+        hyp: &crate::stt::TranscriptHypothesis,
+        intra: &IntraBodySignals,
+        active_window_title: Option<&str>,
+    ) -> Result<String, String> {
         let coup = self.link.coupling_now(intra);
         if coup.mask_screen_and_ocr {
             return Err("transcript blocked by privacy_masked context".to_string());
         }
-        match self
-            .link
-            .check_capture_consent_in_context(CapabilityKey::MicAmbient, intra.context, None)
-        {
-            PrivacyCheck::Permitted => {}
-            PrivacyCheck::Masked { reason, .. } | PrivacyCheck::Denied { reason } => {
-                return Err(format!("transcript blocked by consent/privacy: {}", reason));
+        // Check BOTH MicAmbient AND MicStt (`AUD-H19`) with live window title!
+        for cap in [CapabilityKey::MicAmbient, CapabilityKey::MicStt] {
+            match self
+                .link
+                .check_capture_consent_in_context(cap, intra.context, active_window_title)
+            {
+                PrivacyCheck::Permitted => {}
+                PrivacyCheck::Masked { reason, .. } | PrivacyCheck::Denied { reason } => {
+                    return Err(format!("transcript blocked by consent/privacy: {}", reason));
+                }
             }
         }
         let conf_json = hyp

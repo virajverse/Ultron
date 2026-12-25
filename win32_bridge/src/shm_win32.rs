@@ -3,9 +3,11 @@
 //! carrying `ULTF` binary frames with an atomic seqlock header.
 
 #[cfg(windows)]
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU8, AtomicU64, Ordering, fence};
 #[cfg(windows)]
-use windows::Win32::Foundation::{CloseHandle, HANDLE, INVALID_HANDLE_VALUE, LocalFree};
+use windows::Win32::Foundation::{
+    CloseHandle, ERROR_ALREADY_EXISTS, GetLastError, HANDLE, INVALID_HANDLE_VALUE, LocalFree,
+};
 #[cfg(windows)]
 use windows::Win32::Security::Authorization::{
     ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1,
@@ -52,6 +54,12 @@ impl OsShmChannel {
         if payload_capacity_bytes == 0 {
             return Err("SHM capacity must be positive".to_string());
         }
+        if !name.starts_with("Local\\ultron_")
+            || name.contains('\0')
+            || name["Local\\".len()..].contains('\\')
+        {
+            return Err("invalid SHM object name (must match Local\\ultron_<safe_id>)".to_string());
+        }
         unsafe {
             let sddl = to_wide("D:P(A;;GA;;;OW)(A;;GA;;;SY)");
             let mut sd = PSECURITY_DESCRIPTOR::default();
@@ -80,6 +88,11 @@ impl OsShmChannel {
             );
             let _ = LocalFree(Some(windows::Win32::Foundation::HLOCAL(sd.0)));
             let handle = handle.map_err(|e| format!("CreateFileMappingW failed: {}", e))?;
+            // Reject name-squatter pre-existing kernel mappings retaining permissive DACL (`AUD-H33`)!
+            if GetLastError() == ERROR_ALREADY_EXISTS {
+                let _ = CloseHandle(handle);
+                return Err(format!("SHM object '{}' already exists (refusing potential name squatter)", name));
+            }
             let view = MapViewOfFile(handle, FILE_MAP_ALL_ACCESS, 0, 0, total);
             if view.Value.is_null() {
                 let _ = CloseHandle(handle);
@@ -116,8 +129,10 @@ impl OsShmChannel {
         }
     }
 
+    /// Seqlock write with explicit fences and atomic payload byte writes (`AUD-C12`).
+    /// Takes `&mut self` to forbid concurrent writer interleaving in safe Rust.
     pub fn write_ultf_frame(
-        &self,
+        &mut self,
         msg_type: MsgType,
         flags: u16,
         stream_id: u32,
@@ -126,7 +141,10 @@ impl OsShmChannel {
         payload: &[u8],
     ) -> Result<(), String> {
         let frame = encode_ultf_frame(msg_type, flags, stream_id, body_seq, capture_unix_ns, payload)?;
-        if SHM_HEADER_BYTES + frame.len() > self.capacity_bytes {
+        let end = SHM_HEADER_BYTES
+            .checked_add(frame.len())
+            .ok_or("SHM write size overflow")?;
+        if end > self.capacity_bytes {
             return Err(format!(
                 "ULTF frame {} bytes exceeds SHM slot {}",
                 frame.len(),
@@ -137,32 +155,45 @@ impl OsShmChannel {
             let base = self.view.Value as *mut u8;
             let seq_ptr = &*(base as *const AtomicU64);
             let len_ptr = &*((base.add(8)) as *const AtomicU64);
-            let s0 = seq_ptr.load(Ordering::Acquire);
-            seq_ptr.store(s0.wrapping_add(1) | 1, Ordering::Release); // odd = writing
-            std::ptr::copy_nonoverlapping(frame.as_ptr(), base.add(SHM_HEADER_BYTES), frame.len());
-            len_ptr.store(frame.len() as u64, Ordering::Release);
+            let data_ptr = base.add(SHM_HEADER_BYTES) as *const AtomicU8;
+            let s0 = seq_ptr.load(Ordering::Relaxed);
+            seq_ptr.store(s0.wrapping_add(1) | 1, Ordering::Relaxed); // odd = writing
+            fence(Ordering::Release);
+            for (i, &b) in frame.iter().enumerate() {
+                (*data_ptr.add(i)).store(b, Ordering::Relaxed);
+            }
+            len_ptr.store(frame.len() as u64, Ordering::Relaxed);
+            fence(Ordering::Release);
             seq_ptr.store((s0.wrapping_add(2)) & !1, Ordering::Release); // even = committed
         }
         Ok(())
     }
 
-    /// Zero-torn-read seqlock read + strict `ULTF` validation.
+    /// Zero-torn-read seqlock read with explicit acquire fences + atomic byte loads + strict `ULTF` validation.
     pub fn read_ultf_frame(&self) -> Result<Option<DecodedUltfFrame>, String> {
         unsafe {
             let base = self.view.Value as *const u8;
             let seq_ptr = &*(base as *const AtomicU64);
             let len_ptr = &*((base.add(8)) as *const AtomicU64);
+            let data_ptr = base.add(SHM_HEADER_BYTES) as *const AtomicU8;
             let s_before = seq_ptr.load(Ordering::Acquire);
             if s_before == 0 || (s_before & 1) == 1 {
                 return Ok(None);
             }
-            let len = len_ptr.load(Ordering::Acquire) as usize;
-            if len == 0 || SHM_HEADER_BYTES + len > self.capacity_bytes {
+            let len_u64 = len_ptr.load(Ordering::Relaxed);
+            let len = usize::try_from(len_u64).map_err(|_| "corrupt SHM frame_len".to_string())?;
+            let end = SHM_HEADER_BYTES
+                .checked_add(len)
+                .ok_or("corrupt SHM frame_len overflow".to_string())?;
+            if len == 0 || end > self.capacity_bytes {
                 return Err("corrupt SHM frame_len".to_string());
             }
-            let mut copy = vec![0u8; len];
-            std::ptr::copy_nonoverlapping(base.add(SHM_HEADER_BYTES), copy.as_mut_ptr(), len);
-            let s_after = seq_ptr.load(Ordering::Acquire);
+            let mut copy = Vec::with_capacity(len);
+            for i in 0..len {
+                copy.push((*data_ptr.add(i)).load(Ordering::Relaxed));
+            }
+            fence(Ordering::Acquire);
+            let s_after = seq_ptr.load(Ordering::Relaxed);
             if s_before != s_after {
                 return Ok(None);
             }

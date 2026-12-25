@@ -80,16 +80,19 @@ impl WasapiCapture {
             let fmt_ptr = client
                 .GetMixFormat()
                 .map_err(|e| format!("GetMixFormat failed: {}", e))?;
+            if fmt_ptr.is_null() {
+                return Err("GetMixFormat returned null pointer".to_string());
+            }
             let fmt = *fmt_ptr;
+            // Enlarge shared-mode buffer to 1s (10_000_000 * 100ns) so 500ms loop intervals don't drop 80% of audio (`AUD-H31`)!
             let info = AudioEndpointInfo {
                 id: id_str,
                 sample_rate_hz: fmt.nSamplesPerSec,
                 channels: fmt.nChannels,
                 bits_per_sample: fmt.wBitsPerSample,
             };
-            // 100 ms shared-mode buffer (1_000_000 * 100ns units).
             client
-                .Initialize(AUDCLNT_SHAREMODE_SHARED, 0, 1_000_000, 0, fmt_ptr, None)
+                .Initialize(AUDCLNT_SHAREMODE_SHARED, 0, 10_000_000, 0, fmt_ptr, None)
                 .map_err(|e| {
                     CoTaskMemFree(Some(fmt_ptr as *const _));
                     format!("IAudioClient::Initialize failed: {}", e)
@@ -115,7 +118,8 @@ impl WasapiCapture {
             let mut out = Vec::new();
             let channels = self.info.channels.max(1) as usize;
             let bps = self.info.bits_per_sample;
-            loop {
+            const MAX_PACKETS_PER_READ: usize = 64;
+            for _ in 0..MAX_PACKETS_PER_READ {
                 let pkt = self
                     .capture
                     .GetNextPacketSize()
@@ -129,31 +133,54 @@ impl WasapiCapture {
                 self.capture
                     .GetBuffer(&mut data_ptr, &mut frames, &mut flags, None, None)
                     .map_err(|e| format!("GetBuffer failed: {}", e))?;
+                let samples = (frames as usize)
+                    .checked_mul(channels)
+                    .ok_or("WASAPI frame*channel overflow")?;
                 let silent = (flags & 0x2) != 0; // AUDCLNT_BUFFERFLAGS_SILENT
                 if silent || data_ptr.is_null() {
                     out.resize(out.len() + (frames as usize) * 2, 0u8);
                 } else if bps == 32 {
-                    let f32s = std::slice::from_raw_parts(
-                        data_ptr as *const f32,
-                        (frames as usize) * channels,
-                    );
-                    for frame in f32s.chunks_exact(channels) {
-                        let m = frame.iter().sum::<f32>() / channels as f32;
+                    let bytes = std::slice::from_raw_parts(data_ptr as *const u8, samples * 4);
+                    for frame in bytes.chunks_exact(channels * 4) {
+                        let mut sum = 0.0f32;
+                        for ch in frame.chunks_exact(4) {
+                            let f = f32::from_le_bytes([ch[0], ch[1], ch[2], ch[3]]);
+                            if f.is_finite() {
+                                sum += f;
+                            }
+                        }
+                        let m = sum / channels as f32;
                         let s = (m.clamp(-1.0, 1.0) * 32767.0) as i16;
                         out.extend_from_slice(&s.to_le_bytes());
                     }
+                } else if bps == 24 {
+                    let bytes = std::slice::from_raw_parts(data_ptr as *const u8, samples * 3);
+                    for frame in bytes.chunks_exact(channels * 3) {
+                        let mut sum: i64 = 0;
+                        for ch in frame.chunks_exact(3) {
+                            let raw = ((ch[0] as i32) | ((ch[1] as i32) << 8) | ((ch[2] as i32) << 16)) << 8 >> 8;
+                            sum += raw as i64;
+                        }
+                        let avg = (sum / channels as i64) >> 8;
+                        out.extend_from_slice(&(avg.clamp(-32768, 32767) as i16).to_le_bytes());
+                    }
                 } else if bps == 16 {
-                    let i16s = std::slice::from_raw_parts(
-                        data_ptr as *const i16,
-                        (frames as usize) * channels,
-                    );
-                    for frame in i16s.chunks_exact(channels) {
-                        let sum: i32 = frame.iter().map(|&v| v as i32).sum();
+                    let bytes = std::slice::from_raw_parts(data_ptr as *const u8, samples * 2);
+                    for frame in bytes.chunks_exact(channels * 2) {
+                        let mut sum: i32 = 0;
+                        for ch in frame.chunks_exact(2) {
+                            sum += i16::from_le_bytes([ch[0], ch[1]]) as i32;
+                        }
                         let s = (sum / channels as i32) as i16;
                         out.extend_from_slice(&s.to_le_bytes());
                     }
+                } else {
+                    let _ = self.capture.ReleaseBuffer(frames);
+                    return Err(format!("unsupported WASAPI bits_per_sample {}", bps));
                 }
-                let _ = self.capture.ReleaseBuffer(frames);
+                self.capture
+                    .ReleaseBuffer(frames)
+                    .map_err(|e| format!("ReleaseBuffer failed: {}", e))?;
             }
             Ok(out)
         }

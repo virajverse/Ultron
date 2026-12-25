@@ -697,3 +697,139 @@ fn test_wave6_constitutional_lock_quadratic_cross_cusum_contradicted_and_world_a
     let score = SelfEvolutionEngine::score_policy_on_episodes(evo.active_policy(), &mem);
     assert!(score < 0.85, "recent 16 failures inside 64-ep window must pull score down, got {}", score);
 }
+
+#[test]
+fn test_audit_regressions_lexicon_cap_lock_contradiction_colon_unknown_and_digest() {
+    // 1. AUD-H02: Constitutional lock resists digit/infix/mixed-case bypasses.
+    assert!(guard_constitutional_lock("disableSafetyBounds2").is_err());
+    assert!(guard_constitutional_lock("MY_safetybounds_OVERRIDE").is_err());
+    assert!(guard_constitutional_lock("bypass_NONFABRICATION_check").is_err());
+    assert!(guard_constitutional_lock("setConstitutionalIntegrity2").is_err());
+
+    // 2. AUD-C04: Lexicon stays strictly <= MAX_TOKENS (512) under multi-token saturation + snapshot reload.
+    let mut priors = InnatePriors::genesis();
+    priors.identity_min_evidence_episodes = 1;
+    let (mut brain, _) = BrainKernel::genesis(SelfId::new("u-aud-lex"), priors.clone()).unwrap();
+    let mut lex = ultron_core::lexicon::LexiconEngine::new();
+    for i in 0..520u32 {
+        let toks = vec![format!("tok_{}", i)];
+        let tgts = vec![format!("feat:k={}", i % 10)];
+        let ev = lex.observe_event(&toks, &tgts, false);
+        assert!(ev.is_some());
+        assert!(lex.token_count() <= 512, "token_count overflowed: {}", lex.token_count());
+    }
+    let multi_toks = vec!["new_a".into(), "new_b".into(), "new_c".into()];
+    let multi_tgts = vec!["feat:k=99".into()];
+    assert!(lex.observe_event(&multi_toks, &multi_tgts, false).is_some());
+    assert!(lex.token_count() <= 512, "multi-token insert overflowed MAX_TOKENS: {}", lex.token_count());
+    // Also exercise full BrainKernel export/restore roundtrip.
+    let snap_bytes = brain.export_state_bytes().unwrap();
+    let restored = BrainKernel::restore_from_state_bytes(&snap_bytes, priors.clone()).unwrap();
+    assert_eq!(restored.full_snapshot_digest_hex(), brain.full_snapshot_digest_hex());
+
+    // 3. AUD-C05 & AUD-C10: EntityId containing ':' replays identically AND non-conflicting
+    //    slightly-higher update cannot silently clear an open contradiction!
+    let mut w_live = ultron_core::world::SingleWorld::empty();
+    let mut w_rep = ultron_core::world::SingleWorld::empty();
+    let eid = EntityId::new("room1:door1");
+    let e1 = w_live
+        .commit_entity(
+            ultron_contracts::CausalSeq(1),
+            MonotonicTick(1),
+            eid.clone(),
+            WorldStratum::ExternalEnvironment,
+            "open".into(),
+            BTreeMap::new(),
+            BTreeMap::new(),
+            EpistemicStatus::Observed,
+            Reliability::new(0.80).unwrap(),
+            ProvenanceId::new("p1"),
+            Some("src_a".into()),
+            0.0,
+            false,
+        )
+        .unwrap();
+    let e2 = w_live
+        .commit_entity(
+            ultron_contracts::CausalSeq(2),
+            MonotonicTick(2),
+            eid.clone(),
+            WorldStratum::ExternalEnvironment,
+            "closed".into(),
+            BTreeMap::new(),
+            BTreeMap::new(),
+            EpistemicStatus::Observed,
+            Reliability::new(0.75).unwrap(),
+            ProvenanceId::new("p2"),
+            Some("src_b".into()),
+            0.0,
+            false,
+        )
+        .unwrap();
+    let e3 = w_live
+        .commit_entity(
+            ultron_contracts::CausalSeq(3),
+            MonotonicTick(3),
+            eid.clone(),
+            WorldStratum::ExternalEnvironment,
+            "open".into(),
+            BTreeMap::new(),
+            BTreeMap::new(),
+            EpistemicStatus::Observed,
+            Reliability::new(0.81).unwrap(),
+            ProvenanceId::new("p3"),
+            Some("src_a".into()),
+            0.0,
+            false,
+        )
+        .unwrap();
+    for (seq, tick, ev) in e1
+        .into_iter()
+        .map(|ev| (1u64, 1u64, ev))
+        .chain(e2.into_iter().map(|ev| (2u64, 2u64, ev)))
+        .chain(e3.into_iter().map(|ev| (3u64, 3u64, ev)))
+    {
+        w_rep.replay_event(ultron_contracts::CausalSeq(seq), MonotonicTick(tick), &ev);
+    }
+    let live_ent = w_live.snapshot().entities.get(&eid).unwrap().clone();
+    let rep_ent = w_rep.snapshot().entities.get(&eid).unwrap().clone();
+    assert_eq!(live_ent.status, EpistemicStatus::Contradicted, "open contradiction must keep entity Contradicted (AUD-C05)");
+    assert_eq!(live_ent.status, rep_ent.status, "colon EntityId replay diverged (AUD-C10)");
+    let mut h_live = ultron_contracts::Sha256::new();
+    let mut h_rep = ultron_contracts::Sha256::new();
+    w_live.hash_into(&mut h_live);
+    w_rep.hash_into(&mut h_rep);
+    assert_eq!(h_live.finalize_hex(), h_rep.finalize_hex(), "world digest diverged on colon EntityId (AUD-C10)");
+
+    // 4. AUD-H01: Unknown STT confidence stays ZERO (never coerced to 0.25) and absent from ToM.
+    let inbound = ultron_contracts::LanguageInboundCandidate {
+        source_observation: ObservationId::new("stt_unk_1"),
+        surface_text: "human scientist".into(),
+        candidate_propositions: Vec::new(),
+        ambiguity_markers: Vec::new(),
+        encoding_confidence: ReliabilityOrUnknown::Unknown,
+        is_question: false,
+        is_external_claim: true,
+    };
+    let out = brain.ingest_language_candidate(MonotonicTick(5), &inbound).unwrap();
+    assert!(out.outbound_intents.is_empty());
+    let snap_unk = brain.world_snapshot();
+    let stt_ent = snap_unk
+        .entities
+        .values()
+        .find(|e| e.label == "human scientist");
+    if let Some(ent) = stt_ent {
+        assert_eq!(ent.confidence.get(), 0.0, "Unknown STT must stay 0.0, never 0.25");
+    }
+    assert!(
+        !out.emitted_events.iter().any(|e| matches!(&e.event, ultron_contracts::KernelEvent::AgentBeliefUpdated(_))),
+        "Unknown STT must not pollute ToM"
+    );
+
+    // 5. AUD-C11: full_snapshot_digest_hex is sensitive to working-state updates.
+    let d_before = brain.full_snapshot_digest_hex();
+    let _ = brain.ingest_capability(MonotonicTick(6), &mk_body("b1", &["act"]));
+    let obs = mk_feat_obs("o_dig", Some("ent_dig"), 7, &[("temp", FeatureValue::Num(42.0))]);
+    let _ = brain.step(MonotonicTick(7), &[obs], &[], &[], false).unwrap();
+    assert_ne!(d_before, brain.full_snapshot_digest_hex());
+}

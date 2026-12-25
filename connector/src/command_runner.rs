@@ -134,23 +134,37 @@ impl IntentWal {
     }
 
     pub fn upsert(&mut self, entry: WalEntry) -> Result<(), String> {
-        if let Some(existing) = self.entries.iter_mut().find(|e| e.intent_id == entry.intent_id) {
-            *existing = entry;
-        } else {
-            if self.entries.len() >= MAX_INTENT_WAL_ENTRIES {
-                // Evict oldest acked entry only; refuse rather than silently dropping unacked durability!
-                if let Some(pos) = self.entries.iter().position(|e| e.status == WalStatus::Acked) {
-                    self.entries.remove(pos);
-                } else {
-                    return Err(format!(
-                        "intent WAL full with {} unacked entries; refusing to overwrite",
-                        self.entries.len()
-                    ));
+            if let Some(existing) = self.entries.iter().position(|e| e.intent_id == entry.intent_id) {
+                let prev = self.entries.remove(existing);
+                self.entries.insert(existing, entry);
+                if let Err(e) = self.persist_atomic() {
+                    self.entries[existing] = prev;
+                    return Err(e);
                 }
+                return Ok(());
+            } else {
+                let mut evicted: Option<(usize, WalEntry)> = None;
+                if self.entries.len() >= MAX_INTENT_WAL_ENTRIES {
+                    // Evict oldest acked entry only; refuse rather than silently dropping unacked durability!
+                    if let Some(pos) = self.entries.iter().position(|e| e.status == WalStatus::Acked) {
+                        evicted = Some((pos, self.entries.remove(pos)));
+                    } else {
+                        return Err(format!(
+                            "intent WAL full with {} unacked entries; refusing to overwrite",
+                            self.entries.len()
+                        ));
+                    }
+                }
+                self.entries.push(entry);
+                if let Err(e) = self.persist_atomic() {
+                    let _ = self.entries.pop();
+                    if let Some((pos, old)) = evicted {
+                        self.entries.insert(pos, old);
+                    }
+                    return Err(e);
+                }
+                return Ok(());
             }
-            self.entries.push(entry);
-        }
-        self.persist_atomic()
     }
 
     fn persist_atomic(&self) -> Result<(), String> {
@@ -328,7 +342,207 @@ impl CommandRunner {
     }
 
     pub fn mark_aborted(&mut self, intent_id: impl Into<String>) {
+        if self.aborted_intents.len() >= 1024 {
+            let _ = self.aborted_intents.pop_first();
+        }
         self.aborted_intents.insert(intent_id.into());
+    }
+
+    /// Returns durable WAL entries waiting for HTTP 200/202 outcome acknowledgment (`AUD-H38b`).
+    pub fn pending_ack_entries(&self) -> Vec<WalEntry> {
+        self.wal
+            .entries
+            .iter()
+            .filter(|e| e.status == WalStatus::OutcomePendingAck)
+            .cloned()
+            .collect()
+    }
+
+    /// Phase 1 of async durable execution (e.g. non-blocking `Mouth` worker thread):
+    /// performs E-stop, abort, barrier, WAL idempotency, safety-bounds, and live consent checks,
+    /// persisting `WalStatus::Dispatched` before returning `Ok(None)`.
+    pub fn begin_async_intent(
+        &mut self,
+        cmd: &ExecutableCommand,
+        consent: &ConsentMatrix,
+        context: SenseContext,
+        active_window_title: Option<&str>,
+    ) -> Result<Option<CommandExecutionOutcome>, String> {
+        if self.e_stop.load(Ordering::Acquire) {
+            if let Some(ref gid) = cmd.coordination_group_id {
+                self.record_failed_group(gid.clone());
+            }
+            return Ok(Some(CommandExecutionOutcome {
+                intent_id: cmd.intent_id.clone(),
+                execution_status: "LocalReflexOverride",
+                wal_status: None,
+                observed_post_state_ref: None,
+                reflex_reason: Some("local_estop_kill_switch".to_string()),
+                priority: "critical",
+                abort_action_taken: Some(abort_policy_tag(cmd.abort_policy)),
+                skipped_duplicate: false,
+            }));
+        }
+        if self.aborted_intents.remove(&cmd.intent_id) {
+            if let Some(ref gid) = cmd.coordination_group_id {
+                self.record_failed_group(gid.clone());
+            }
+            return Ok(Some(CommandExecutionOutcome {
+                intent_id: cmd.intent_id.clone(),
+                execution_status: "Cancelled",
+                wal_status: None,
+                observed_post_state_ref: None,
+                reflex_reason: Some("aborted_before_dispatch".to_string()),
+                priority: "critical",
+                abort_action_taken: Some(abort_policy_tag(cmd.abort_policy)),
+                skipped_duplicate: false,
+            }));
+        }
+        if let Some(ref gid) = cmd.coordination_group_id {
+            if self.is_group_failed(gid) {
+                return Ok(Some(CommandExecutionOutcome {
+                    intent_id: cmd.intent_id.clone(),
+                    execution_status: "Cancelled",
+                    wal_status: None,
+                    observed_post_state_ref: None,
+                    reflex_reason: Some(format!("coordination_group_aborted:{}", gid)),
+                    priority: "normal",
+                    abort_action_taken: Some(abort_policy_tag(cmd.abort_policy)),
+                    skipped_duplicate: false,
+                }));
+            }
+        }
+        if let Some(prev) = self.wal.lookup(&cmd.intent_id) {
+            if cmd.is_irreversible || prev.irreversible {
+                let status = match prev.final_outcome_status.as_str() {
+                    "ObservedEffect" => "ObservedEffect",
+                    "NoObservableChange" => "NoObservableChange",
+                    "RejectedPrecondition" => "RejectedPrecondition",
+                    "LocalReflexOverride" => "LocalReflexOverride",
+                    "Timeout" => "Timeout",
+                    "Failed" => "Failed",
+                    "Cancelled" => "Cancelled",
+                    "Preempted" => "Preempted",
+                    _ => "Unknown",
+                };
+                return Ok(Some(CommandExecutionOutcome {
+                    intent_id: cmd.intent_id.clone(),
+                    execution_status: status,
+                    wal_status: Some(prev.status),
+                    observed_post_state_ref: prev.observed_post_state_ref.clone(),
+                    reflex_reason: Some("deduped_from_durable_wal".to_string()),
+                    priority: "normal",
+                    abort_action_taken: None,
+                    skipped_duplicate: true,
+                }));
+            }
+        }
+        if cmd.is_irreversible && !cmd.allow_irreversible {
+            return Ok(Some(CommandExecutionOutcome {
+                intent_id: cmd.intent_id.clone(),
+                execution_status: "RejectedPrecondition",
+                wal_status: None,
+                observed_post_state_ref: None,
+                reflex_reason: Some("safety_bounds_disallow_irreversible".to_string()),
+                priority: "normal",
+                abort_action_taken: None,
+                skipped_duplicate: false,
+            }));
+        }
+        if !cmd.effort_ratio.is_finite()
+            || !cmd.max_effort_ratio.is_finite()
+            || cmd.effort_ratio < 0.0
+            || cmd.max_effort_ratio < 0.0
+            || cmd.effort_ratio > cmd.max_effort_ratio
+        {
+            return Ok(Some(CommandExecutionOutcome {
+                intent_id: cmd.intent_id.clone(),
+                execution_status: "RejectedPrecondition",
+                wal_status: None,
+                observed_post_state_ref: None,
+                reflex_reason: Some("effort_ratio_exceeds_safety_bound".to_string()),
+                priority: "normal",
+                abort_action_taken: None,
+                skipped_duplicate: false,
+            }));
+        }
+        match consent.check_actuation_in_context(
+            cmd.capability,
+            cmd.is_irreversible,
+            cmd.human_confirmed,
+            context,
+            active_window_title,
+        ) {
+            PrivacyCheck::Permitted => {}
+            PrivacyCheck::Denied { reason } | PrivacyCheck::Masked { reason, .. } => {
+                return Ok(Some(CommandExecutionOutcome {
+                    intent_id: cmd.intent_id.clone(),
+                    execution_status: "RejectedPrecondition",
+                    wal_status: None,
+                    observed_post_state_ref: None,
+                    reflex_reason: Some(reason.to_string()),
+                    priority: "normal",
+                    abort_action_taken: None,
+                    skipped_duplicate: false,
+                }));
+            }
+        }
+        self.wal.upsert(WalEntry {
+            intent_id: cmd.intent_id.clone(),
+            actuator_id: cmd.actuator_id.clone(),
+            irreversible: cmd.is_irreversible,
+            status: WalStatus::Dispatched,
+            final_outcome_status: "Unknown".to_string(),
+            observed_post_state_ref: None,
+        })?;
+        Ok(None)
+    }
+
+    /// Phase 2 of async durable execution: records final status into `OutcomePendingAck` WAL.
+    pub fn complete_async_intent(
+        &mut self,
+        cmd: &ExecutableCommand,
+        raw_status: &'static str,
+        post_ref: Option<String>,
+        reflex_reason: Option<String>,
+        priority: &'static str,
+    ) -> Result<CommandExecutionOutcome, String> {
+        let (final_status, final_reason, final_prio) = if self.e_stop.load(Ordering::Acquire) {
+            (
+                "LocalReflexOverride",
+                Some("local_estop_kill_switch".to_string()),
+                "critical",
+            )
+        } else {
+            (raw_status, reflex_reason, priority)
+        };
+        if final_status != "ObservedEffect" {
+            if let Some(ref gid) = cmd.coordination_group_id {
+                self.record_failed_group(gid.clone());
+            }
+        }
+        self.wal.upsert(WalEntry {
+            intent_id: cmd.intent_id.clone(),
+            actuator_id: cmd.actuator_id.clone(),
+            irreversible: cmd.is_irreversible,
+            status: WalStatus::OutcomePendingAck,
+            final_outcome_status: final_status.to_string(),
+            observed_post_state_ref: post_ref.clone(),
+        })?;
+        Ok(CommandExecutionOutcome {
+            intent_id: cmd.intent_id.clone(),
+            execution_status: final_status,
+            wal_status: Some(WalStatus::OutcomePendingAck),
+            observed_post_state_ref: post_ref,
+            reflex_reason: final_reason,
+            priority: final_prio,
+            abort_action_taken: if final_status == "ObservedEffect" {
+                None
+            } else {
+                Some(abort_policy_tag(cmd.abort_policy))
+            },
+            skipped_duplicate: false,
+        })
     }
 
     pub fn trigger_e_stop(&self) {

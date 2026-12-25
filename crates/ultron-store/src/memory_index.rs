@@ -235,10 +235,14 @@ impl MemorySearchIndex {
             }
         }
         d.ensure_eof()?;
+        // Derive saturation honestly on reload (do NOT derive `gap_detected` from doc seq jumps,
+        // because non-indexable events naturally leave seq gaps between indexed docs!).
+        let saturated_protected = docs.len() >= MAX_INDEX_DOCS
+            && docs.iter().all(|doc| doc.kind.is_protected(&doc.outcome_status));
         Ok(Self {
             last_indexed_seq,
             gap_detected: false,
-            saturated_protected: false,
+            saturated_protected,
             docs,
             postings,
         })
@@ -312,6 +316,16 @@ impl MemorySearchIndex {
     /// Indexes one batch of stamped kernel events idempotently (flags gaps instead of hiding them).
     pub fn index_events(&mut self, events: &[StampedEvent]) -> usize {
         let mut added = 0usize;
+        let mut approx_bytes: usize = self
+            .docs
+            .iter()
+            .map(|d| 32 + d.ref_id.len() + d.outcome_status.len() + d.snippet.len())
+            .sum::<usize>()
+            + self
+                .postings
+                .iter()
+                .map(|(k, v)| 8 + k.len() + v.len() * 4)
+                .sum::<usize>();
         for ev in events {
             if ev.seq.0 <= self.last_indexed_seq {
                 continue;
@@ -319,19 +333,42 @@ impl MemorySearchIndex {
             if ev.seq.0 > self.last_indexed_seq.saturating_add(1) {
                 self.gap_detected = true;
             }
-            self.last_indexed_seq = ev.seq.0;
             if let Some((kind, ref_id, status, raw_text)) = extract_indexable(ev) {
-                if self.docs.len() >= MAX_INDEX_DOCS && !self.evict_batch_non_protected() {
-                    // All retained slots are protected failure/contradiction/fault docs: refuse silent drop!
-                    self.saturated_protected = true;
-                    continue;
-                }
-                let doc_id = self.docs.len() as u32;
-                // Tokenize FULL raw text BEFORE truncating the display snippet so late failure/detail
-                // fields remain searchable!
+                let snippet = truncate_utf8(&raw_text, MAX_SNIPPET_BYTES);
                 let full_for_tokens = format!("{} {} {} {}", ref_id, status, kind.as_str(), raw_text);
                 let tokens = tokenize(&full_for_tokens);
-                let snippet = truncate_utf8(&raw_text, MAX_SNIPPET_BYTES);
+                let est_delta = 32
+                    + ref_id.len()
+                    + status.len()
+                    + snippet.len()
+                    + tokens.iter().map(|t| 12 + t.len()).sum::<usize>();
+                while self.docs.len() >= MAX_INDEX_DOCS
+                    || approx_bytes.saturating_add(est_delta) > MAX_INDEX_BYTES.saturating_sub(1024 * 1024)
+                {
+                    if !self.evict_batch_non_protected() {
+                        // All retained slots are protected failure/contradiction/fault docs: refuse silent drop!
+                        self.saturated_protected = true;
+                        break;
+                    }
+                    approx_bytes = self
+                        .docs
+                        .iter()
+                        .map(|d| 32 + d.ref_id.len() + d.outcome_status.len() + d.snippet.len())
+                        .sum::<usize>()
+                        + self
+                            .postings
+                            .iter()
+                            .map(|(k, v)| 8 + k.len() + v.len() * 4)
+                            .sum::<usize>();
+                }
+                if self.docs.len() >= MAX_INDEX_DOCS
+                    || approx_bytes.saturating_add(est_delta) > MAX_INDEX_BYTES.saturating_sub(1024 * 1024)
+                {
+                    // Do NOT advance `last_indexed_seq` past an unindexed critical failure!
+                    break;
+                }
+                self.last_indexed_seq = ev.seq.0;
+                let doc_id = self.docs.len() as u32;
                 for tok in tokens {
                     if !self.postings.contains_key(&tok) && self.postings.len() >= MAX_INDEX_TOKENS
                     {
@@ -342,6 +379,7 @@ impl MemorySearchIndex {
                         list.push(doc_id);
                     }
                 }
+                approx_bytes = approx_bytes.saturating_add(est_delta);
                 self.docs.push(IndexedMemoryDoc {
                     seq: ev.seq,
                     tick: ev.tick,
@@ -351,6 +389,9 @@ impl MemorySearchIndex {
                     snippet,
                 });
                 added += 1;
+            } else {
+                // Non-indexable event (e.g. SelfInitialized): advance cursor so next seq isn't flagged as a gap.
+                self.last_indexed_seq = ev.seq.0;
             }
         }
         added
@@ -652,7 +693,9 @@ fn truncate_utf8(s: &str, max_bytes: usize) -> String {
 }
 
 fn temp_index_path(p: &Path) -> PathBuf {
+    static TMP_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+    let seq = TMP_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let mut s = p.as_os_str().to_os_string();
-    s.push(format!(".{}.tmp", std::process::id()));
+    s.push(format!(".{}.{}.tmp", std::process::id(), seq));
     PathBuf::from(s)
 }

@@ -155,6 +155,10 @@ pub fn construct_meaning_with_lexicon(
     let mut scored: Vec<(EntityId, f64)> = Vec::new();
 
     for (eid, ent) in world.entities.iter() {
+        // Never ground current referring expressions onto retired/superseded entities.
+        if ent.status == ultron_contracts::EpistemicStatus::Superseded {
+            continue;
+        }
         let mut score = 0.0;
         if hint_entity == Some(eid) {
             score += 0.85;
@@ -199,7 +203,8 @@ pub fn construct_meaning_with_lexicon(
             score += 0.15;
         }
         if score >= min_grounding_score {
-            scored.push((eid.clone(), score.min(1.0)));
+            // Keep raw unclamped score for accurate ranking and ambiguity margin checks!
+            scored.push((eid.clone(), score));
         }
     }
 

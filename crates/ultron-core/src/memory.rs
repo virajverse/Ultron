@@ -131,10 +131,13 @@ impl EpisodicMemory {
                 retained.push(entry);
             }
         }
-        // Global hard cap even under 100%-failure adversarial floods (keep most recent).
+        // Global hard cap even under 100%-failure adversarial floods (keep most recent)
+        // and explicitly annotate summary_note so failure eviction is never silent (`AUD-H06i`).
+        let mut summary_note = summary_note;
         if retained.len() > MAX_PRESERVED_FAILURES + max_keep_recent {
             let overflow = retained.len() - (MAX_PRESERVED_FAILURES + max_keep_recent);
             retained.drain(0..overflow);
+            summary_note = alloc::format!("{} [evicted_oldest_failures={}]", summary_note, overflow);
         }
         self.episodes = retained;
 

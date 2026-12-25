@@ -226,12 +226,18 @@ pub fn get_active_window_title() -> Option<String> {
         if hwnd.0.is_null() {
             return None;
         }
-        let mut buf = [0u16; 512];
+        // Dynamically size up to 4096 UTF-16 units so long banking/password titles cannot evade redaction (`AUD-H34`).
+        let mut buf = vec![0u16; 4096];
         let len = GetWindowTextW(hwnd, &mut buf);
         if len <= 0 {
             return None;
         }
-        Some(String::from_utf16_lossy(&buf[..len as usize]))
+        let mut title = String::from_utf16_lossy(&buf[..len as usize]);
+        if (len as usize) >= buf.len() - 1 {
+            // Fail closed on extreme truncation by tagging sensitive privacy marker.
+            title.push_str(" password");
+        }
+        Some(title)
     }
     #[cfg(not(windows))]
     None

@@ -179,14 +179,11 @@ impl UltronRuntime {
         let data_dir_ref = store.dir().to_path_buf();
         let mut body_auth = auth::BodyAuthRegistry::new();
         if let Err(e) = body_auth.attach_nonce_store(data_dir_ref.join("body_auth_nonces.json")) {
-            let f = HealthFault {
-                subsystem: "runtime:body_auth".to_string(),
-                severity: FaultSeverity::Warning,
-                code: "BODY_AUTH_NONCE_LOAD_FAILED".to_string(),
-                detail: e,
-                tick: MonotonicTick(initial_tick),
-            };
-            health.report_fault(&f);
+            // Fail closed on corrupt anti-replay nonce store so captured nonces can never replay (`AUD-H08`)!
+            return Err(ultron_contracts::PortError {
+                adapter: "ultron-runtime:body_auth".to_string(),
+                detail: format!("failed to load persisted body auth nonces: {}", e),
+            });
         }
         if let Err(e) = body_auth.attach_state_store(data_dir_ref.join("body_auth_state.json")) {
             // Fail closed on corrupt persisted auth state so revoked bodies can never resurrect!
@@ -405,7 +402,6 @@ impl UltronRuntime {
             }
         }
 
-        self.record_faults(&runtime_faults);
         let step_res = self.brain.step_with_high_stakes(
             batch_tick,
             &observations,
@@ -436,6 +432,7 @@ impl UltronRuntime {
             .fetch_add(observations.len() as u64, Ordering::Relaxed);
         self.metrics.steps_executed.fetch_add(1, Ordering::Relaxed);
         self.last_activity_instant = Instant::now();
+        self.record_faults(&runtime_faults);
         self.record_faults(&out.faults);
         self.record_persisted_events(out.emitted_events.len());
         Ok((batch_tick, out, runtime_faults))
@@ -1059,28 +1056,34 @@ impl UltronRuntime {
     }
 
     pub fn has_pending_outbound_for_body(&self, body_filter: Option<&str>) -> bool {
-        let matches_target = |target: Option<&BodyId>| match (body_filter, target) {
+        let matches_intent = |target: Option<&BodyId>| match (body_filter, target) {
             (Some(req_bid), Some(owner)) => req_bid == owner.as_str(),
             _ => true,
+        };
+        let matches_comm = |target: Option<&BodyId>| match (body_filter, target) {
+            (Some(req_bid), Some(owner)) => req_bid == owner.as_str(),
+            (Some(_), None) => false,
+            (None, _) => true,
         };
         if self
             .pending_outbound_intents
             .iter()
-            .any(|i| matches_target(i.target_body_selection.as_ref()))
+            .any(|i| matches_intent(i.target_body_selection.as_ref()))
         {
             return true;
         }
         if self
             .pending_outbound_comm
             .iter()
-            .any(|c| matches_target(c.target_body_selection.as_ref()))
+            .any(|c| matches_comm(c.target_body_selection.as_ref()))
         {
             return true;
         }
         self.pending_aborts.iter().any(|(_, _, _, target)| {
             match (body_filter, target.as_deref()) {
                 (Some(req_bid), Some(owner)) => req_bid == owner,
-                _ => true,
+                (Some(_), None) => false,
+                (None, _) => true,
             }
         })
     }
@@ -1091,15 +1094,20 @@ impl UltronRuntime {
         body_filter: Option<&str>,
     ) -> String {
         let cap = limit.clamp(1, MAX_PENDING_OUTBOUND_INTENTS);
-        let matches_target = |target: Option<&BodyId>| match (body_filter, target) {
+        let matches_intent = |target: Option<&BodyId>| match (body_filter, target) {
             (Some(req_bid), Some(owner)) => req_bid == owner.as_str(),
             _ => true,
+        };
+        let matches_comm = |target: Option<&BodyId>| match (body_filter, target) {
+            (Some(req_bid), Some(owner)) => req_bid == owner.as_str(),
+            (Some(_), None) => false,
+            (None, _) => true,
         };
 
         let mut intents = Vec::new();
         let mut keep_intents = VecDeque::new();
         while let Some(i) = self.pending_outbound_intents.pop_front() {
-            if matches_target(i.target_body_selection.as_ref()) && intents.len() < cap {
+            if matches_intent(i.target_body_selection.as_ref()) && intents.len() < cap {
                 intents.push(action_intent_to_json(&i));
             } else {
                 keep_intents.push_back(i);
@@ -1110,7 +1118,7 @@ impl UltronRuntime {
         let mut comms = Vec::new();
         let mut keep_comms = VecDeque::new();
         while let Some(c) = self.pending_outbound_comm.pop_front() {
-            if matches_target(c.target_body_selection.as_ref()) && comms.len() < cap {
+            if matches_comm(c.target_body_selection.as_ref()) && comms.len() < cap {
                 comms.push(outbound_comm_to_json(&c));
             } else {
                 keep_comms.push_back(c);
@@ -1123,7 +1131,8 @@ impl UltronRuntime {
         while let Some((iid, kind, reason, target_body)) = self.pending_aborts.pop_front() {
             let visible = match (body_filter, target_body.as_deref()) {
                 (Some(req_bid), Some(owner)) => req_bid == owner,
-                _ => true,
+                (Some(_), None) => false,
+                (None, _) => true,
             };
             if visible && aborts.len() < cap {
                 aborts.push(format!(
@@ -1140,7 +1149,7 @@ impl UltronRuntime {
         let visible_remaining = self
             .pending_outbound_intents
             .iter()
-            .filter(|i| matches_target(i.target_body_selection.as_ref()))
+            .filter(|i| matches_intent(i.target_body_selection.as_ref()))
             .count();
         format!(
             "{{\"ok\":true,\"tick\":{},\"server_epoch\":{},\"count\":{},\"comm_count\":{},\"aborted_count\":{},\"remaining_intents\":{},\"outbound_intents\":[{}],\"outbound_comm\":[{}],\"aborted_intents\":[{}]}}",
@@ -1215,22 +1224,34 @@ impl UltronRuntime {
             None
         };
 
-        // Enforce owner binding when per-body HMAC auth is active (C3).
         let target_body = self
             .brain
             .decision()
             .pending(&intent_id)
             .and_then(|p| p.intent.target_body_selection.as_ref())
             .map(|b| b.as_str().to_string());
-        if let (Some(req_bid), Some(owner)) = (authed_body_id, target_body.as_deref()) {
-            if req_bid != owner {
-                return Err((
-                    403,
-                    format!(
-                        "body '{}' cannot control intent owned by '{}'",
-                        req_bid, owner
-                    ),
-                ));
+        // Enforce owner binding when per-body HMAC auth is active (`None` target is operator-only — AUD-H10!).
+        if let Some(req_bid) = authed_body_id {
+            match target_body.as_deref() {
+                Some(owner) if owner == req_bid => {}
+                Some(owner) => {
+                    return Err((
+                        403,
+                        format!(
+                            "body '{}' cannot control intent owned by '{}'",
+                            req_bid, owner
+                        ),
+                    ));
+                }
+                None => {
+                    return Err((
+                        403,
+                        format!(
+                            "body '{}' cannot control unassigned intent (operator only)",
+                            req_bid
+                        ),
+                    ));
+                }
             }
         }
 
@@ -1386,19 +1407,23 @@ impl UltronRuntime {
                 .map_err(|e| (400, e))?
         };
         let resp = tf.to_json(&body_id);
-        self.calibration.set_transform(&body_id, tf);
+        // Persist candidate registry BEFORE committing live memory so disk failure never diverges (`AUD-M28`)!
+        let mut next_cal = self.calibration.clone();
+        next_cal.set_transform(&body_id, tf);
         let cal_path = self.store.dir().join("calibrations.json");
-        if let Err(e) = self.calibration.save_to_path(&cal_path) {
+        if let Err(e) = next_cal.save_to_path(&cal_path) {
             eprintln!("ultron-runtime: failed to persist calibrations: {}", e);
             let f = HealthFault {
                 subsystem: "runtime:calibration".to_string(),
                 severity: FaultSeverity::Warning,
                 code: "CALIBRATION_SAVE_FAILED".to_string(),
-                detail: e,
+                detail: e.clone(),
                 tick: MonotonicTick(self.server_tick),
             };
             self.health.report_fault(&f);
+            return Err((500, format!("failed to persist calibration: {}", e)));
         }
+        self.calibration = next_cal;
         Ok(format!("{{\"ok\":true,\"calibration\":{}}}", resp))
     }
 
@@ -1658,9 +1683,14 @@ impl UltronRuntime {
         {
             ignored.push("tick_wake_timeout_ms");
         }
+        if cfg.require_body_auth == false && self.body_auth.is_enforced() {
+            ignored.push("require_body_auth");
+        }
         let ignored_json: Vec<String> = ignored.iter().map(|k| json_escape(k)).collect();
-        let json = cfg.to_json();
         self.apply_runtime_config(cfg, Some(path));
+        let mut effective = self.config_file.clone();
+        effective.require_body_auth = self.body_auth.is_enforced();
+        let json = effective.to_json();
         Ok(format!(
             "{{\"ok\":true,\"reloaded\":{},\"ignored_restart_required_keys\":[{}]}}",
             json,
@@ -1925,21 +1955,42 @@ impl UltronRuntime {
             .and_then(JsonVal::as_str)
             .unwrap_or("step");
         let rep = parse_outcome_obj(obj, tick_hint)?;
-        // Enforce target_body_selection ownership when per-body HMAC auth is active (C3).
+        // Enforce target_body_selection ownership & block `goal_predicates` on `/outcome` (`AUD-H09`, `AUD-H10`).
         if let Some(req_bid) = authed_body_id {
-            if let Some(owner) = self
+            if obj
+                .get("goal_predicates")
+                .and_then(JsonVal::as_arr)
+                .is_some_and(|a| !a.is_empty())
+            {
+                return Err((
+                    403,
+                    "goal_predicates on /outcome require operator Bearer auth when body auth is enforced"
+                        .to_string(),
+                ));
+            }
+            match self
                 .brain
                 .decision()
                 .pending(&rep.intent_id)
                 .and_then(|p| p.intent.target_body_selection.as_ref())
                 .map(|b| b.as_str())
             {
-                if owner != req_bid {
+                Some(owner) if owner == req_bid => {}
+                Some(owner) => {
                     return Err((
                         403,
                         format!(
                             "body '{}' cannot report outcome for intent owned by '{}'",
                             req_bid, owner
+                        ),
+                    ));
+                }
+                None => {
+                    return Err((
+                        403,
+                        format!(
+                            "body '{}' cannot report outcome for unassigned intent (operator only)",
+                            req_bid
                         ),
                     ));
                 }
@@ -2118,10 +2169,8 @@ impl UltronRuntime {
             .get("is_question")
             .and_then(JsonVal::as_bool)
             .unwrap_or(false);
-        let is_external_claim = obj
-            .get("is_external_claim")
-            .and_then(JsonVal::as_bool)
-            .unwrap_or(true);
+        // External HTTP language input is ALWAYS an external claim (`AUD-M31`).
+        let is_external_claim = true;
 
         let prev_brain = self.brain.clone();
         let prev_tick = self.server_tick;
@@ -2635,11 +2684,40 @@ impl UltronRuntime {
                     .and_then(JsonVal::as_arr)
                     .ok_or((400, "missing 'candidates' array".to_string()))?;
                 let mut candidates = Vec::with_capacity(cands_arr.len());
+                let world_snap = self.brain.world_snapshot();
                 for item in cands_arr {
-                    candidates.push(parse_action_candidate(
+                    let mut cand = parse_action_candidate(
                         item,
                         self.brain.last_observed_features(),
-                    )?);
+                    )?;
+                    // Never trust caller-supplied `reversibility` (`AUD-C03`): enforce worst-case
+                    // registered `ActuationPrimitive.reversibility` (unknown primitive stays caller-checked only
+                    // if no body advertises it AND never downgrades an advertised Irreversible/Partial primitive!).
+                    if let Some(ref req_prim) = cand.required_primitive {
+                        let worst_reg = world_snap
+                            .bodies
+                            .values()
+                            .filter_map(|b| b.primitive_meta.get(req_prim).map(|(r, _)| *r))
+                            .max_by_key(|r| match r {
+                                ReversibilityClass::Reversible => 0u8,
+                                ReversibilityClass::PartiallyReversible => 1u8,
+                                ReversibilityClass::Irreversible => 2u8,
+                            });
+                        if let Some(reg_rev) = worst_reg {
+                            let rank = |r: ReversibilityClass| match r {
+                                ReversibilityClass::Reversible => 0u8,
+                                ReversibilityClass::PartiallyReversible => 1u8,
+                                ReversibilityClass::Irreversible => 2u8,
+                            };
+                            if rank(reg_rev) > rank(cand.reversibility) {
+                                cand.reversibility = reg_rev;
+                            }
+                        } else if cand.reversibility == ReversibilityClass::Reversible && !cand.is_epistemic_probe {
+                            // Unregistered non-probe actuation cannot claim Reversible to bypass 0.75 floor!
+                            cand.reversibility = ReversibilityClass::PartiallyReversible;
+                        }
+                    }
+                    candidates.push(cand);
                 }
                 let prev_brain = self.brain.clone();
                 let prev_tick = self.server_tick;
@@ -2911,6 +2989,14 @@ pub fn serve_listener_with_config(
     let worker_count = config.worker_threads.max(1);
     let max_pending = config.max_pending_connections.max(1);
     let wake_timeout = Duration::from_millis(config.tick_wake_timeout_ms.max(5));
+    // Scale long-poll waiter cap dynamically to worker pool size (`AUD-M29`) so `/health` never starves!
+    if let Ok(mut rt) = runtime.lock() {
+        rt.max_long_poll_waiters = if worker_count <= 1 {
+            1
+        } else {
+            (worker_count / 2).max(1).min(worker_count - 1)
+        };
+    }
     let _ = listener.set_nonblocking(true);
 
     // Dedicated single-writer tick/WAL coordinator thread (wakes <50 ms on Condvar!).
@@ -3020,6 +3106,14 @@ pub fn spawn_runtime_server(
     let worker_count = config.worker_threads.max(1);
     let max_pending = config.max_pending_connections.max(1);
     let wake_timeout = Duration::from_millis(config.tick_wake_timeout_ms.max(5));
+    // Scale long-poll waiter cap dynamically to worker pool size (`AUD-M29`) so `/health` never starves!
+    if let Ok(mut rt) = runtime.lock() {
+        rt.max_long_poll_waiters = if worker_count <= 1 {
+            1
+        } else {
+            (worker_count / 2).max(1).min(worker_count - 1)
+        };
+    }
     let _ = listener.set_nonblocking(true);
 
     let tick_rt = Arc::clone(&runtime);
@@ -3148,20 +3242,22 @@ fn tick_coordinator_loop(
             }
             let (o, hs, r, g) = guard.drain_batch();
             let faults = guard.sweep_watchdogs(now_ms());
-            let exit = (guard.shutdown || shutdown.load(Ordering::Acquire)) && !guard.has_pending();
+            // Exit strictly after workers finish & set `guard.shutdown = true` so `202 Accepted` items drain (`AUD-H12`)!
+            let exit = guard.shutdown && !guard.has_pending();
             (o, hs, r, g, faults, exit)
         };
 
         if !obs_batch.is_empty() || !out_batch.is_empty() || !wd_faults.is_empty() {
+            let mut retry_batch: Option<(Vec<ObservationEnvelope>, Vec<bool>, Vec<ActionOutcomeReport>)> = None;
             if let Ok(mut rt) = runtime.lock() {
                 if !wd_faults.is_empty() {
                     rt.record_watchdog_faults(wd_faults);
                 }
                 if !obs_batch.is_empty() || !out_batch.is_empty() {
                     match rt.execute_batch_with_stakes(
-                        obs_batch,
+                        obs_batch.clone(),
                         &stakes_batch,
-                        out_batch,
+                        out_batch.clone(),
                         &goals,
                         false,
                     ) {
@@ -3177,6 +3273,22 @@ fn tick_coordinator_loop(
                                 tick: MonotonicTick(rt.server_tick),
                             };
                             rt.record_watchdog_faults(vec![f]);
+                            retry_batch = Some((obs_batch, stakes_batch, out_batch));
+                        }
+                    }
+                }
+            } else if !obs_batch.is_empty() || !out_batch.is_empty() {
+                retry_batch = Some((obs_batch, stakes_batch, out_batch));
+            }
+            // Re-queue failed/poisoned drained priority items so accepted data is never silently dropped (`AUD-H13`)!
+            if let Some((ro, rs, rr)) = retry_batch {
+                if let Ok(mut g) = inbox.0.lock() {
+                    for rep in rr {
+                        let _ = g.admit_outcome(rep);
+                    }
+                    for (ob, hs) in ro.into_iter().zip(rs.into_iter()) {
+                        if is_safety_critical_observation(&ob, MsgPriority::Normal) {
+                            let _ = g.admit_observation_with_stakes(ob, MsgPriority::Critical, now_ms(), false, hs);
                         }
                     }
                 }
@@ -3269,22 +3381,6 @@ pub fn handle_connection_with_inbox(
         return write_json_response(&mut stream, 200, &json);
     }
 
-    let mut has_valid_bearer = false;
-    if let Some(expected) = api_token {
-        let provided = headers
-            .get("authorization")
-            .and_then(|v| v.strip_prefix("Bearer "))
-            .unwrap_or("");
-        if !ct_eq_bytes(expected.as_bytes(), provided.as_bytes()) {
-            if let Ok(rt) = runtime.lock() {
-                rt.metrics.auth_rejections.fetch_add(1, Ordering::Relaxed);
-                rt.metrics.requests_error.fetch_add(1, Ordering::Relaxed);
-            }
-            return write_json_response(&mut stream, 401, "{\"error\":\"unauthorized\"}");
-        }
-        has_valid_bearer = true;
-    }
-
     let operator_only_route = matches!(
         (method.as_str(), path),
         ("POST", "/body/auth/register")
@@ -3298,6 +3394,8 @@ pub fn handle_connection_with_inbox(
             | ("POST", "/decision")
             | ("POST", "/relation")
             | ("POST", "/language/teach")
+            | ("POST", "/checkpoint")
+            | ("POST", "/spatial/pose")
     ) || (method == "DELETE" && path.starts_with("/body/auth/"));
     let body_auth_exempt = operator_only_route
         || matches!(
@@ -3309,11 +3407,51 @@ pub fn handle_connection_with_inbox(
                 | ("GET", "/spatial/occlusion")
                 | ("GET", "/spatial/radius")
         );
+
+    // Split BodyHMAC vs Operator Bearer domains (`AUD-C02`): peripheral bodies carrying
+    // `X-Ultron-Signature` may authenticate purely via HMAC on non-operator routes without
+    // possessing the global operator `ULTRON_API_TOKEN`!
+    let mut has_valid_bearer = false;
+    let body_hmac_candidate = !operator_only_route
+        && !body_auth_exempt
+        && headers.contains_key("x-ultron-signature")
+        && headers.contains_key("x-ultron-body-id");
+    if let Some(expected) = api_token {
+        let provided = headers
+            .get("authorization")
+            .and_then(|v| v.strip_prefix("Bearer "))
+            .unwrap_or("");
+        if ct_eq_bytes(expected.as_bytes(), provided.as_bytes()) {
+            has_valid_bearer = true;
+        } else if !body_hmac_candidate {
+            if let Ok(rt) = runtime.lock() {
+                rt.metrics.auth_rejections.fetch_add(1, Ordering::Relaxed);
+                rt.metrics.requests_error.fetch_add(1, Ordering::Relaxed);
+            }
+            return write_json_response(&mut stream, 401, "{\"error\":\"unauthorized\"}");
+        }
+    }
+    let peer_is_loopback = stream
+        .peer_addr()
+        .map(|a| a.ip().is_loopback())
+        .unwrap_or(false);
     let authed_body_id: Option<String>;
     {
         let auth_check = match runtime.lock() {
             Ok(mut rt) => {
-                if operator_only_route && rt.body_auth.is_enforced() && !has_valid_bearer {
+                if method == "POST"
+                    && path == "/body/auth/register"
+                    && !has_valid_bearer
+                    && (!peer_is_loopback || rt.body_auth.is_enforced())
+                {
+                    rt.metrics.auth_rejections.fetch_add(1, Ordering::Relaxed);
+                    rt.metrics.requests_error.fetch_add(1, Ordering::Relaxed);
+                    Err((
+                        403,
+                        "unauthenticated /body/auth/register blocked (requires Bearer token or loopback first-boot)"
+                            .to_string(),
+                    ))
+                } else if operator_only_route && rt.body_auth.is_enforced() && !has_valid_bearer {
                     rt.metrics.auth_rejections.fetch_add(1, Ordering::Relaxed);
                     rt.metrics.requests_error.fetch_add(1, Ordering::Relaxed);
                     Err((
@@ -3322,7 +3460,11 @@ pub fn handle_connection_with_inbox(
                             .to_string(),
                     ))
                 } else if body_auth_exempt || !rt.body_auth.is_enforced() {
-                    Ok(None)
+                    if api_token.is_some() && !has_valid_bearer && !body_auth_exempt {
+                        Err((401, "unauthorized".to_string()))
+                    } else {
+                        Ok(None)
+                    }
                 } else {
                     // Sign full `raw_path` including `?query` string (H2).
                     match rt.body_auth.verify_request(&headers, &method, &raw_path, &body) {
@@ -3531,12 +3673,51 @@ pub fn handle_connection_with_inbox(
         return write_json_response(&mut stream, 200, &rt.state_json(&wd_json, &inbox_json));
     }
 
-    // For `POST /step`, optionally drain coalesced `BodyInbox` first (release inbox before runtime!).
+    // For `POST /step`, validate JSON & auth FIRST before draining coalesced `BodyInbox` (`AUD-H13`)!
     if method == "POST" && path == "/step" {
-        let flush_inbox = parse_json(&body)
-            .ok()
+        let parsed_body = if !body.trim().is_empty() {
+            match parse_json(&body) {
+                Ok(v) => Some(v),
+                Err(e) => {
+                    return write_json_response(
+                        &mut stream,
+                        400,
+                        &format!("{{\"error\":{}}}", json_escape(&e)),
+                    );
+                }
+            }
+        } else {
+            None
+        };
+        let flush_inbox = parsed_body
+            .as_ref()
             .and_then(|v| v.as_obj().and_then(|o| o.get("flush_inbox").and_then(JsonVal::as_bool)))
             .unwrap_or(false);
+        if let Some(ref _req_bid) = authed_body_id {
+            if flush_inbox {
+                return write_json_response(
+                    &mut stream,
+                    403,
+                    "{\"error\":\"flush_inbox on /step requires operator Bearer auth when body auth is enforced\"}",
+                );
+            }
+            if let Some(obj) = parsed_body.as_ref().and_then(JsonVal::as_obj) {
+                if obj.get("goal_predicates").and_then(JsonVal::as_arr).is_some_and(|a| !a.is_empty()) {
+                    return write_json_response(
+                        &mut stream,
+                        403,
+                        "{\"error\":\"goal_predicates on /step require operator Bearer auth when body auth is enforced\"}",
+                    );
+                }
+                if obj.get("deliberation_budget_exhausted").and_then(JsonVal::as_bool) == Some(true) {
+                    return write_json_response(
+                        &mut stream,
+                        403,
+                        "{\"error\":\"deliberation_budget_exhausted on /step requires operator Bearer auth\"}",
+                    );
+                }
+            }
+        }
         let (f_obs, f_stakes, f_out, f_goals, f_faults) = if flush_inbox {
             match inbox.0.lock() {
                 Ok(mut g) => {
@@ -3552,6 +3733,16 @@ pub fn handle_connection_with_inbox(
         let mut rt = match runtime.lock() {
             Ok(g) => g,
             Err(_) => {
+                if let Ok(mut g) = inbox.0.lock() {
+                    for rep in f_out {
+                        let _ = g.admit_outcome(rep);
+                    }
+                    for (ob, hs) in f_obs.into_iter().zip(f_stakes.into_iter()) {
+                        if is_safety_critical_observation(&ob, MsgPriority::Normal) {
+                            let _ = g.admit_observation_with_stakes(ob, MsgPriority::Critical, now_ms(), false, hs);
+                        }
+                    }
+                }
                 return write_json_response(
                     &mut stream,
                     500,
@@ -3562,41 +3753,42 @@ pub fn handle_connection_with_inbox(
         if !f_faults.is_empty() {
             rt.record_watchdog_faults(f_faults);
         }
-        // Enforce `outcomes[].intent_id` owner binding & operator-only `goal_predicates` on `/step` when body auth is active.
+        // Enforce `outcomes[].intent_id` owner binding (incl. `None` target = operator-only — AUD-H10!).
         let step_auth_check: Result<(), (u16, String)> = if let Some(req_bid) = authed_body_id.as_deref() {
-            if !body.trim().is_empty() {
-                parse_json(&body)
-                    .map_err(|e| (400, e))
-                    .and_then(|v| {
-                        let Some(obj) = v.as_obj() else { return Ok(()); };
-                        if obj.get("goal_predicates").and_then(JsonVal::as_arr).is_some_and(|a| !a.is_empty()) {
-                            return Err((
-                                403,
-                                "goal_predicates on /step require operator Bearer auth when body auth is enforced".to_string(),
-                            ));
-                        }
-                        if let Some(arr) = obj.get("outcomes").and_then(JsonVal::as_arr) {
-                            for item in arr {
-                                if let Some(iid) = item.as_obj().and_then(|o| o.get("intent_id")).and_then(JsonVal::as_str) {
-                                    if let Some(owner) = rt
-                                        .brain
-                                        .decision()
-                                        .pending(&ultron_contracts::IntentId::new(iid))
-                                        .and_then(|p| p.intent.target_body_selection.as_ref())
-                                        .map(|b| b.as_str())
-                                    {
-                                        if owner != req_bid {
-                                            return Err((
-                                                403,
-                                                format!("body '{}' cannot report outcome for intent owned by '{}'", req_bid, owner),
-                                            ));
-                                        }
-                                    }
+            if let Some(obj) = parsed_body.as_ref().and_then(JsonVal::as_obj) {
+                if let Some(arr) = obj.get("outcomes").and_then(JsonVal::as_arr) {
+                    let mut res = Ok(());
+                    for item in arr {
+                        if let Some(iid) = item.as_obj().and_then(|o| o.get("intent_id")).and_then(JsonVal::as_str) {
+                            match rt
+                                .brain
+                                .decision()
+                                .pending(&ultron_contracts::IntentId::new(iid))
+                                .and_then(|p| p.intent.target_body_selection.as_ref())
+                                .map(|b| b.as_str())
+                            {
+                                Some(owner) if owner == req_bid => {}
+                                Some(owner) => {
+                                    res = Err((
+                                        403,
+                                        format!("body '{}' cannot report outcome for intent owned by '{}'", req_bid, owner),
+                                    ));
+                                    break;
+                                }
+                                None => {
+                                    res = Err((
+                                        403,
+                                        format!("body '{}' cannot report outcome for unassigned intent (operator only)", req_bid),
+                                    ));
+                                    break;
                                 }
                             }
                         }
-                        Ok(())
-                    })
+                    }
+                    res
+                } else {
+                    Ok(())
+                }
             } else {
                 Ok(())
             }
@@ -3838,9 +4030,17 @@ pub fn handle_connection_with_inbox(
             Err((code, msg)) => (code, format!("{{\"error\":{}}}", json_escape(&msg))),
         },
         ("DELETE", p) if p.starts_with("/body/auth/") => {
-            let bid = &p["/body/auth/".len()..];
-            match rt.handle_body_auth_revoke(bid) {
-                Ok(s) => (200, s),
+            let raw_bid = &p["/body/auth/".len()..];
+            // Percent-decode `{id}` to match `ultron_ctl revoke` encoding (`AUD-H15`).
+            let bid = crate::json::percent_decode(raw_bid);
+            match rt.handle_body_auth_revoke(&bid) {
+                Ok(s) => {
+                    if s.contains("\"revoked\":false") {
+                        (404, s)
+                    } else {
+                        (200, s)
+                    }
+                }
                 Err((code, msg)) => (code, format!("{{\"error\":{}}}", json_escape(&msg))),
             }
         }
@@ -4148,6 +4348,198 @@ fn parse_signal_payload(
                             tick,
                         )
                         .map_err(|_| (400, format!("invalid feature '{}'", k)))?,
+                        JsonVal::Arr(arr) if k == "detections" => {
+                            // Honestly summarize `EyeOrgan` `detections[]` into typed epistemic scalar features
+                            // instead of returning HTTP 400 (`AUD-C01`), keeping `null` strictly `Unknown` and
+                            // hard-enforcing `depth_is_metric = false` for monocular depth!
+                            features.insert(
+                                "detections_count".to_string(),
+                                EpistemicValue::known(
+                                    FeatureValue::Num(arr.len() as f64),
+                                    feat_status,
+                                    feat_conf,
+                                    ProvenanceId::new(obs_id),
+                                    tick,
+                                )
+                                .map_err(|_| (400, "invalid detections_count".to_string()))?,
+                            );
+                            let mut label_counts: BTreeMap<String, u32> = BTreeMap::new();
+                            let mut parsed_dets: Vec<(f64, String, Option<f64>, Option<f64>, Option<String>)> = Vec::new();
+                            for item in arr.iter().take(32) {
+                                let Some(dobj) = item.as_obj() else { continue; };
+                                let Some(lbl) = dobj.get("label").and_then(JsonVal::as_str).filter(|s| !s.is_empty()) else {
+                                    continue;
+                                };
+                                *label_counts.entry(lbl.to_string()).or_insert(0) += 1;
+                                let conf_opt = dobj
+                                    .get("confidence")
+                                    .and_then(JsonVal::as_f64)
+                                    .filter(|c| c.is_finite() && (0.0..=1.0).contains(c));
+                                let depth_opt = dobj
+                                    .get("depth_rel_norm")
+                                    .and_then(JsonVal::as_f64)
+                                    .filter(|d| d.is_finite() && (0.0..=1.0).contains(d));
+                                let occ_opt = dobj
+                                    .get("occluded_by")
+                                    .and_then(JsonVal::as_str)
+                                    .filter(|s| !s.is_empty())
+                                    .map(str::to_string);
+                                let rank = conf_opt.unwrap_or(-1.0);
+                                parsed_dets.push((rank, lbl.to_string(), conf_opt, depth_opt, occ_opt));
+                            }
+                            parsed_dets.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+                            for (idx, (_rk, lbl, conf_opt, depth_opt, occ_opt)) in parsed_dets.iter().take(4).enumerate() {
+                                let prefix = format!("det_{}_", idx);
+                                features.insert(
+                                    format!("{}label", prefix),
+                                    EpistemicValue::known(
+                                        FeatureValue::Cat(lbl.clone()),
+                                        feat_status,
+                                        feat_conf,
+                                        ProvenanceId::new(obs_id),
+                                        tick,
+                                    )
+                                    .map_err(|_| (400, "invalid det label".to_string()))?,
+                                );
+                                features.insert(
+                                    format!("{}confidence", prefix),
+                                    match conf_opt {
+                                        Some(c) => EpistemicValue::known(
+                                            FeatureValue::Num(*c),
+                                            feat_status,
+                                            feat_conf,
+                                            ProvenanceId::new(obs_id),
+                                            tick,
+                                        )
+                                        .map_err(|_| (400, "invalid det confidence".to_string()))?,
+                                        None => EpistemicValue::Unknown,
+                                    },
+                                );
+                                features.insert(
+                                    format!("{}depth_rel", prefix),
+                                    match depth_opt {
+                                        Some(d) => EpistemicValue::known(
+                                            FeatureValue::Num(*d),
+                                            feat_status,
+                                            feat_conf,
+                                            ProvenanceId::new(obs_id),
+                                            tick,
+                                        )
+                                        .map_err(|_| (400, "invalid det depth_rel".to_string()))?,
+                                        None => EpistemicValue::Unknown,
+                                    },
+                                );
+                                features.insert(
+                                    format!("{}depth_is_metric", prefix),
+                                    EpistemicValue::known(
+                                        FeatureValue::Bool(false),
+                                        feat_status,
+                                        feat_conf,
+                                        ProvenanceId::new(obs_id),
+                                        tick,
+                                    )
+                                    .map_err(|_| (400, "invalid det depth_is_metric".to_string()))?,
+                                );
+                                features.insert(
+                                    format!("{}occluded_by", prefix),
+                                    match occ_opt {
+                                        Some(o) => EpistemicValue::known(
+                                            FeatureValue::Cat(o.clone()),
+                                            feat_status,
+                                            feat_conf,
+                                            ProvenanceId::new(obs_id),
+                                            tick,
+                                        )
+                                        .map_err(|_| (400, "invalid det occluded_by".to_string()))?,
+                                        None => EpistemicValue::Unknown,
+                                    },
+                                );
+                            }
+                            if let Some((_rk, lbl, conf_opt, depth_opt, occ_opt)) = parsed_dets.into_iter().next() {
+                                features.insert(
+                                    "top_detection_label".to_string(),
+                                    EpistemicValue::known(
+                                        FeatureValue::Cat(lbl),
+                                        feat_status,
+                                        feat_conf,
+                                        ProvenanceId::new(obs_id),
+                                        tick,
+                                    )
+                                    .map_err(|_| (400, "invalid top_detection_label".to_string()))?,
+                                );
+                                features.insert(
+                                    "top_detection_confidence".to_string(),
+                                    match conf_opt {
+                                        Some(c) => EpistemicValue::known(
+                                            FeatureValue::Num(c),
+                                            feat_status,
+                                            feat_conf,
+                                            ProvenanceId::new(obs_id),
+                                            tick,
+                                        )
+                                        .map_err(|_| (400, "invalid top_detection_confidence".to_string()))?,
+                                        None => EpistemicValue::Unknown,
+                                    },
+                                );
+                                features.insert(
+                                    "top_detection_depth_rel".to_string(),
+                                    match depth_opt {
+                                        Some(d) => EpistemicValue::known(
+                                            FeatureValue::Num(d),
+                                            feat_status,
+                                            feat_conf,
+                                            ProvenanceId::new(obs_id),
+                                            tick,
+                                        )
+                                        .map_err(|_| (400, "invalid top_detection_depth_rel".to_string()))?,
+                                        None => EpistemicValue::Unknown,
+                                    },
+                                );
+                                features.insert(
+                                    "top_detection_depth_is_metric".to_string(),
+                                    EpistemicValue::known(
+                                        FeatureValue::Bool(false),
+                                        feat_status,
+                                        feat_conf,
+                                        ProvenanceId::new(obs_id),
+                                        tick,
+                                    )
+                                    .map_err(|_| (400, "invalid top_detection_depth_is_metric".to_string()))?,
+                                );
+                                features.insert(
+                                    "top_detection_occluded_by".to_string(),
+                                    match occ_opt {
+                                        Some(o) => EpistemicValue::known(
+                                            FeatureValue::Cat(o),
+                                            feat_status,
+                                            feat_conf,
+                                            ProvenanceId::new(obs_id),
+                                            tick,
+                                        )
+                                        .map_err(|_| (400, "invalid top_detection_occluded_by".to_string()))?,
+                                        None => EpistemicValue::Unknown,
+                                    },
+                                );
+                            }
+                            for (lbl, cnt) in label_counts.into_iter().take(8) {
+                                let clean: String = lbl
+                                    .chars()
+                                    .map(|c| if c.is_ascii_alphanumeric() { c.to_ascii_lowercase() } else { '_' })
+                                    .collect();
+                                features.insert(
+                                    format!("det_count_{}", clean),
+                                    EpistemicValue::known(
+                                        FeatureValue::Num(cnt as f64),
+                                        feat_status,
+                                        feat_conf,
+                                        ProvenanceId::new(obs_id),
+                                        tick,
+                                    )
+                                    .map_err(|_| (400, "invalid det_count".to_string()))?,
+                                );
+                            }
+                            continue;
+                        }
                         _ => {
                             return Err((
                                 400,
@@ -4928,11 +5320,16 @@ fn stamped_event_summary_json(se: &StampedEvent) -> String {
 fn read_http_request(
     stream: &mut TcpStream,
 ) -> Result<(String, String, BTreeMap<String, String>, String), (u16, String)> {
+    // Absolute request deadline prevents slowloris 1-byte-every-4s worker exhaustion (`AUD-M30`).
+    let deadline = Instant::now() + Duration::from_secs(10);
     let mut buf = Vec::with_capacity(4096);
     let mut tmp = [0u8; 2048];
     let header_end = loop {
         if let Some(pos) = find_double_crlf(&buf) {
             break pos;
+        }
+        if Instant::now() >= deadline {
+            return Err((408, "request timeout".to_string()));
         }
         if buf.len() >= 16384 {
             return Err((431, "headers too large".to_string()));
@@ -4959,11 +5356,22 @@ fn read_http_request(
         .next()
         .ok_or((400, "missing HTTP path".to_string()))?
         .to_string();
+    let version = parts
+        .next()
+        .ok_or((400, "missing HTTP version".to_string()))?;
+    if !matches!(version, "HTTP/1.0" | "HTTP/1.1") || parts.next().is_some() {
+        return Err((400, "invalid HTTP request line".to_string()));
+    }
 
     let mut headers = BTreeMap::new();
     for line in lines {
         if let Some((k, v)) = line.split_once(':') {
-            headers.insert(k.trim().to_ascii_lowercase(), v.trim().to_string());
+            let key = k.trim().to_ascii_lowercase();
+            let val = v.trim().to_string();
+            if key == "content-length" && headers.contains_key("content-length") {
+                return Err((400, "duplicate Content-Length header".to_string()));
+            }
+            headers.insert(key, val);
         }
     }
     if headers.contains_key("transfer-encoding") {
@@ -4971,9 +5379,13 @@ fn read_http_request(
     }
 
     let content_len = match headers.get("content-length") {
-        Some(v) => v
-            .parse::<usize>()
-            .map_err(|_| (400, "invalid Content-Length".to_string()))?,
+        Some(v) => {
+            if v.is_empty() || !v.bytes().all(|b| b.is_ascii_digit()) {
+                return Err((400, "invalid Content-Length".to_string()));
+            }
+            v.parse::<usize>()
+                .map_err(|_| (400, "invalid Content-Length".to_string()))?
+        }
         None => 0,
     };
     if content_len > MAX_HTTP_BODY_BYTES {
@@ -4983,6 +5395,9 @@ fn read_http_request(
     let body_start = header_end + 4;
     let mut body_bytes = buf[body_start..].to_vec();
     while body_bytes.len() < content_len {
+        if Instant::now() >= deadline {
+            return Err((408, "request body timeout".to_string()));
+        }
         let to_read = (content_len - body_bytes.len()).min(tmp.len());
         let n = stream
             .read(&mut tmp[..to_read])

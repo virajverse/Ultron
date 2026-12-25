@@ -51,22 +51,53 @@ pub enum LexiconLookup {
     Contradicted(LexiconBinding),
 }
 
-/// Normalizes a raw surface token purely lexically (Unicode lowercase + trim outer punctuation).
+/// Normalizes a raw surface token purely lexically (Unicode lowercase + trim outer punctuation,
+/// preserving Devanagari combining marks such as virama U+094D and nukta U+093C).
 pub fn normalize_token(raw: &str) -> String {
+    let is_keep_char = |c: char| {
+        c.is_alphanumeric()
+            || c == '_'
+            || c == '-'
+            || ('\u{0900}'..='\u{0963}').contains(&c)
+            || ('\u{0966}'..='\u{097F}').contains(&c)
+    };
     raw.trim()
-        .trim_matches(|c: char| !c.is_alphanumeric() && c != '_' && c != '-')
+        .trim_matches(|c: char| !is_keep_char(c))
         .to_lowercase()
 }
 
 /// Splits raw utterance text into normalized unique surface tokens (bounded to 32 tokens).
-/// Keeps single non-ASCII alphanumeric characters and internal apostrophes (`don't`).
+/// Handles English, Hinglish, and Devanagari punctuation (`।`, `॥`, `/`, `—`, quotes, ZWJ/ZWNJ).
 pub fn tokenize_surface(text: &str) -> Vec<String> {
     let mut out = Vec::new();
     for piece in text.split(|c: char| {
         c.is_whitespace()
             || matches!(
                 c,
-                ',' | ';' | '!' | '?' | '.' | ':' | '(' | ')' | '[' | ']' | '"'
+                ',' | ';'
+                    | '!'
+                    | '?'
+                    | '.'
+                    | ':'
+                    | '('
+                    | ')'
+                    | '['
+                    | ']'
+                    | '"'
+                    | '/'
+                    | '\\'
+                    | '|'
+                    | '—'
+                    | '–'
+                    | '…'
+                    | '‘'
+                    | '’'
+                    | '“'
+                    | '”'
+                    | '\u{0964}'
+                    | '\u{0965}'
+                    | '\u{200C}'
+                    | '\u{200D}'
             )
     }) {
         let norm = normalize_token(piece);
@@ -163,25 +194,58 @@ impl LexiconEngine {
         let mut tracked_tokens: BTreeSet<String> = BTreeSet::new();
         let mut tracked_targets: BTreeSet<String> = BTreeSet::new();
         let mut tracked_any_pair = false;
+        let protected_tokens: alloc::collections::BTreeSet<&str> =
+            norm_tokens.iter().map(|s| s.as_str()).collect();
+        let protected_targets: alloc::collections::BTreeSet<&str> =
+            norm_targets.iter().map(|s| s.as_str()).collect();
 
         for t in &norm_tokens {
-            if !self.token_counts.contains_key(t) && self.token_counts.len() >= MAX_TOKENS {
-                // Reclaim one orphaned lowest-support token if possible.
-                if !self.evict_one_lowest_pair() {
+            let new_tok_count = tracked_tokens
+                .iter()
+                .filter(|x| !self.token_counts.contains_key(*x))
+                .count();
+            if !self.token_counts.contains_key(t)
+                && !tracked_tokens.contains(t)
+                && self.token_counts.len() + new_tok_count >= MAX_TOKENS
+            {
+                if !self.evict_one_lowest_pair(&protected_tokens, &protected_targets) {
                     continue;
                 }
             }
             for tg in &norm_targets {
-                if !self.target_counts.contains_key(tg) && self.target_counts.len() >= MAX_TARGETS {
-                    if !self.evict_one_lowest_pair() {
+                let new_tgt_count = tracked_targets
+                    .iter()
+                    .filter(|x| !self.target_counts.contains_key(*x))
+                    .count();
+                if !self.target_counts.contains_key(tg)
+                    && !tracked_targets.contains(tg)
+                    && self.target_counts.len() + new_tgt_count >= MAX_TARGETS
+                {
+                    if !self.evict_one_lowest_pair(&protected_tokens, &protected_targets) {
                         continue;
                     }
                 }
                 let key = (t.clone(), tg.clone());
                 if !self.pair_counts.contains_key(&key) && self.pair_counts.len() >= MAX_PAIRS {
-                    let _ = self.evict_one_lowest_pair();
+                    let _ = self.evict_one_lowest_pair(&protected_tokens, &protected_targets);
                 }
                 if !self.pair_counts.contains_key(&key) && self.pair_counts.len() >= MAX_PAIRS {
+                    continue;
+                }
+                // Re-check strict bounds before inserting so deferred `tracked_*` can NEVER exceed MAX_*.
+                let tok_would_add = !self.token_counts.contains_key(t) && !tracked_tokens.contains(t);
+                let tgt_would_add = !self.target_counts.contains_key(tg) && !tracked_targets.contains(tg);
+                let cur_new_tok = tracked_tokens
+                    .iter()
+                    .filter(|x| !self.token_counts.contains_key(*x))
+                    .count();
+                let cur_new_tgt = tracked_targets
+                    .iter()
+                    .filter(|x| !self.target_counts.contains_key(*x))
+                    .count();
+                if (tok_would_add && self.token_counts.len() + cur_new_tok >= MAX_TOKENS)
+                    || (tgt_would_add && self.target_counts.len() + cur_new_tgt >= MAX_TARGETS)
+                {
                     continue;
                 }
                 *self.pair_counts.entry(key.clone()).or_insert(0) =
@@ -214,13 +278,26 @@ impl LexiconEngine {
         }
     }
 
-    /// Removes the single lowest-support pair (preferring non-Reality-corroborated pairs),
-    /// cleanly decrementing `token_counts` and `target_counts` so slots never permanently leak!
-    fn evict_one_lowest_pair(&mut self) -> bool {
-        let Some((evict_key, evict_cnt)) = self
+    /// Removes the single lowest-support pair (preferring non-Reality-corroborated pairs and
+    /// never evicting keys active in the current event), cleaning orphaned marginals safely!
+    fn evict_one_lowest_pair(
+        &mut self,
+        protected_tokens: &alloc::collections::BTreeSet<&str>,
+        protected_targets: &alloc::collections::BTreeSet<&str>,
+    ) -> bool {
+        let Some((evict_key, _evict_cnt)) = self
             .pair_counts
             .iter()
-            .min_by(|a, b| a.1.cmp(b.1).then_with(|| a.0.cmp(b.0)))
+            .filter(|((t, tg), _)| {
+                !protected_tokens.contains(t.as_str()) && !protected_targets.contains(tg.as_str())
+            })
+            .min_by(|a, b| {
+                let ra = self.bindings.get(a.0).map(|x| x.reality_support).unwrap_or(0);
+                let rb = self.bindings.get(b.0).map(|x| x.reality_support).unwrap_or(0);
+                ra.cmp(&rb)
+                    .then_with(|| a.1.cmp(b.1))
+                    .then_with(|| a.0.cmp(b.0))
+            })
             .map(|(k, &v)| (k.clone(), v))
         else {
             return false;
@@ -228,17 +305,14 @@ impl LexiconEngine {
         self.pair_counts.remove(&evict_key);
         self.explicit_teach_counts.remove(&evict_key);
         self.bindings.remove(&evict_key);
-        if let Some(tc) = self.token_counts.get_mut(&evict_key.0) {
-            *tc = tc.saturating_sub(evict_cnt);
-            if *tc == 0 {
-                self.token_counts.remove(&evict_key.0);
-            }
+        // Only remove token/target marginal once NO remaining pair references it (prevents orphaned pairs!).
+        let tok_still_used = self.pair_counts.keys().any(|(t, _)| t == &evict_key.0);
+        if !tok_still_used {
+            self.token_counts.remove(&evict_key.0);
         }
-        if let Some(tgc) = self.target_counts.get_mut(&evict_key.1) {
-            *tgc = tgc.saturating_sub(evict_cnt);
-            if *tgc == 0 {
-                self.target_counts.remove(&evict_key.1);
-            }
+        let tgt_still_used = self.pair_counts.keys().any(|(_, tg)| tg == &evict_key.1);
+        if !tgt_still_used {
+            self.target_counts.remove(&evict_key.1);
         }
         true
     }
@@ -332,19 +406,29 @@ impl LexiconEngine {
     /// Resolves a surface token strictly with an ambiguity margin gate (never hides `Contradicted`!).
     pub fn lookup(&self, token: &str, ambiguity_margin: f64) -> LexiconLookup {
         let norm = normalize_token(token);
+        let margin = if ambiguity_margin.is_finite() {
+            ambiguity_margin.max(0.0)
+        } else {
+            0.12
+        };
         let hits = self.bindings_for_token(&norm);
-        if hits.is_empty() {
-            if let Some(c) = self
-                .bindings
-                .values()
-                .find(|b| b.token == norm && b.status == EpistemicStatus::Contradicted)
-            {
+        if let Some(c) = self
+            .bindings
+            .values()
+            .find(|b| b.token == norm && b.status == EpistemicStatus::Contradicted)
+        {
+            // Never mask a contradicted binding behind a weaker unverified Hypothesis!
+            let top_strong = hits
+                .first()
+                .is_some_and(|h| h.status.is_grounded_current() && h.confidence.get() > c.confidence.get() + margin);
+            if !top_strong {
                 return LexiconLookup::Contradicted(c.clone());
             }
+        }
+        if hits.is_empty() {
             return LexiconLookup::Unknown;
         }
-        if hits.len() >= 2 && (hits[0].confidence.get() - hits[1].confidence.get()) < ambiguity_margin
-        {
+        if hits.len() >= 2 && (hits[0].confidence.get() - hits[1].confidence.get()) < margin {
             return LexiconLookup::Ambiguous(hits.into_iter().take(3).collect());
         }
         LexiconLookup::Grounded(hits[0].clone())
@@ -520,6 +604,8 @@ impl LexiconEngine {
         if token_counts.len() > MAX_TOKENS
             || target_counts.len() > MAX_TARGETS
             || pair_counts.len() > MAX_PAIRS
+            || explicit_teach_counts.len() > MAX_PAIRS
+            || bindings.len() > MAX_PAIRS
         {
             return Err(cap_err("lexicon state exceeds bounded caps"));
         }

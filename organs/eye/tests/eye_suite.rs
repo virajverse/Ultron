@@ -131,10 +131,24 @@ fn test_eye_privacy_blocks_shm_occlusion_stride_and_live_e2e() {
     assert!(f.x >= 0.35 && f.y >= 0.35, "focus box wrong: {:?}", f);
 
     // 4. Live E2E with real `POST /capability` + `/observe` + `/events` verification!
-    let bin = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .parent().unwrap().parent().unwrap()
-        .join("target").join("debug")
-        .join(if cfg!(windows) { "ultron-runtime.exe" } else { "ultron-runtime" });
+    let bin = std::env::var("ULTRON_RUNTIME_BIN")
+        .ok()
+        .filter(|s| !s.is_empty())
+        .map(PathBuf::from)
+        .unwrap_or_else(|| {
+            PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                .parent()
+                .unwrap()
+                .parent()
+                .unwrap()
+                .join("target")
+                .join("debug")
+                .join(if cfg!(windows) {
+                    "ultron-runtime.exe"
+                } else {
+                    "ultron-runtime"
+                })
+        });
     let dir = TempDir::new("rt");
     let p = TcpListener::bind("127.0.0.1:0").unwrap();
     let addr = p.local_addr().unwrap().to_string();

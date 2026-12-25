@@ -135,6 +135,13 @@ impl DxgiDuplicator {
             tex.GetDesc(&mut desc);
             let w = desc.Width;
             let h = desc.Height;
+            // Fail honestly instead of silently emitting black/stale BGRA32 frames on HDR/10-bit monitors (`AUD-H32`)!
+            if desc.Format != DXGI_FORMAT_B8G8R8A8_UNORM {
+                return Err(format!(
+                    "unsupported DXGI desktop format {:?} (expected B8G8R8A8_UNORM)",
+                    desc.Format
+                ));
+            }
 
             let need_staging = match self.staging {
                 Some((_, sw, sh)) => sw != w || sh != h,
@@ -163,13 +170,33 @@ impl DxgiDuplicator {
             self.context
                 .Map(&dst_res, 0, D3D11_MAP_READ, 0, Some(&mut mapped))
                 .map_err(|e| format!("Map staging failed: {}", e))?;
+            struct UnmapGuard<'a>(&'a ID3D11DeviceContext, &'a ID3D11Resource);
+            impl<'a> Drop for UnmapGuard<'a> {
+                fn drop(&mut self) {
+                    unsafe {
+                        self.0.Unmap(self.1, 0);
+                    }
+                }
+            }
+            let _unmap = UnmapGuard(&self.context, &dst_res);
+            if mapped.pData.is_null() {
+                return Err("DXGI staging Map returned null pData".to_string());
+            }
+            let min_pitch = (w as usize)
+                .checked_mul(4)
+                .ok_or("DXGI row width overflow")?;
             let pitch = mapped.RowPitch as usize;
+            if pitch < min_pitch {
+                return Err(format!("DXGI RowPitch {} < width*4 {}", pitch, min_pitch));
+            }
             let total = pitch
                 .checked_mul(h as usize)
                 .ok_or("DXGI staging buffer size overflow")?;
+            if total > isize::MAX as usize {
+                return Err("DXGI staging buffer exceeds isize::MAX".to_string());
+            }
             let slice = std::slice::from_raw_parts(mapped.pData as *const u8, total);
             let copy = slice.to_vec();
-            self.context.Unmap(&dst_res, 0);
 
             Ok(DxgiCaptureOutcome::Frame(CapturedDesktopFrame {
                 width: w,

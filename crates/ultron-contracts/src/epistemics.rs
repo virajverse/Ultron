@@ -105,13 +105,15 @@ impl EpistemicStatus {
     /// unverified claims over verified beliefs (docs/03 §4.3).
     pub fn can_transition_to(self, next: Self, evidence_beats_existing: bool) -> bool {
         if self == next {
-            return true;
+            return self != Self::Superseded;
         }
         match (self, next) {
-            (_, Self::Contradicted) => self != Self::Superseded,
+            (_, Self::Contradicted) => !matches!(self, Self::Superseded | Self::Unknown),
             (Self::Superseded, _) => false,
+            (Self::Unknown, Self::Verified) => evidence_beats_existing,
             (Self::Unknown, _) => true,
-            (Self::Hypothesis, Self::Observed | Self::Inferred | Self::Verified | Self::Superseded) => true,
+            (Self::Hypothesis, Self::Verified) => evidence_beats_existing,
+            (Self::Hypothesis, Self::Observed | Self::Inferred | Self::Superseded) => true,
             (Self::Observed, Self::Verified) => evidence_beats_existing,
             (Self::Observed, Self::Stale | Self::Inferred | Self::Superseded) => true,
             (Self::Inferred, Self::Observed | Self::Stale | Self::Superseded) => true,
@@ -119,7 +121,8 @@ impl EpistemicStatus {
             (Self::Verified, Self::Stale) => true,
             (Self::Verified, Self::Observed | Self::Superseded) => evidence_beats_existing,
             (Self::Verified, Self::Hypothesis) => false,
-            (Self::Stale, Self::Observed | Self::Verified | Self::Inferred | Self::Hypothesis | Self::Superseded) => true,
+            (Self::Stale, Self::Verified) => evidence_beats_existing,
+            (Self::Stale, Self::Observed | Self::Inferred | Self::Hypothesis | Self::Superseded) => true,
             (Self::Contradicted, Self::Verified | Self::Observed | Self::Superseded | Self::Stale) => {
                 evidence_beats_existing
             }

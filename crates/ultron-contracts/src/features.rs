@@ -25,6 +25,10 @@ impl FeatureValue {
             Self::Num(n) => {
                 if !n.is_finite() {
                     "n:INVALID".into()
+                } else if n.abs() > 9.0e15 {
+                    // Avoid `i64::MAX` / `i64::MIN` saturation collisions for large finite floats.
+                    let norm = if *n == 0.0 { 0.0f64 } else { *n };
+                    format!("n:x{:016x}", norm.to_bits())
                 } else {
                     let q = if *n >= 0.0 {
                         (*n * 100.0 + 0.5) as i64
@@ -90,10 +94,14 @@ impl FeaturePredicate {
             (Self::EqBool { expected, .. }, FeatureValue::Bool(b)) => Some(*b == *expected),
             (Self::EqCat { expected, .. }, FeatureValue::Cat(s)) => Some(s == expected),
             (Self::NeCat { forbidden, .. }, FeatureValue::Cat(s)) => Some(s != forbidden),
-            (Self::GtNum { threshold, .. }, FeatureValue::Num(n)) if n.is_finite() => {
+            (Self::GtNum { threshold, .. }, FeatureValue::Num(n))
+                if n.is_finite() && threshold.is_finite() =>
+            {
                 Some(*n > *threshold)
             }
-            (Self::LeNum { threshold, .. }, FeatureValue::Num(n)) if n.is_finite() => {
+            (Self::LeNum { threshold, .. }, FeatureValue::Num(n))
+                if n.is_finite() && threshold.is_finite() =>
+            {
                 Some(*n <= *threshold)
             }
             _ => None,

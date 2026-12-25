@@ -173,6 +173,14 @@ impl WalStore {
 
             let frame_len = (FRAME_OVERHEAD + payload_len) as u64;
             if offset.saturating_add(frame_len) > file_len {
+                // Mid-log `payload_len` bit-flip guard: if another EVR1 frame exists after this
+                // header, fail closed instead of silently truncating valid subsequent records!
+                if has_later_frame_magic(&mut file, offset.saturating_add(4), file_len)? {
+                    return Err(wal_err(format!(
+                        "mid-log corruption detected at offset {} (inflated payload_len={} before later EVR1 frame)",
+                        offset, payload_len
+                    )));
+                }
                 if !allow_tail_recovery {
                     return Err(wal_err(format!(
                         "partial WAL frame at offset {} (need {}, have {})",
@@ -642,8 +650,10 @@ fn has_later_frame_magic(file: &mut File, start: u64, file_len: u64) -> Result<b
 }
 
 fn temp_wal_path(path: &Path) -> PathBuf {
+    static TMP_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
     let pid = std::process::id();
+    let seq = TMP_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let mut p = path.as_os_str().to_os_string();
-    p.push(format!(".compact.{}.tmp", pid));
+    p.push(format!(".compact.{}.{}.tmp", pid, seq));
     PathBuf::from(p)
 }

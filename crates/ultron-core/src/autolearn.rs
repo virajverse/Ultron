@@ -350,8 +350,20 @@ impl EligibilityBuffer {
         h.update_u64(self.window_ticks);
         h.update_u64(self.recent_actions.len() as u64);
         for e in &self.recent_actions {
+            match &e.intent_id {
+                Some(id) => {
+                    h.update_u64(1);
+                    h.update_str(id.as_str());
+                }
+                None => h.update_u64(0),
+            }
             h.update_str(&e.action);
             h.update_u64(e.executed_tick.0);
+            h.update_u64(e.pre_features.len() as u64);
+            for (k, v) in &e.pre_features {
+                h.update_str(k);
+                h.update_str(&v.canonical_string());
+            }
         }
         h.update_u64(self.trials.len() as u64);
         for (m, eff) in &self.trials {

@@ -223,10 +223,32 @@ impl SelfEvolutionEngine {
             };
         }
 
-        // Train / holdout split inside the bounded 64-episode domain window prevents in-sample overfitting!
-        let win_len = all_len.saturating_sub(win_start);
-        let split_mid = win_start + (win_len * 2) / 3;
-        let use_holdout = split_mid > win_start + 3 && all_len > split_mid + 2;
+        // Build disjoint filtered train/holdout splits inside the bounded 64-episode domain window
+        // so holdout never leaks into training score and cannot pass vacuously on Unknown/other-domain tails!
+        let eligible_indices: Vec<usize> = memory
+            .all()
+            .iter()
+            .enumerate()
+            .skip(win_start)
+            .filter(|(_, e)| domain_matches(e) && e.record.verification != EpisodeOutcomeKind::Unknown)
+            .map(|(i, _)| i)
+            .collect();
+        let elig_n = eligible_indices.len();
+        let split_k = (elig_n * 2) / 3;
+        let use_holdout = split_k >= 4 && elig_n.saturating_sub(split_k) >= 3;
+        let split_mid = if use_holdout {
+            eligible_indices[split_k]
+        } else {
+            all_len
+        };
+        let train_end = if use_holdout { split_mid } else { all_len };
+        let incumbent_train = Self::score_policy_on_domain_window(
+            &self.active,
+            memory,
+            effective_domain,
+            win_start,
+            train_end,
+        );
         let incumbent_score = Self::score_policy_on_domain_window(
             &self.active,
             memory,
@@ -243,7 +265,7 @@ impl SelfEvolutionEngine {
                 all_len,
             )
         } else {
-            incumbent_score
+            incumbent_train
         };
 
         // 1. Rollback watchdog: compare incumbent vs pre-promotion baseline strictly on
@@ -274,9 +296,10 @@ impl SelfEvolutionEngine {
             }
         }
 
-        // 2. Separate overconfidence vs underconfidence CUSUM alarms cleanly!
+        // 2. Separate overconfidence vs underconfidence CUSUM alarms cleanly (aligned with `effective_domain`)!
         let (mean_bias, has_over_drift, has_under_drift) = metacognition
-            .bucket(domain_key)
+            .bucket(effective_domain)
+            .or_else(|| metacognition.bucket(domain_key))
             .map(|b| {
                 (
                     b.calibration_gap().unwrap_or(0.0),
@@ -287,7 +310,6 @@ impl SelfEvolutionEngine {
             .unwrap_or((0.0, false, false));
 
         let mut proposals: Vec<(PolicyProposal, EvolvedPolicySnapshot)> = Vec::new();
-        let train_end = if use_holdout { split_mid } else { all_len };
         let mut candidate_floors: Vec<f64> = Vec::new();
         if mean_bias > 0.05 || has_over_drift {
             let mut fail_confs: Vec<f64> = memory
@@ -372,6 +394,13 @@ impl SelfEvolutionEngine {
             {
                 continue;
             }
+            let cand_train = Self::score_policy_on_domain_window(
+                &cand_snap,
+                memory,
+                effective_domain,
+                win_start,
+                train_end,
+            );
             let cand_score = Self::score_policy_on_domain_window(
                 &cand_snap,
                 memory,
@@ -388,9 +417,10 @@ impl SelfEvolutionEngine {
                     all_len,
                 )
             } else {
-                cand_score
+                cand_train
             };
-            if cand_score >= incumbent_score + MIN_IMPROVEMENT_MARGIN
+            if cand_train >= incumbent_train + MIN_IMPROVEMENT_MARGIN
+                && cand_score >= incumbent_score + MIN_IMPROVEMENT_MARGIN
                 && cand_holdout + 1e-9 >= incumbent_holdout
             {
                 let take = match &best {
@@ -468,7 +498,7 @@ impl SelfEvolutionEngine {
                 bounded.min_grounding_score =
                     safe_clamp(bounded.min_grounding_score, 0.0, 1.0, 0.2);
                 bounded.ambiguity_margin = safe_clamp(bounded.ambiguity_margin, 0.0, 1.0, 0.15);
-                bounded.commit_floor = safe_clamp(bounded.commit_floor, 0.05, 1.0, 0.65);
+                bounded.commit_floor = safe_clamp(bounded.commit_floor, 0.45, 0.96, 0.65);
                 self.active = bounded;
                 self.promotions = self.promotions.saturating_add(1);
                 if let Some(n) = proposal_id.strip_prefix("evo-") {
@@ -483,7 +513,20 @@ impl SelfEvolutionEngine {
                 self.rejections = self.rejections.saturating_add(1);
             }
             KernelEvent::PolicyRolledBack { snapshot, .. } => {
-                self.active = snapshot.clone();
+                let mut bounded = snapshot.clone();
+                for w in &mut bounded.attention_weights {
+                    *w = safe_clamp(*w, 0.0, 4.0, 1.0);
+                }
+                bounded.curiosity_weight = safe_clamp(bounded.curiosity_weight, 0.0, 2.0, 0.25);
+                bounded.passive_observation_weight =
+                    safe_clamp(bounded.passive_observation_weight, 0.0, 1.0, 0.3);
+                bounded.staleness_threshold =
+                    safe_clamp(bounded.staleness_threshold, 0.0, 1.0, 0.35);
+                bounded.min_grounding_score =
+                    safe_clamp(bounded.min_grounding_score, 0.0, 1.0, 0.2);
+                bounded.ambiguity_margin = safe_clamp(bounded.ambiguity_margin, 0.0, 1.0, 0.15);
+                bounded.commit_floor = safe_clamp(bounded.commit_floor, 0.45, 0.96, 0.65);
+                self.active = bounded;
                 self.previous_checkpoint = None;
                 self.rollbacks = self.rollbacks.saturating_add(1);
             }
@@ -512,6 +555,14 @@ impl SelfEvolutionEngine {
                 h.update_u64(1);
                 h.update_str(pid);
                 h.update_u64(snap.generation);
+                for w in snap.attention_weights {
+                    h.update_f64(w);
+                }
+                h.update_f64(snap.curiosity_weight);
+                h.update_f64(snap.passive_observation_weight);
+                h.update_f64(snap.staleness_threshold);
+                h.update_f64(snap.min_grounding_score);
+                h.update_f64(snap.ambiguity_margin);
                 h.update_f64(snap.commit_floor);
                 h.update_f64(*base);
             }
@@ -575,8 +626,8 @@ impl SelfEvolutionEngine {
                 || snap.min_grounding_score > 1.0
                 || snap.ambiguity_margin < 0.0
                 || snap.ambiguity_margin > 1.0
-                || snap.commit_floor < 0.0
-                || snap.commit_floor > 1.0
+                || snap.commit_floor < 0.45
+                || snap.commit_floor > 0.96
             {
                 return Err(ultron_contracts::PortError {
                     adapter: "ultron-core:self_evolve".into(),

@@ -119,7 +119,14 @@ def main():
         }
     )
 
-    for line in sys.stdin:
+    MAX_LINE_BYTES = 96 * 1024 * 1024
+    while True:
+        line = sys.stdin.readline(MAX_LINE_BYTES + 1)
+        if not line:
+            break
+        if len(line) > MAX_LINE_BYTES:
+            emit({"ok": False, "error": "request line exceeds max bytes"})
+            continue
         line = line.strip()
         if not line:
             continue
@@ -136,10 +143,15 @@ def main():
             h = int(req.get("height", 0))
             fmt = req.get("format", "bgra")
             b64 = req.get("pixels_b64", "")
-            raw = base64.b64decode(b64.encode("ascii"), validate=True)
+            # Validate dimensions and encoded length BEFORE base64 decoding (`AUD-H21`)!
             if w <= 0 or h <= 0 or w > 4096 or h > 4096:
                 emit({"ok": False, "error": f"invalid dimensions {w}x{h}"})
                 continue
+            max_expected_raw = w * h * 4
+            if not isinstance(b64, str) or len(b64) > (max_expected_raw * 4) // 3 + 16:
+                emit({"ok": False, "error": "pixels_b64 exceeds expected frame size"})
+                continue
+            raw = base64.b64decode(b64.encode("ascii"), validate=True)
             if fmt == "bgra":
                 if len(raw) != w * h * 4:
                     emit({"ok": False, "error": "bgra byte length mismatch"})
@@ -183,11 +195,18 @@ def main():
                     pred = depth_model(**inp).predicted_depth
                 pred_up = torch.nn.functional.interpolate(
                     pred.unsqueeze(1), size=(h, w), mode="bicubic", align_corners=False
-                ).squeeze().cpu().numpy().astype(np.float32)
-                d_min = float(np.nanmin(pred_up))
-                d_max = float(np.nanmax(pred_up))
-                span = max(1e-6, d_max - d_min)
-                depth_norm = np.clip((pred_up - d_min) / span, 0.0, 1.0)
+                ).squeeze(0).squeeze(0).cpu().numpy().astype(np.float32)
+                finite_mask = np.isfinite(pred_up)
+                if finite_mask.any():
+                    finite_vals = pred_up[finite_mask]
+                    d_min = float(np.min(finite_vals))
+                    d_max = float(np.max(finite_vals))
+                    span = max(1e-6, d_max - d_min)
+                    depth_norm = np.where(
+                        finite_mask,
+                        np.clip((pred_up - d_min) / span, 0.0, 1.0),
+                        np.nan,
+                    )
 
             dets = []
             if results:
@@ -217,8 +236,8 @@ def main():
                             ix2 = max(ix1 + 1, min(w, int(round(x2))))
                             iy2 = max(iy1 + 1, min(h, int(round(y2))))
                             patch = depth_norm[iy1:iy2, ix1:ix2]
-                            if patch.size > 0:
-                                val = float(np.median(patch))
+                            if patch.size > 0 and np.isfinite(patch).any():
+                                val = float(np.nanmedian(patch))
                                 if math.isfinite(val):
                                     d_rel = max(0.0, min(1.0, val))
                         dets.append(

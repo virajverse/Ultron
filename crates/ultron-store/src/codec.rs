@@ -988,7 +988,7 @@ impl<'a> Decoder<'a> {
     fn read_feature_value(&mut self) -> Result<FeatureValue, PortError> {
         match self.read_u8()? {
             0 => Ok(FeatureValue::Bool(self.read_bool()?)),
-            1 => Ok(FeatureValue::Num(self.read_f64()?)),
+            1 => Ok(FeatureValue::Num(self.read_finite_f64()?)),
             2 => Ok(FeatureValue::Cat(self.read_str()?)),
             other => Err(err(format!("invalid FeatureValue tag {}", other))),
         }
@@ -1024,11 +1024,11 @@ impl<'a> Decoder<'a> {
             }),
             3 => Ok(FeaturePredicate::GtNum {
                 key: self.read_str()?,
-                threshold: self.read_f64()?,
+                threshold: self.read_finite_f64()?,
             }),
             4 => Ok(FeaturePredicate::LeNum {
                 key: self.read_str()?,
-                threshold: self.read_f64()?,
+                threshold: self.read_finite_f64()?,
             }),
             other => Err(err(format!("invalid FeaturePredicate tag {}", other))),
         }
@@ -1046,11 +1046,11 @@ impl<'a> Decoder<'a> {
             }),
             2 => Ok(FeatureEffect::SetNum {
                 key: self.read_str()?,
-                value: self.read_f64()?,
+                value: self.read_finite_f64()?,
             }),
             3 => Ok(FeatureEffect::DeltaNum {
                 key: self.read_str()?,
-                delta: self.read_f64()?,
+                delta: self.read_finite_f64()?,
             }),
             4 => Ok(FeatureEffect::Clear {
                 key: self.read_str()?,
@@ -1102,16 +1102,35 @@ impl<'a> Decoder<'a> {
     fn read_evolved_snapshot(&mut self) -> Result<EvolvedPolicySnapshot, PortError> {
         let mut attention_weights = [0.0f64; 4];
         for slot in &mut attention_weights {
-            *slot = self.read_finite_f64()?;
+            let w = self.read_finite_f64()?;
+            if !(0.0..=10.0).contains(&w) {
+                return Err(err(format!("out-of-range attention_weight {}", w)));
+            }
+            *slot = w;
+        }
+        let curiosity_weight = self.read_finite_f64()?;
+        let passive_observation_weight = self.read_finite_f64()?;
+        let staleness_threshold = self.read_finite_f64()?;
+        let min_grounding_score = self.read_finite_f64()?;
+        let ambiguity_margin = self.read_finite_f64()?;
+        let commit_floor = self.read_finite_f64()?;
+        if !(0.0..=5.0).contains(&curiosity_weight)
+            || !(0.0..=1.0).contains(&passive_observation_weight)
+            || !(0.0..=1.0).contains(&staleness_threshold)
+            || !(0.0..=1.0).contains(&min_grounding_score)
+            || !(0.0..=1.0).contains(&ambiguity_margin)
+            || !(0.45..=0.96).contains(&commit_floor)
+        {
+            return Err(err("out-of-range EvolvedPolicySnapshot parameter"));
         }
         Ok(EvolvedPolicySnapshot {
             attention_weights,
-            curiosity_weight: self.read_finite_f64()?,
-            passive_observation_weight: self.read_finite_f64()?,
-            staleness_threshold: self.read_finite_f64()?,
-            min_grounding_score: self.read_finite_f64()?,
-            ambiguity_margin: self.read_finite_f64()?,
-            commit_floor: self.read_finite_f64()?,
+            curiosity_weight,
+            passive_observation_weight,
+            staleness_threshold,
+            min_grounding_score,
+            ambiguity_margin,
+            commit_floor,
             generation: self.read_u64()?,
         })
     }
@@ -1543,9 +1562,24 @@ impl<'a> Decoder<'a> {
             }),
             29 => {
                 let entity_id = EntityId::new(self.read_str()?);
-                let position = [self.read_f64()?, self.read_f64()?, self.read_f64()?];
-                let velocity = [self.read_f64()?, self.read_f64()?, self.read_f64()?];
-                let half_extents = [self.read_f64()?, self.read_f64()?, self.read_f64()?];
+                let position = [
+                    self.read_finite_f64()?,
+                    self.read_finite_f64()?,
+                    self.read_finite_f64()?,
+                ];
+                let velocity = [
+                    self.read_finite_f64()?,
+                    self.read_finite_f64()?,
+                    self.read_finite_f64()?,
+                ];
+                let half_extents = [
+                    self.read_finite_f64()?,
+                    self.read_finite_f64()?,
+                    self.read_finite_f64()?,
+                ];
+                if half_extents.iter().any(|&v| v < 0.0) {
+                    return Err(err("negative half_extents in SpatialPoseUpdated"));
+                }
                 let observed_tick = MonotonicTick(self.read_u64()?);
                 let teleport_detected = self.read_bool()?;
                 Ok(KernelEvent::SpatialPoseUpdated(SpatialPoseEvent {
@@ -1561,19 +1595,30 @@ impl<'a> Decoder<'a> {
                 from_var: self.read_str()?,
                 to_var: self.read_str()?,
             }),
-            31 => Ok(KernelEvent::ScmEquationUpserted(ScmEquationEvent {
-                variable: self.read_str()?,
-                kind: match self.read_u8()? {
+            31 => {
+                let variable = self.read_str()?;
+                let kind = match self.read_u8()? {
                     0 => ScmEquationKind::Linear,
                     1 => ScmEquationKind::Threshold,
                     2 => ScmEquationKind::XorBool,
                     other => return Err(err(format!("invalid ScmEquationKind tag {}", other))),
-                },
-                parents: self.read_vec(|d| d.read_str())?,
-                weights: self.read_vec(|d| d.read_f64())?,
-                intercept: self.read_f64()?,
-                threshold: self.read_f64()?,
-            })),
+                };
+                let parents = self.read_vec(|d| d.read_str())?;
+                let weights = self.read_vec(|d| d.read_finite_f64())?;
+                if weights.len() != parents.len() {
+                    return Err(err("ScmEquationUpserted weights.len() != parents.len()"));
+                }
+                let intercept = self.read_finite_f64()?;
+                let threshold = self.read_finite_f64()?;
+                Ok(KernelEvent::ScmEquationUpserted(ScmEquationEvent {
+                    variable,
+                    kind,
+                    parents,
+                    weights,
+                    intercept,
+                    threshold,
+                }))
+            }
             32 => Ok(KernelEvent::AgentBeliefUpdated(AgentBeliefEvent {
                 agent_id: self.read_str()?,
                 key: self.read_str()?,

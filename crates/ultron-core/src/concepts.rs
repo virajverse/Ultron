@@ -43,11 +43,20 @@ impl RunningStats {
         if !x.is_finite() {
             return;
         }
-        self.count = self.count.saturating_add(1);
+        let next_count = self.count.saturating_add(1);
         let delta = x - self.mean;
-        self.mean += delta / (self.count as f64);
-        let delta2 = x - self.mean;
-        self.m2 += delta * delta2;
+        if !delta.is_finite() {
+            return;
+        }
+        let next_mean = self.mean + delta / (next_count as f64);
+        let delta2 = x - next_mean;
+        let next_m2 = self.m2 + delta * delta2;
+        if !next_mean.is_finite() || !delta2.is_finite() || !next_m2.is_finite() {
+            return;
+        }
+        self.count = next_count;
+        self.mean = next_mean;
+        self.m2 = next_m2;
     }
 
     pub fn std_dev(&self) -> f64 {
@@ -203,6 +212,8 @@ impl LatentConceptEngine {
                     .map(|(k, _)| k.clone())
                 {
                     self.atom_counts.remove(&evict_key);
+                    self.pair_counts
+                        .retain(|(a, b), _| a != &evict_key && b != &evict_key);
                 } else {
                     continue;
                 }
@@ -362,11 +373,8 @@ impl LatentConceptEngine {
             let sig = canonical_pred_sig(&[pa.clone(), pb.clone()]);
             active_sigs.insert(sig.clone());
             let conf = Reliability::new(safe_clamp(npmi, 0.10, 0.99, 0.10)).unwrap_or(Reliability::ZERO);
-            let status = if support >= MIN_SUPPORT_COUNT * 2 && npmi >= 0.70 {
-                EpistemicStatus::Verified
-            } else {
-                EpistemicStatus::Observed
-            };
+            // Co-occurrence alone can ground `Observed`, never `Verified` (requires independent/outcome corroboration!).
+            let status = EpistemicStatus::Observed;
 
             let (cid, changed) = if let Some(existing_id) = self.signature_to_id.get(&sig).cloned() {
                 let changed = if let Some(existing) = self.concepts.get_mut(&existing_id) {
@@ -545,9 +553,7 @@ impl LatentConceptEngine {
             if let Some(c) = self.concepts.get_mut(&mid) {
                 if matched_now {
                     c.support = c.support.saturating_add(1);
-                    let next_status = if c.support >= MIN_SUPPORT_COUNT * 2 {
-                        EpistemicStatus::Verified
-                    } else if c.support >= MIN_SUPPORT_COUNT {
+                    let next_status = if c.support >= MIN_SUPPORT_COUNT {
                         EpistemicStatus::Observed
                     } else {
                         c.status

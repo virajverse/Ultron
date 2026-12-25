@@ -120,6 +120,10 @@ const SENSITIVE_WINDOW_TOKENS: &[&str] = &[
     "banking",
     "netbanking",
     "bank",
+    "hdfc",
+    "icici",
+    "sbi",
+    "bhim",
     "upi",
     "paytm",
     "phonepe",
@@ -132,23 +136,50 @@ const SENSITIVE_WINDOW_TOKENS: &[&str] = &[
     "crypto",
     "card",
     "cvv",
+    "cvv2",
     "otp",
     "pin",
+    "myotp",
+    "enterpin",
     "login",
+    "log in",
     "signin",
+    "sign in",
     "incognito",
+    "private browsing",
+    "पासवर्ड",
+    "बैंक",
 ];
+
+fn normalize_for_privacy(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len());
+    for ch in raw.chars() {
+        // Strip zero-width / format evasion chars (`\u{200B}`, `\u{200C}`, `\u{200D}`, `\u{FEFF}`).
+        if matches!(ch, '\u{200B}'..='\u{200F}' | '\u{FEFF}' | '\u{00AD}') {
+            continue;
+        }
+        // Fold ASCII fullwidth variants (`U+FF01..=U+FF5E` -> `0x21..=0x7E`).
+        let folded = if ('\u{FF01}'..='\u{FF5E}').contains(&ch) {
+            char::from_u32((ch as u32) - 0xFEE0).unwrap_or(ch)
+        } else {
+            ch
+        };
+        for lc in folded.to_lowercase() {
+            out.push(lc);
+        }
+    }
+    out
+}
 
 pub fn is_sensitive_window_title(title: Option<&str>) -> bool {
     let Some(t) = title else {
         return false;
     };
-    let lower = t.to_ascii_lowercase();
+    let lower = normalize_for_privacy(t);
     SENSITIVE_WINDOW_TOKENS.iter().any(|tok| {
-        if tok.len() <= 3 {
-            // Avoid matching "pin" inside "spinning" or "upi" inside "occupying" by splitting words.
+        if tok.is_ascii() && tok.len() <= 3 {
             lower
-                .split(|c: char| !c.is_ascii_alphanumeric())
+                .split(|c: char| !c.is_alphanumeric())
                 .any(|w| w == *tok)
         } else {
             lower.contains(tok)
@@ -254,6 +285,10 @@ impl ConsentMatrix {
                 | CapabilityKey::ClipboardRead
                 | CapabilityKey::AccessibilityUi
                 | CapabilityKey::NotificationsRead
+                | CapabilityKey::CameraRgb
+                | CapabilityKey::CameraDepth
+                | CapabilityKey::MicAmbient
+                | CapabilityKey::MicStt
         ) && is_sensitive_window_title(active_window_title)
         {
             return PrivacyCheck::Masked {

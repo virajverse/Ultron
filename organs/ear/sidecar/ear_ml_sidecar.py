@@ -212,7 +212,15 @@ def main():
         }
     )
 
-    for line in sys.stdin:
+    MAX_LINE_BYTES = 16 * 1024 * 1024
+    MAX_PCM_BYTES = 16 * 1024 * 1024
+    while True:
+        line = sys.stdin.readline(MAX_LINE_BYTES + 1)
+        if not line:
+            break
+        if len(line) > MAX_LINE_BYTES:
+            emit({"ok": False, "error": "request line exceeds max bytes"})
+            continue
         line = line.strip()
         if not line:
             continue
@@ -234,9 +242,12 @@ def main():
             if sr < 8000 or sr > 192000:
                 emit({"ok": False, "error": f"invalid sample_rate_hz {sr}"})
                 continue
+            if not isinstance(pcm_b64, str) or len(pcm_b64) > (MAX_PCM_BYTES * 4) // 3 + 16:
+                emit({"ok": False, "error": "pcm_b64 exceeds max bytes"})
+                continue
             raw = base64.b64decode(pcm_b64.encode("ascii"), validate=True)
-            if len(raw) % 2 != 0:
-                emit({"ok": False, "error": "odd PCM byte length"})
+            if len(raw) > MAX_PCM_BYTES or len(raw) % 2 != 0:
+                emit({"ok": False, "error": "invalid or oversized PCM byte length"})
                 continue
             pcm = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
             pcm16 = resample_to_16k(pcm, sr)
@@ -247,7 +258,13 @@ def main():
             if whisper_model is None:
                 emit({"ok": False, "error": f"stt unavailable: {whisper_err}"})
                 continue
-            lang_hint = req.get("language") or None
+            # Short-circuit near-silent PCM before Whisper to prevent silence hallucinations (`AUD-H20`).
+            rms = float(np.sqrt(np.mean(pcm16 * pcm16))) if pcm16.size > 0 else 0.0
+            if rms < 1e-4:
+                emit({"ok": True, "text": "", "language": None, "confidence": None, "active_ep": active_ep, "filtered": "silence"})
+                continue
+            lang_raw = req.get("language")
+            lang_hint = lang_raw if (isinstance(lang_raw, str) and 2 <= len(lang_raw) <= 8 and lang_raw.isalpha()) else None
             segs, info = whisper_model.transcribe(
                 pcm16,
                 language=lang_hint,
@@ -259,14 +276,24 @@ def main():
             logprobs = []
             for seg in segs:
                 t = (seg.text or "").strip()
-                if t:
-                    texts.append(t)
+                if not t:
+                    continue
                 lp = getattr(seg, "avg_logprob", None)
+                nsp = getattr(seg, "no_speech_prob", 0.0)
+                cr = getattr(seg, "compression_ratio", 1.0)
+                # Drop obvious silence/loop hallucinations (`AUD-H20`).
+                if isinstance(nsp, (int, float)) and nsp > 0.75:
+                    continue
+                if isinstance(cr, (int, float)) and cr > 2.6:
+                    continue
+                if isinstance(lp, (int, float)) and math.isfinite(lp) and lp < -1.5:
+                    continue
+                texts.append(t)
                 if isinstance(lp, (int, float)) and math.isfinite(lp):
                     logprobs.append(float(lp))
             full_text = " ".join(texts).strip()
             conf = None
-            if logprobs:
+            if logprobs and full_text:
                 mean_lp = sum(logprobs) / len(logprobs)
                 conf = max(0.0, min(1.0, math.exp(mean_lp)))
             emit(

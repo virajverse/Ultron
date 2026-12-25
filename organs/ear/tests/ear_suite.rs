@@ -217,8 +217,21 @@ fn test_real_offline_silero_vad_and_faster_whisper_roundtrip() {
     ).unwrap();
     assert!(denied_ear.build_language_inbound_json(&hyp, &IntraBodySignals::default()).is_err());
 
+    let mut ambient_only = ConsentMatrix::default();
+    ambient_only.set(CapabilityKey::MicAmbient, ConsentDecision::Allow);
+    let ambient_ear = EarOrgan::new(
+        OrganBridgeLink::new(
+            SenseIdentity::new("ear_amb_only", SenseOwner::SelfOwned, SenseContext::Office, None),
+            "ear", "sid:viraj", ambient_only, None, "CPU",
+        ),
+        "mic_ambient", 16_000, 512, None,
+    ).unwrap();
+    // MicAmbient alone MUST NOT emit transcripts without MicStt consent (`AUD-H19`).
+    assert!(ambient_ear.build_language_inbound_json(&hyp, &IntraBodySignals::default()).is_err());
+
     let mut allow_c = ConsentMatrix::default();
     allow_c.set(CapabilityKey::MicAmbient, ConsentDecision::Allow);
+    allow_c.set(CapabilityKey::MicStt, ConsentDecision::Allow);
     let ok_ear = EarOrgan::new(
         OrganBridgeLink::new(
             SenseIdentity::new("ear_ok", SenseOwner::SelfOwned, SenseContext::Office, None),

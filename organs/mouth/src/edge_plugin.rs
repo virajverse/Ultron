@@ -91,13 +91,21 @@ pub fn decode_chunked_body(raw: &[u8], max_bytes: usize) -> Result<Vec<u8>, Stri
 }
 
 pub fn fetch_edge_mp3(cfg: &EdgeTtsPluginConfig, text: &str) -> Result<Vec<u8>, String> {
-    let clean = cfg
-        .endpoint
-        .trim()
-        .trim_start_matches("http://")
-        .trim_end_matches('/');
-    if cfg.endpoint.trim().starts_with("https://") {
+    let ep_trim = cfg.endpoint.trim();
+    let ep_lc = ep_trim.to_ascii_lowercase();
+    if ep_lc.starts_with("https://") {
         return Err("HTTPS unsupported in zero-dep EdgeTtsPlugin".to_string());
+    }
+    let clean = if ep_lc.starts_with("http://") {
+        &ep_trim[7..]
+    } else if ep_lc.contains("://") {
+        return Err(format!("unsupported URL scheme in '{}'", ep_trim));
+    } else {
+        ep_trim
+    }
+    .trim_end_matches('/');
+    if clean.bytes().any(|b| b == b'\r' || b == b'\n' || b < 0x20) {
+        return Err("endpoint contains control characters".to_string());
     }
     if !cfg.allow_non_loopback && !is_loopback_host_port(clean) {
         return Err(format!(
@@ -105,11 +113,21 @@ pub fn fetch_edge_mp3(cfg: &EdgeTtsPluginConfig, text: &str) -> Result<Vec<u8>, 
             clean
         ));
     }
-    let addr: SocketAddr = clean
+    // Verify EVERY resolved IP address is loopback to block DNS rebinding (`AUD-H26`)!
+    let addrs: Vec<SocketAddr> = clean
         .to_socket_addrs()
         .map_err(|e| format!("resolve '{}' failed: {}", clean, e))?
-        .next()
-        .ok_or_else(|| format!("no addr for '{}'", clean))?;
+        .collect();
+    if addrs.is_empty() {
+        return Err(format!("no addr for '{}'", clean));
+    }
+    if !cfg.allow_non_loopback && !addrs.iter().all(|a| a.ip().is_loopback()) {
+        return Err(format!(
+            "refusing DNS-rebound non-loopback address for '{}'",
+            clean
+        ));
+    }
+    let addr = addrs[0];
     let mut stream = TcpStream::connect_timeout(&addr, cfg.connect_timeout)
         .map_err(|e| format!("connect '{}' failed: {}", clean, e))?;
     let _ = stream.set_read_timeout(Some(cfg.read_timeout));
@@ -184,12 +202,20 @@ fn play_mp3_killable(
         .map_err(|e| (0, format!("ffplay unavailable: {}", e)))?;
 
     if let Some(mut stdin) = child.stdin.take() {
-        stdin
-            .write_all(mp3_bytes)
-            .map_err(|e| (0, format!("ffplay stdin write failed: {}", e)))?;
+        if let Err(e) = stdin.write_all(mp3_bytes) {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err((0, format!("ffplay stdin write failed: {}", e)));
+        }
         drop(stdin);
     }
+    const MAX_PLAYBACK_MS: u64 = 120_000;
     loop {
+        if t0.elapsed().as_millis() as u64 >= MAX_PLAYBACK_MS {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err((t0.elapsed().as_millis() as u64, "playback_timeout".to_string()));
+        }
         if cancel_gen.load(Ordering::Acquire) != expected_gen {
             let _ = child.kill();
             let _ = child.wait();

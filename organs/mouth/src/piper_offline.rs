@@ -140,11 +140,13 @@ impl SpeechSynthesizer for PiperOfflineSynth {
         if cancel_gen.load(Ordering::Acquire) != expected_gen {
             return Err((0, "cancelled_before_speak".to_string()));
         }
+        static WAV_SEQ: AtomicU64 = AtomicU64::new(1);
         let t0 = Instant::now();
+        let wseq = WAV_SEQ.fetch_add(1, Ordering::Relaxed);
         let tmp_wav = std::env::temp_dir().join(format!(
             "ultron_piper_live_{}_{}.wav",
             std::process::id(),
-            t0.elapsed().as_nanos()
+            wseq
         ));
         let mut child = Command::new(&self.cfg.piper_exe)
             .args([
@@ -174,7 +176,14 @@ impl SpeechSynthesizer for PiperOfflineSynth {
                     (0, format!("write piper stdin failed: {}", e))
                 })?;
         }
+        const MAX_SYNTH_MS: u64 = 60_000;
         loop {
+            if t0.elapsed().as_millis() as u64 >= MAX_SYNTH_MS {
+                let _ = child.kill();
+                let _ = child.wait();
+                let _ = std::fs::remove_file(&tmp_wav);
+                return Err((t0.elapsed().as_millis() as u64, "piper_synth_timeout".to_string()));
+            }
             if cancel_gen.load(Ordering::Acquire) != expected_gen {
                 let _ = child.kill();
                 let _ = child.wait();
@@ -218,7 +227,14 @@ impl SpeechSynthesizer for PiperOfflineSynth {
                 let _ = std::fs::remove_file(&tmp_wav);
                 (t0.elapsed().as_millis() as u64, format!("ffplay spawn failed: {}", e))
             })?;
+        const MAX_PLAYBACK_MS: u64 = 120_000;
         loop {
+            if t0.elapsed().as_millis() as u64 >= MAX_PLAYBACK_MS {
+                let _ = player.kill();
+                let _ = player.wait();
+                let _ = std::fs::remove_file(&tmp_wav);
+                return Err((t0.elapsed().as_millis() as u64, "ffplay_playback_timeout".to_string()));
+            }
             if cancel_gen.load(Ordering::Acquire) != expected_gen {
                 let _ = player.kill();
                 let _ = player.wait();

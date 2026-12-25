@@ -355,6 +355,17 @@ impl BodyInbox {
     }
 
     pub fn ensure_watchdog(&mut self, body_id: &str, timestamp_ms: u64) -> &mut BodyWatchdog {
+        const MAX_WATCHDOGS: usize = 1024;
+        if !self.watchdogs.contains_key(body_id) && self.watchdogs.len() >= MAX_WATCHDOGS {
+            if let Some(oldest) = self
+                .watchdogs
+                .iter()
+                .min_by_key(|(_, wd)| wd.last_seen_ms)
+                .map(|(k, _)| k.clone())
+            {
+                self.watchdogs.remove(&oldest);
+            }
+        }
         self.watchdogs
             .entry(body_id.to_string())
             .or_insert_with(|| BodyWatchdog::new(body_id.to_string(), timestamp_ms))
@@ -443,8 +454,14 @@ impl BodyInbox {
         }
 
         if is_safety {
-            // Never drop Critical alarms! Only reject if queue holds MAX_PRIORITY_ITEMS*2 to cap RAM.
-            if self.priority_queue.len() >= MAX_PRIORITY_ITEMS * 2 && priority != MsgPriority::Critical {
+            // Hard cap prevents Critical-priority OOM DoS (`AUD-H16`); caller gets 503 and retries!
+            const MAX_CRITICAL_HARD_CAP: usize = MAX_PRIORITY_ITEMS * 4;
+            let cap = if priority == MsgPriority::Critical {
+                MAX_CRITICAL_HARD_CAP
+            } else {
+                MAX_PRIORITY_ITEMS * 2
+            };
+            if self.priority_queue.len() >= cap {
                 self.total_overload_rejects = self.total_overload_rejects.saturating_add(1);
                 return (EnqueueStatus::RejectedOverloaded, hint);
             }
@@ -483,8 +500,12 @@ impl BodyInbox {
         }
     }
 
-    /// Admits an `ActionOutcomeReport` into the zero-drop priority lane.
+    /// Admits an `ActionOutcomeReport` into the bounded priority lane.
     pub fn admit_outcome(&mut self, report: ActionOutcomeReport) -> EnqueueStatus {
+        if self.priority_queue.len() >= MAX_PRIORITY_ITEMS * 4 {
+            self.total_overload_rejects = self.total_overload_rejects.saturating_add(1);
+            return EnqueueStatus::RejectedOverloaded;
+        }
         self.priority_queue.push_back(PriorityItem::Outcome(report));
         self.total_priority_enqueued = self.total_priority_enqueued.saturating_add(1);
         EnqueueStatus::QueuedPriority

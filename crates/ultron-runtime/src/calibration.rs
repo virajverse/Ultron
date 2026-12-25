@@ -237,6 +237,14 @@ pub fn solve_from_correspondences(
     ];
 
     let rpy_deg = matrix_to_rpy_deg(rotation);
+    if !scale.is_finite()
+        || scale <= 0.0
+        || translation.iter().any(|v| !v.is_finite())
+        || rpy_deg.iter().any(|v| !v.is_finite())
+        || rotation.iter().flatten().any(|v| !v.is_finite())
+    {
+        return Err("non-finite calibration transform solved from extreme coordinates".to_string());
+    }
     let mut tf = RigidTransform3D {
         translation,
         rotation,
@@ -373,7 +381,9 @@ impl BodyCalibrationRegistry {
     }
 
     pub fn save_to_path(&self, path: &Path) -> Result<(), String> {
-        let tmp = path.with_extension(format!("{}.tmp", std::process::id()));
+        static TMP_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+        let seq = TMP_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let tmp = path.with_extension(format!("{}.{}.tmp", std::process::id(), seq));
         let content = self.list_json();
         let mut f = OpenOptions::new()
             .create(true)

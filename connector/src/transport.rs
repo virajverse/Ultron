@@ -58,13 +58,26 @@ impl HttpJsonV1Transport {
         let mut normalized = Vec::with_capacity(endpoints.len());
         for e in endpoints {
             let t = e.trim();
-            if t.starts_with("https://") {
+            let t_lc = t.to_ascii_lowercase();
+            if t_lc.starts_with("https://") {
                 return Err(
                     "HTTPS/TLS is not supported in zero-dep HttpJsonV1Transport; use a TLS gateway"
                         .to_string(),
                 );
             }
-            let clean = t.trim_start_matches("http://").trim_end_matches('/').to_string();
+            let stripped = if let Some(rest) = t.strip_prefix("http://").or_else(|| {
+                if t_lc.starts_with("http://") { Some(&t[7..]) } else { None }
+            }) {
+                rest
+            } else if t_lc.contains("://") {
+                return Err(format!("unsupported URL scheme in endpoint '{}'", t));
+            } else {
+                t
+            };
+            let clean = stripped.trim_end_matches('/').to_string();
+            if clean.bytes().any(|b| b == b'\r' || b == b'\n' || b < 0x20) {
+                return Err(format!("endpoint contains control characters: '{}'", clean));
+            }
             if !clean.is_empty() {
                 normalized.push(clean);
             }
@@ -157,6 +170,11 @@ impl HttpJsonV1Transport {
         };
         let mut extra = String::new();
         for (k, v) in self.sign_headers(method, raw_path, body) {
+            if k.bytes().any(|b| b == b'\r' || b == b'\n' || b < 0x20)
+                || v.bytes().any(|b| b == b'\r' || b == b'\n' || b < 0x20)
+            {
+                return Err((false, format!("header '{}' contains control characters", k)));
+            }
             extra.push_str(&format!("{}: {}\r\n", k, v));
         }
         let req = format!(

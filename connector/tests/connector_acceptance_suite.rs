@@ -583,15 +583,21 @@ fn test_ultf_wire_dos_guards_shm_dacl_plugin_containment_and_diagnostics() {
 
 #[test]
 fn test_live_connector_to_real_ultron_runtime_process_e2e() {
-    let bin = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .unwrap()
-        .join("target")
-        .join("debug")
-        .join(if cfg!(windows) {
-            "ultron-runtime.exe"
-        } else {
-            "ultron-runtime"
+    let bin = std::env::var("ULTRON_RUNTIME_BIN")
+        .ok()
+        .filter(|s| !s.is_empty())
+        .map(PathBuf::from)
+        .unwrap_or_else(|| {
+            PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                .parent()
+                .unwrap()
+                .join("target")
+                .join("debug")
+                .join(if cfg!(windows) {
+                    "ultron-runtime.exe"
+                } else {
+                    "ultron-runtime"
+                })
         });
     assert!(
         bin.exists(),
@@ -788,4 +794,52 @@ fn test_live_connector_to_real_ultron_runtime_process_e2e() {
         .send_heartbeat(&format!(r#"{{"body_id":"{}","steady_state":true}}"#, body_id))
         .unwrap();
     assert_eq!(after_revoke.status, 403, "revoked body must be rejected: {}", after_revoke.body);
+}
+
+#[test]
+fn test_audit_regressions_consent_unicode_micstt_and_plugin_bad_crc() {
+    // 1. AUD-H25: Zero-width, fullwidth ASCII, Devanagari, and MicStt window-title masking.
+    let mut consent = ConsentMatrix::default();
+    consent.set(CapabilityKey::MicStt, ConsentDecision::Allow);
+    consent.set(CapabilityKey::ScreenCapture, ConsentDecision::Allow);
+    for title in [
+        "H\u{200B}DFC NetBanking",
+        "\u{FF30}\u{FF41}\u{FF53}\u{FF53}\u{FF57}\u{FF4F}\u{FF52}\u{FF44} Manager",
+        "बैंक खाता लॉगिन",
+        "Enter पासवर्ड",
+        "Private Browsing",
+    ] {
+        assert_eq!(
+            consent.check_capture(CapabilityKey::ScreenCapture, SenseContext::Office, Some(title)),
+            PrivacyCheck::Masked {
+                channel_health: "Occluded",
+                reason: "privacy_masked"
+            },
+            "failed to mask title: {:?}",
+            title
+        );
+        assert_eq!(
+            consent.check_capture(CapabilityKey::MicStt, SenseContext::Office, Some(title)),
+            PrivacyCheck::Masked {
+                channel_health: "Occluded",
+                reason: "privacy_masked"
+            },
+            "failed to mask MicStt for title: {:?}",
+            title
+        );
+    }
+
+    // 2. AUD-H27: Malicious SidecarPlugin emitting invalid ULTF magic/CRC + huge payload_len
+    //    must fail cleanly without allocating payload_len or hanging.
+    let mut fake_hdr = [0u8; 38];
+    fake_hdr[0..4].copy_from_slice(b"BAD!");
+    fake_hdr[30..34].copy_from_slice(&7_500_000u32.to_le_bytes());
+    let script = format!(
+        "import sys; sys.stdout.buffer.write(bytes.fromhex('{}')); sys.stdout.buffer.flush()",
+        encode_hex_lower(&fake_hdr)
+    );
+    let mut bad = SidecarPlugin::spawn("evil_plug", "custom", "python", &["-c", &script]);
+    let frame = bad.read_next_frame();
+    assert!(frame.is_none());
+    assert!(matches!(bad.health, PluginChannelHealth::Unavailable(_)));
 }

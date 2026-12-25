@@ -691,3 +691,126 @@ fn test_spatial_pose_occlusion_and_object_permanence_routes() {
     assert!(rad.contains("\"entity_id\":\"wall\""), "{}", rad);
     assert!(rad.contains("\"entity_id\":\"cup\""), "{}", rad);
 }
+
+#[test]
+fn test_audit_regressions_token_split_decision_outcome_pct_delete_detections_nonce_and_backup() {
+    // 1. AUD-C02, AUD-H09, AUD-H15, AUD-C01, AUD-C03, AUD-H14 over real TCP socket.
+    let dir = TempDir::new("rt_aud_reg");
+    let rt = UltronRuntime::open_or_genesis(
+        dir.0.clone(),
+        SelfId::new("u_aud_reg"),
+        InnatePriors::genesis(),
+    )
+    .unwrap();
+    let rt_shared = Arc::new(Mutex::new(rt));
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let addr = listener.local_addr().unwrap();
+    let rt_handle = Arc::clone(&rt_shared);
+    let op_tok = "op-secret-tok-aud";
+    let (srv, acc) = spawn_runtime_server(
+        listener,
+        rt_shared,
+        ServerConfig {
+            api_token: Some(op_tok.to_string()),
+            worker_threads: 2,
+            tick_wake_timeout_ms: 20,
+            ..ServerConfig::default()
+        },
+    )
+    .unwrap();
+
+    let bearer = [("Authorization", "Bearer op-secret-tok-aud")];
+    let k = b"abcdef0123456789abcdef0123456789";
+    let (st_reg, reg_body) = http_raw(
+        addr,
+        "POST",
+        "/body/auth/register",
+        &format!(r#"{{"body_id":"cam:1","kid":"k1","secret_hex":"{}"}}"#, encode_hex_lower(k)),
+        &bearer,
+    );
+    assert_eq!(st_reg, 200, "{}", reg_body);
+
+    // AUD-C02: Pure BodyHMAC (NO Bearer token!) works on /heartbeat, gets 401/403 on operator routes.
+    let hb = r#"{"body_id":"cam:1","steady_state":true}"#;
+    let h_hb = sign_headers_kid("cam:1", Some("k1"), k, 1, "POST", "/heartbeat", hb);
+    let h_hb_r: Vec<(&str, &str)> = h_hb.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
+    assert_eq!(http_raw(addr, "POST", "/heartbeat", hb, &h_hb_r).0, 200);
+
+    for (n, p, b) in [
+        (2u64, "/backup", r#"{"dest_dir":"bad"}"#),
+        (3u64, "/goals", r#"{"action":"create","summary":"evil"}"#),
+        (4u64, "/shutdown", "{}"),
+    ] {
+        let hs = sign_headers_kid("cam:1", Some("k1"), k, n, "POST", p, b);
+        let hr: Vec<(&str, &str)> = hs.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
+        let (st, resp) = http_raw(addr, "POST", p, b, &hr);
+        assert!(st == 401 || st == 403, "body HMAC must NOT access {} (got {} {})", p, st, resp);
+    }
+
+    // AUD-H09: Authenticated body cannot inject goal_predicates via POST /outcome.
+    let out_evil = r#"{"intent_id":"i1","execution_status":"ObservedEffect","completion_clock":1,"goal_predicates":[{"key":"x","op":"eq","value":true}]}"#;
+    let h_out = sign_headers_kid("cam:1", Some("k1"), k, 5, "POST", "/outcome", out_evil);
+    let h_out_r: Vec<(&str, &str)> = h_out.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
+    let (st_out, out_resp) = http_raw(addr, "POST", "/outcome", out_evil, &h_out_r);
+    assert_eq!(st_out, 403, "goal_predicates on /outcome MUST return 403: {}", out_resp);
+
+    // AUD-C01: EyeOrgan detections[] returns HTTP 200 with honest scalar summary and depth_is_metric=false.
+    let cap = r#"{"body_id":"cam:1","channels":["screen_capture"]}"#;
+    let h_cap = sign_headers_kid("cam:1", Some("k1"), k, 6, "POST", "/capability", cap);
+    let h_cap_r: Vec<(&str, &str)> = h_cap.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
+    assert_eq!(http_raw(addr, "POST", "/capability", cap, &h_cap_r).0, 200);
+
+    let obs_det = r#"{"body_id":"cam:1","entity_hint":"screen0","channel":"screen_capture","capture_clock":1,"features":{"detections":[{"label":"cup","confidence":0.84,"depth_rel_norm":0.42,"occluded_by":"hand"}]}}"#;
+    let h_obs = sign_headers_kid("cam:1", Some("k1"), k, 7, "POST", "/observe", obs_det);
+    let h_obs_r: Vec<(&str, &str)> = h_obs.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
+    let (st_obs, resp_obs) = http_raw(addr, "POST", "/observe", obs_det, &h_obs_r);
+    assert_eq!(st_obs, 200, "detections[] must NOT 400: {}", resp_obs);
+
+    // AUD-C03: Unregistered non-probe Reversible action below floor cannot emit ActionIntent!
+    let dec = r#"{"action":"decide","candidates":[{"action_name":"wipe_disk","target_summary":"wipe","required_primitive":"unregistered_wipe","reversibility":"Reversible","is_epistemic_probe":false,"estimated_harm_severity":0.9}]}"#;
+    let (st_dec, resp_dec) = http_raw(addr, "POST", "/decision", dec, &bearer);
+    assert_eq!(st_dec, 200, "{}", resp_dec);
+    assert!(resp_dec.contains("\"outbound_intents\":[]"), "must block spoofed Reversible below floor: {}", resp_dec);
+
+    // AUD-H14: Backup inside <store>/backups includes body_auth_state.json & body_auth_nonces.json;
+    //          external path outside store is rejected.
+    let ext_dir = TempDir::new("ext_bak_reject");
+    let bad_bak = format!(r#"{{"dest_dir":"{}"}}"#, ext_dir.0.to_str().unwrap().replace('\\', "\\\\"));
+    let (st_bad_bak, _) = http_raw(addr, "POST", "/backup", &bad_bak, &bearer);
+    assert_ne!(st_bad_bak, 200, "backup outside store/backups must fail");
+
+    let safe_bak_path = dir.0.join("backups").join("aud_bak");
+    let ok_bak = format!(r#"{{"dest_dir":"{}"}}"#, safe_bak_path.to_str().unwrap().replace('\\', "\\\\"));
+    let (st_ok_bak, resp_bak) = http_raw(addr, "POST", "/backup", &ok_bak, &bearer);
+    assert_eq!(st_ok_bak, 200, "{}", resp_bak);
+    assert!(safe_bak_path.join("body_auth_state.json").is_file(), "backup missing body_auth_state.json");
+    assert!(safe_bak_path.join("body_auth_nonces.json").is_file(), "backup missing body_auth_nonces.json");
+
+    // AUD-H15: Percent-encoded DELETE /body/auth/cam%3A1 revokes cam:1; second DELETE returns 404.
+    let (st_d1, resp_d1) = http_raw(addr, "DELETE", "/body/auth/cam%3A1", "", &bearer);
+    assert_eq!(st_d1, 200, "{}", resp_d1);
+    let (st_d2, _) = http_raw(addr, "DELETE", "/body/auth/cam%3A1", "", &bearer);
+    assert_eq!(st_d2, 404, "second DELETE must return 404");
+
+    rt_handle
+        .lock()
+        .unwrap()
+        .shutdown_flag()
+        .store(true, std::sync::atomic::Ordering::Release);
+    let _ = std::net::TcpStream::connect(addr);
+    let _ = acc.join();
+    let _ = srv.join();
+
+    // AUD-H08: Corrupt body_auth_nonces.json MUST fail closed on open_or_genesis!
+    let dir_c = TempDir::new("nonce_corrupt");
+    fs::write(dir_c.0.join("body_auth_nonces.json"), b"{NOT_VALID_JSON").unwrap();
+    assert!(
+        UltronRuntime::open_or_genesis(
+            dir_c.0.clone(),
+            SelfId::new("u_corrupt_nonce"),
+            InnatePriors::genesis(),
+        )
+        .is_err(),
+        "corrupt body_auth_nonces.json MUST fail closed (AUD-H08)"
+    );
+}

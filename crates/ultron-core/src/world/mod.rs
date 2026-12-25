@@ -294,7 +294,9 @@ impl SingleWorld {
                         && confidence.get() >= existing.confidence.get())
             };
 
-            if has_conflict && !incoming_beats {
+            // Never let a new conflicting claim silently overwrite an already-`Contradicted` entity
+            // before explicit contradiction resolution (`AUD-C05` / `AUD-H06a`)!
+            if has_conflict && (!incoming_beats || existing.status == EpistemicStatus::Contradicted) {
                 // Penalize existing log-odds by source-weighted opposing evidence, keeping conflict explicit.
                 let cid = self.next_contradiction_id();
                 let (target_key, existing_claim_val, incoming_claim_val, ex_fv, in_fv) =
@@ -348,6 +350,15 @@ impl SingleWorld {
                         confidence,
                         source_weight,
                     );
+                    // Keep `confidence` synchronized with penalized `log_odds` so future
+                    // non-conflicting updates cannot silently beat a stale pre-conflict number!
+                    let penalized_p = safe_clamp(
+                        ultron_contracts::sigmoid(mut_ent.log_odds),
+                        0.005,
+                        0.995,
+                        0.5,
+                    );
+                    mut_ent.confidence = Reliability::new(penalized_p).unwrap_or(mut_ent.confidence);
                 }
                 self.current_seq = seq;
                 self.current_tick = tick;
@@ -359,11 +370,28 @@ impl SingleWorld {
             // regressing or tripping IllegalEpistemicTransition.
             // Preserve `Contradicted` on non-beating follow-up observations/hypotheses while a
             // contradiction remains open (`Law 12`: never silently clear conflicts or abort ticks!).
+            let has_open_ctr_for_entity = self.contradictions.values().any(|c| {
+                !c.resolved
+                    && c.target_key
+                        .strip_prefix("entity:")
+                        .and_then(|rest| {
+                            rest.strip_suffix(":label")
+                                .or_else(|| rest.rsplit_once(":feat:").map(|(id, _)| id))
+                                .or_else(|| rest.rsplit_once(":attr:").map(|(id, _)| id))
+                        })
+                        == Some(entity_id.as_str())
+            });
             let next_status = if !has_conflict
                 && existing.status == EpistemicStatus::Verified
                 && status == EpistemicStatus::Observed
             {
                 EpistemicStatus::Verified
+            } else if (existing.status == EpistemicStatus::Contradicted || has_open_ctr_for_entity)
+                && matches!(status, EpistemicStatus::Observed | EpistemicStatus::Hypothesis | EpistemicStatus::Verified)
+                && !has_conflict
+            {
+                // Hold `Contradicted` until `resolve_contradiction` explicitly settles every open dispute.
+                EpistemicStatus::Contradicted
             } else if existing.status == EpistemicStatus::Contradicted
                 && matches!(status, EpistemicStatus::Observed | EpistemicStatus::Hypothesis)
                 && !incoming_beats
@@ -704,7 +732,11 @@ impl SingleWorld {
             rec.winning_claim = Some(winner.clone());
             rec.superseded_claim = Some(loser.clone());
             let ak = if let Some(rest) = rec.target_key.strip_prefix("entity:") {
-                let ent_part = rest.split(':').next().unwrap_or(rest);
+                let ent_part = rest
+                    .strip_suffix(":label")
+                    .or_else(|| rest.rsplit_once(":feat:").map(|(id, _)| id))
+                    .or_else(|| rest.rsplit_once(":attr:").map(|(id, _)| id))
+                    .unwrap_or(rest);
                 format!("entity:{}", ent_part)
             } else {
                 rec.target_key.clone()
@@ -720,43 +752,54 @@ impl SingleWorld {
             0.0,
         );
         if let Some(rest) = target_key.strip_prefix("entity:") {
-            if let Some(ent_id_str) = rest.strip_suffix(":label") {
+            let parsed_target = if let Some(ent_id_str) = rest.strip_suffix(":label") {
+                Some((ent_id_str, "label", ""))
+            } else if let Some((ent_id_str, attr_key)) = rest.rsplit_once(":attr:") {
+                Some((ent_id_str, "attr", attr_key))
+            } else if let Some((ent_id_str, feat_key)) = rest.rsplit_once(":feat:") {
+                Some((ent_id_str, "feat", feat_key))
+            } else {
+                None
+            };
+            if let Some((ent_id_str, kind, subkey)) = parsed_target {
+                let still_disputed = self.contradictions.values().any(|c| {
+                    !c.resolved
+                        && c.target_key
+                            .strip_prefix("entity:")
+                            .and_then(|r| {
+                                r.strip_suffix(":label")
+                                    .or_else(|| r.rsplit_once(":feat:").map(|(id, _)| id))
+                                    .or_else(|| r.rsplit_once(":attr:").map(|(id, _)| id))
+                            })
+                            == Some(ent_id_str)
+                });
                 if let Some(ent) =
                     Arc::make_mut(&mut self.entities).get_mut(&EntityId::new(ent_id_str))
                 {
-                    ent.label = winner.clone();
-                    ent.status = resolved_status;
-                    ent.confidence = win_conf;
-                    ent.base_confidence = win_conf;
-                    ent.log_odds = restored_lo;
-                    ent.last_observed_tick = tick;
-                    ent.evidence_count = ent.evidence_count.saturating_add(1);
-                }
-            } else if let Some((ent_id_str, attr_key)) = rest.split_once(":attr:") {
-                if let Some(ent) =
-                    Arc::make_mut(&mut self.entities).get_mut(&EntityId::new(ent_id_str))
-                {
-                    ent.attributes.insert(attr_key.to_string(), winner.clone());
-                    ent.status = resolved_status;
-                    ent.confidence = win_conf;
-                    ent.base_confidence = win_conf;
-                    ent.log_odds = restored_lo;
-                    ent.last_observed_tick = tick;
-                    ent.evidence_count = ent.evidence_count.saturating_add(1);
-                }
-            } else if let Some((ent_id_str, feat_key)) = rest.split_once(":feat:") {
-                if let Some(ent) =
-                    Arc::make_mut(&mut self.entities).get_mut(&EntityId::new(ent_id_str))
-                {
-                    if let Some(fv) = win_fv {
-                        ent.features.insert(feat_key.to_string(), fv);
+                    if ent.status != EpistemicStatus::Superseded {
+                        match kind {
+                            "label" => ent.label = winner.clone(),
+                            "attr" => {
+                                ent.attributes.insert(subkey.to_string(), winner.clone());
+                            }
+                            "feat" => {
+                                if let Some(fv) = win_fv {
+                                    ent.features.insert(subkey.to_string(), fv);
+                                }
+                            }
+                            _ => {}
+                        }
+                        ent.status = if still_disputed {
+                            EpistemicStatus::Contradicted
+                        } else {
+                            resolved_status
+                        };
+                        ent.confidence = win_conf;
+                        ent.base_confidence = win_conf;
+                        ent.log_odds = restored_lo;
+                        ent.last_observed_tick = tick;
+                        ent.evidence_count = ent.evidence_count.saturating_add(1);
                     }
-                    ent.status = resolved_status;
-                    ent.confidence = win_conf;
-                    ent.base_confidence = win_conf;
-                    ent.log_odds = restored_lo;
-                    ent.last_observed_tick = tick;
-                    ent.evidence_count = ent.evidence_count.saturating_add(1);
                 }
             }
         }
@@ -861,7 +904,11 @@ impl SingleWorld {
                 self.contradiction_counter = self.contradiction_counter.saturating_add(1);
                 self.apply_contradiction_opened(ce);
                 if let Some(rest) = ce.target_key.strip_prefix("entity:") {
-                    let ent_id_str = rest.split(':').next().unwrap_or(rest);
+                    let ent_id_str = rest
+                        .strip_suffix(":label")
+                        .or_else(|| rest.rsplit_once(":feat:").map(|(id, _)| id))
+                        .or_else(|| rest.rsplit_once(":attr:").map(|(id, _)| id))
+                        .unwrap_or(rest);
                     if let Some(ent) = Arc::make_mut(&mut self.entities)
                         .get_mut(&EntityId::new(ent_id_str))
                     {
@@ -878,6 +925,13 @@ impl SingleWorld {
                             ce.incoming_confidence,
                             ce.incoming_source_weight,
                         );
+                        let penalized_p = safe_clamp(
+                            ultron_contracts::sigmoid(ent.log_odds),
+                            0.005,
+                            0.995,
+                            0.5,
+                        );
+                        ent.confidence = Reliability::new(penalized_p).unwrap_or(ent.confidence);
                     }
                 }
                 self.current_seq = seq;
@@ -910,69 +964,76 @@ impl SingleWorld {
                 }
                 if let Some(tk) = target_key_opt {
                     let archive_key = if let Some(rest) = tk.strip_prefix("entity:") {
-                        let ent_part = rest.split(':').next().unwrap_or(rest);
+                        let ent_part = rest
+                            .strip_suffix(":label")
+                            .or_else(|| rest.rsplit_once(":feat:").map(|(id, _)| id))
+                            .or_else(|| rest.rsplit_once(":attr:").map(|(id, _)| id))
+                            .unwrap_or(rest);
                         format!("entity:{}", ent_part)
                     } else {
                         tk.clone()
                     };
                     if let Some(rest) = tk.strip_prefix("entity:") {
-                        let restored_lo = winner_conf.map(|wc| {
-                            safe_clamp(
-                                logit(safe_clamp(wc.get(), 0.05, 0.995, 0.5)),
-                                -MAX_LOG_ODDS,
-                                MAX_LOG_ODDS,
-                                0.0,
-                            )
-                        });
-                        if let Some(ent_id_str) = rest.strip_suffix(":label") {
+                        let parsed_target = if let Some(ent_id_str) = rest.strip_suffix(":label") {
+                            Some((ent_id_str, "label", ""))
+                        } else if let Some((ent_id_str, attr_key)) = rest.rsplit_once(":attr:") {
+                            Some((ent_id_str, "attr", attr_key))
+                        } else if let Some((ent_id_str, feat_key)) = rest.rsplit_once(":feat:") {
+                            Some((ent_id_str, "feat", feat_key))
+                        } else {
+                            None
+                        };
+                        if let Some((ent_id_str, kind, subkey)) = parsed_target {
+                            let still_disputed = self.contradictions.values().any(|c| {
+                                !c.resolved
+                                    && c.target_key
+                                        .strip_prefix("entity:")
+                                        .and_then(|r| {
+                                            r.strip_suffix(":label")
+                                                .or_else(|| r.rsplit_once(":feat:").map(|(id, _)| id))
+                                                .or_else(|| r.rsplit_once(":attr:").map(|(id, _)| id))
+                                        })
+                                        == Some(ent_id_str)
+                            });
+                            let restored_lo = winner_conf.map(|wc| {
+                                safe_clamp(
+                                    logit(safe_clamp(wc.get(), 0.05, 0.995, 0.5)),
+                                    -MAX_LOG_ODDS,
+                                    MAX_LOG_ODDS,
+                                    0.0,
+                                )
+                            });
                             if let Some(ent) = Arc::make_mut(&mut self.entities)
                                 .get_mut(&EntityId::new(ent_id_str))
                             {
-                                ent.label = winning_key.clone();
-                                if let Some(wc) = winner_conf {
-                                    ent.status = resolved_status_for_confidence(wc);
-                                    ent.confidence = wc;
-                                    ent.base_confidence = wc;
-                                    if let Some(lo) = restored_lo {
-                                        ent.log_odds = lo;
+                                if ent.status != EpistemicStatus::Superseded {
+                                    match kind {
+                                        "label" => ent.label = winning_key.clone(),
+                                        "attr" => {
+                                            ent.attributes.insert(subkey.to_string(), winning_key.clone());
+                                        }
+                                        "feat" => {
+                                            if let Some(fv) = winner_fv {
+                                                ent.features.insert(subkey.to_string(), fv);
+                                            }
+                                        }
+                                        _ => {}
                                     }
-                                }
-                                ent.last_observed_tick = tick;
-                                ent.evidence_count = ent.evidence_count.saturating_add(1);
-                            }
-                        } else if let Some((ent_id_str, attr_key)) = rest.split_once(":attr:") {
-                            if let Some(ent) = Arc::make_mut(&mut self.entities)
-                                .get_mut(&EntityId::new(ent_id_str))
-                            {
-                                ent.attributes.insert(attr_key.to_string(), winning_key.clone());
-                                if let Some(wc) = winner_conf {
-                                    ent.status = resolved_status_for_confidence(wc);
-                                    ent.confidence = wc;
-                                    ent.base_confidence = wc;
-                                    if let Some(lo) = restored_lo {
-                                        ent.log_odds = lo;
+                                    if let Some(wc) = winner_conf {
+                                        ent.status = if still_disputed {
+                                            EpistemicStatus::Contradicted
+                                        } else {
+                                            resolved_status_for_confidence(wc)
+                                        };
+                                        ent.confidence = wc;
+                                        ent.base_confidence = wc;
+                                        if let Some(lo) = restored_lo {
+                                            ent.log_odds = lo;
+                                        }
                                     }
+                                    ent.last_observed_tick = tick;
+                                    ent.evidence_count = ent.evidence_count.saturating_add(1);
                                 }
-                                ent.last_observed_tick = tick;
-                                ent.evidence_count = ent.evidence_count.saturating_add(1);
-                            }
-                        } else if let Some((ent_id_str, feat_key)) = rest.split_once(":feat:") {
-                            if let Some(ent) = Arc::make_mut(&mut self.entities)
-                                .get_mut(&EntityId::new(ent_id_str))
-                            {
-                                if let Some(fv) = winner_fv {
-                                    ent.features.insert(feat_key.to_string(), fv);
-                                }
-                                if let Some(wc) = winner_conf {
-                                    ent.status = resolved_status_for_confidence(wc);
-                                    ent.confidence = wc;
-                                    ent.base_confidence = wc;
-                                    if let Some(lo) = restored_lo {
-                                        ent.log_odds = lo;
-                                    }
-                                }
-                                ent.last_observed_tick = tick;
-                                ent.evidence_count = ent.evidence_count.saturating_add(1);
                             }
                         }
                     }
@@ -1212,6 +1273,15 @@ impl SingleWorld {
             h.update_u64(b.primitives.len() as u64);
             for p in &b.primitives {
                 h.update_str(p);
+            }
+            h.update_u64(b.primitive_meta.len() as u64);
+            for (k, (rev, tags)) in &b.primitive_meta {
+                h.update_str(k);
+                h.update_u64(*rev as u64);
+                h.update_u64(tags.len() as u64);
+                for tag in tags {
+                    h.update_str(tag);
+                }
             }
         }
         h.update_u64(self.superseded_archive.len() as u64);
