@@ -1,0 +1,12 @@
+{
+  "profile_id": "docker",
+  "expected_organs": ["manipulator"],
+  "default_channels": ["system_metrics", "network_telemetry", "stdout_events"],
+  "default_primitives": ["shell_exec", "file_ops"],
+  "power_profile": "container_capped",
+  "thermal_limits_c": { "warm": 80.0, "hot": 88.0, "critical": 95.0, "emergency": 100.0 },
+  "max_fps_by_tier": { "normal": 10, "warm": 5, "hot": 2, "critical": 1 },
+  "default_context": "simulation",
+  "auth_mode": "hmac_sha256",
+  "consent_defaults": { "irreversible_actuation": "deny" }
+}

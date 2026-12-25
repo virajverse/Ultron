@@ -21,7 +21,7 @@ use std::collections::{BTreeMap, VecDeque};
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::Path;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -129,8 +129,12 @@ pub struct UltronRuntime {
     recovery_report: RecoveryReport,
     obs_counter: u64,
     server_tick: u64,
+    server_epoch: u64,
     server_tick_hint: Arc<AtomicU64>,
     inbox: SharedInbox,
+    outbound_notify: Arc<(Mutex<u64>, Condvar)>,
+    active_waiters: Arc<AtomicUsize>,
+    max_long_poll_waiters: usize,
     pending_outbound_intents: VecDeque<ActionIntent>,
     pending_outbound_comm: VecDeque<LanguageOutboundSpec>,
     pending_aborts: VecDeque<(String, String, String, Option<String>)>,
@@ -184,6 +188,16 @@ impl UltronRuntime {
             };
             health.report_fault(&f);
         }
+        if let Err(e) = body_auth.attach_state_store(data_dir_ref.join("body_auth_state.json")) {
+            let f = HealthFault {
+                subsystem: "runtime:body_auth".to_string(),
+                severity: FaultSeverity::Warning,
+                code: "BODY_AUTH_STATE_LOAD_FAILED".to_string(),
+                detail: e,
+                tick: MonotonicTick(initial_tick),
+            };
+            health.report_fault(&f);
+        }
         let mut calibration = calibration::BodyCalibrationRegistry::new();
         if let Err(e) = calibration.load_from_path(&data_dir_ref.join("calibrations.json")) {
             let f = HealthFault {
@@ -196,6 +210,7 @@ impl UltronRuntime {
             health.report_fault(&f);
         }
         let now_inst = Instant::now();
+        let server_epoch = now_ms();
 
         Ok(Self {
             priors,
@@ -205,8 +220,12 @@ impl UltronRuntime {
             recovery_report,
             obs_counter: 0,
             server_tick: initial_tick,
+            server_epoch,
             server_tick_hint: Arc::new(AtomicU64::new(initial_tick)),
             inbox: Arc::new((Mutex::new(BodyInbox::new()), Condvar::new())),
+            outbound_notify: Arc::new((Mutex::new(0), Condvar::new())),
+            active_waiters: Arc::new(AtomicUsize::new(0)),
+            max_long_poll_waiters: (DEFAULT_WORKER_THREADS / 2).max(1),
             pending_outbound_intents: VecDeque::new(),
             pending_outbound_comm: VecDeque::new(),
             pending_aborts: VecDeque::new(),
@@ -804,12 +823,31 @@ impl UltronRuntime {
     }
 
     pub fn handle_capability_json(&mut self, body: &str) -> Result<(String, String), (u16, String)> {
+        self.handle_capability_json_for_body(body, None)
+    }
+
+    pub fn handle_capability_json_for_body(
+        &mut self,
+        body: &str,
+        authed_body_id: Option<&str>,
+    ) -> Result<(String, String), (u16, String)> {
         let val = parse_json(body).map_err(|e| (400, e))?;
         let obj = val
             .as_obj()
             .ok_or((400, "JSON body must be an object".to_string()))?;
 
         let body_id = req_non_empty_str(obj, "body_id")?;
+        if let Some(authed) = authed_body_id {
+            if authed != body_id {
+                return Err((
+                    403,
+                    format!(
+                        "capability body_id '{}' does not match authenticated body '{}'",
+                        body_id, authed
+                    ),
+                ));
+            }
+        }
         let origin_label = obj
             .get("origin_label")
             .and_then(JsonVal::as_str)
@@ -947,33 +985,91 @@ impl UltronRuntime {
         }
         self.record_persisted_events(1);
         let resp = format!(
-            "{{\"ok\":true,\"body_id\":{},\"health\":{},\"seq\":{},\"tick\":{},\"state_digest\":{}}}",
+            "{{\"ok\":true,\"body_id\":{},\"health\":{},\"seq\":{},\"tick\":{},\"server_epoch\":{},\"server_time_ms\":{},\"state_digest\":{}}}",
             json_escape(body_id),
             json_escape(&format!("{:?}", health)),
             ev.seq.0,
             ev.tick.0,
+            self.server_epoch,
+            now_ms(),
             json_escape(&self.brain.state_digest_hex())
         );
         Ok((body_id.to_string(), resp))
     }
 
-    pub fn queue_background_outputs(&mut self, out: &StepOutput) {
-        for intent in &out.outbound_intents {
+    fn notify_outbound(&self) {
+        if let Ok(mut seq_gen) = self.outbound_notify.0.lock() {
+            *seq_gen = seq_gen.wrapping_add(1);
+            self.outbound_notify.1.notify_all();
+        }
+    }
+
+    pub fn outbound_notify_handle(&self) -> Arc<(Mutex<u64>, Condvar)> {
+        Arc::clone(&self.outbound_notify)
+    }
+
+    pub fn server_epoch(&self) -> u64 {
+        self.server_epoch
+    }
+
+    pub fn enqueue_outbound(
+        &mut self,
+        intents: impl IntoIterator<Item = ActionIntent>,
+        comm: Option<LanguageOutboundSpec>,
+    ) {
+        let mut pushed = false;
+        for intent in intents {
             if self.pending_outbound_intents.len() >= MAX_PENDING_OUTBOUND_INTENTS {
                 self.pending_outbound_intents.pop_front();
             }
-            self.pending_outbound_intents.push_back(intent.clone());
+            self.pending_outbound_intents.push_back(intent);
+            pushed = true;
         }
-        if let Some(comm) = &out.outbound_comm {
+        if let Some(c) = comm {
             if self.pending_outbound_comm.len() >= MAX_PENDING_OUTBOUND_COMM {
                 self.pending_outbound_comm.pop_front();
             }
-            self.pending_outbound_comm.push_back(comm.clone());
+            self.pending_outbound_comm.push_back(c);
+            pushed = true;
         }
+        if pushed {
+            self.notify_outbound();
+        }
+    }
+
+    pub fn queue_background_outputs(&mut self, out: &StepOutput) {
+        self.enqueue_outbound(out.outbound_intents.iter().cloned(), out.outbound_comm.clone());
     }
 
     pub fn poll_outbound_json(&mut self, limit: usize) -> String {
         self.poll_outbound_json_for_body(limit, None)
+    }
+
+    pub fn has_pending_outbound_for_body(&self, body_filter: Option<&str>) -> bool {
+        let matches_target = |target: Option<&BodyId>| match (body_filter, target) {
+            (Some(req_bid), Some(owner)) => req_bid == owner.as_str(),
+            _ => true,
+        };
+        if self
+            .pending_outbound_intents
+            .iter()
+            .any(|i| matches_target(i.target_body_selection.as_ref()))
+        {
+            return true;
+        }
+        if self
+            .pending_outbound_comm
+            .iter()
+            .any(|c| matches_target(c.target_body_selection.as_ref()))
+        {
+            return true;
+        }
+        self.pending_aborts.iter().any(|(_, _, _, target)| {
+            match (body_filter, target.as_deref()) {
+                (Some(req_bid), Some(owner)) => req_bid == owner,
+                _ => true,
+            }
+        })
     }
 
     pub fn poll_outbound_json_for_body(
@@ -982,20 +1078,33 @@ impl UltronRuntime {
         body_filter: Option<&str>,
     ) -> String {
         let cap = limit.clamp(1, MAX_PENDING_OUTBOUND_INTENTS);
+        let matches_target = |target: Option<&BodyId>| match (body_filter, target) {
+            (Some(req_bid), Some(owner)) => req_bid == owner.as_str(),
+            _ => true,
+        };
+
         let mut intents = Vec::new();
-        while intents.len() < cap {
-            let Some(i) = self.pending_outbound_intents.pop_front() else {
-                break;
-            };
-            intents.push(action_intent_to_json(&i));
+        let mut keep_intents = VecDeque::new();
+        while let Some(i) = self.pending_outbound_intents.pop_front() {
+            if matches_target(i.target_body_selection.as_ref()) && intents.len() < cap {
+                intents.push(action_intent_to_json(&i));
+            } else {
+                keep_intents.push_back(i);
+            }
         }
+        self.pending_outbound_intents = keep_intents;
+
         let mut comms = Vec::new();
-        while comms.len() < cap {
-            let Some(c) = self.pending_outbound_comm.pop_front() else {
-                break;
-            };
-            comms.push(outbound_comm_to_json(&c));
+        let mut keep_comms = VecDeque::new();
+        while let Some(c) = self.pending_outbound_comm.pop_front() {
+            if matches_target(c.target_body_selection.as_ref()) && comms.len() < cap {
+                comms.push(outbound_comm_to_json(&c));
+            } else {
+                keep_comms.push_back(c);
+            }
         }
+        self.pending_outbound_comm = keep_comms;
+
         let mut aborts = Vec::new();
         let mut keep_aborts = VecDeque::new();
         while let Some((iid, kind, reason, target_body)) = self.pending_aborts.pop_front() {
@@ -1015,13 +1124,19 @@ impl UltronRuntime {
             }
         }
         self.pending_aborts = keep_aborts;
+        let visible_remaining = self
+            .pending_outbound_intents
+            .iter()
+            .filter(|i| matches_target(i.target_body_selection.as_ref()))
+            .count();
         format!(
-            "{{\"ok\":true,\"tick\":{},\"count\":{},\"comm_count\":{},\"aborted_count\":{},\"remaining_intents\":{},\"outbound_intents\":[{}],\"outbound_comm\":[{}],\"aborted_intents\":[{}]}}",
+            "{{\"ok\":true,\"tick\":{},\"server_epoch\":{},\"count\":{},\"comm_count\":{},\"aborted_count\":{},\"remaining_intents\":{},\"outbound_intents\":[{}],\"outbound_comm\":[{}],\"aborted_intents\":[{}]}}",
             self.server_tick,
+            self.server_epoch,
             intents.len(),
             comms.len(),
             aborts.len(),
-            self.pending_outbound_intents.len(),
+            visible_remaining,
             intents.join(","),
             comms.join(","),
             aborts.join(",")
@@ -1048,6 +1163,7 @@ impl UltronRuntime {
         }
         self.pending_aborts
             .push_back((intent_id, kind.to_string(), truncated, target_body));
+        self.notify_outbound();
     }
 
     pub fn handle_intents_control_json(&mut self, body: &str) -> Result<String, (u16, String)> {
@@ -1280,14 +1396,36 @@ impl UltronRuntime {
             .ok_or((400, "JSON body must be an object".to_string()))?;
         let body_id = req_non_empty_str(obj, "body_id")?;
         let secret_hex = req_non_empty_str(obj, "secret_hex")?;
+        let kid = obj
+            .get("kid")
+            .and_then(JsonVal::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .unwrap_or("default");
         let secret = auth::decode_hex_bytes(secret_hex)
             .ok_or((400, "secret_hex must be valid even hex".to_string()))?;
         self.body_auth
-            .register_secret(body_id, secret)
+            .register_secret_with_kid(body_id, kid, secret)
             .map_err(|e| (400, e))?;
         Ok(format!(
-            "{{\"ok\":true,\"body_id\":{},\"enforced\":{},\"registered_count\":{}}}",
+            "{{\"ok\":true,\"body_id\":{},\"kid\":{},\"enforced\":{},\"registered_count\":{}}}",
             json_escape(body_id),
+            json_escape(kid),
+            self.body_auth.is_enforced(),
+            self.body_auth.registered_count()
+        ))
+    }
+
+    pub fn handle_body_auth_revoke(&mut self, body_id: &str) -> Result<String, (u16, String)> {
+        let trimmed = body_id.trim();
+        if trimmed.is_empty() || trimmed.contains('/') {
+            return Err((400, "invalid body_id for revocation".to_string()));
+        }
+        let revoked = self.body_auth.revoke_body(trimmed);
+        Ok(format!(
+            "{{\"ok\":true,\"body_id\":{},\"revoked\":{},\"enforced\":{},\"registered_count\":{}}}",
+            json_escape(trimmed),
+            revoked,
             self.body_auth.is_enforced(),
             self.body_auth.registered_count()
         ))
@@ -2932,9 +3070,12 @@ pub fn handle_connection_with_inbox(
     };
     let (path, query) = parse_query(&raw_path);
 
-    if let Ok(rt) = runtime.lock() {
+    let server_epoch = if let Ok(rt) = runtime.lock() {
         rt.metrics.requests_total.fetch_add(1, Ordering::Relaxed);
-    }
+        rt.server_epoch
+    } else {
+        0
+    };
 
     if method == "GET" && path == "/health" {
         let inbox_stats = inbox.0.lock().ok().map(|g| g.stats_json());
@@ -2973,11 +3114,12 @@ pub fn handle_connection_with_inbox(
     let operator_only_route = matches!(
         (method.as_str(), path),
         ("POST", "/body/auth/register")
+            | ("POST", "/body/control")
             | ("POST", "/config/reload")
             | ("POST", "/backup")
             | ("POST", "/shutdown")
             | ("GET", "/memory/search")
-    );
+    ) || (method == "DELETE" && path.starts_with("/body/auth/"));
     let body_auth_exempt = operator_only_route
         || matches!(
             (method.as_str(), path),
@@ -3043,7 +3185,8 @@ pub fn handle_connection_with_inbox(
 
     // Fast lock-free-from-Brain async endpoints: enqueue straight into coalescing `BodyInbox`!
     if method == "POST" && path == "/heartbeat" {
-        let (status, json) = handle_heartbeat_route(inbox, &body);
+        let tick_now = tick_hint.load(Ordering::Acquire);
+        let (status, json) = handle_heartbeat_route(inbox, &body, server_epoch, tick_now);
         return write_json_response(&mut stream, status, &json);
     }
     if method == "POST" && path == "/body/control" {
@@ -3247,7 +3390,8 @@ pub fn handle_connection_with_inbox(
 
     if method == "POST" && path == "/capability" {
         let (status, body_id_opt, json) = match runtime.lock() {
-            Ok(mut rt) => match rt.handle_capability_json(&body) {
+            Ok(mut rt) => match rt.handle_capability_json_for_body(&body, authed_body_id.as_deref())
+            {
                 Ok((bid, s)) => (200, Some(bid), s),
                 Err((code, msg)) => (code, None, format!("{{\"error\":{}}}", json_escape(&msg))),
             },
@@ -3264,6 +3408,102 @@ pub fn handle_connection_with_inbox(
             }
         }
         return write_json_response(&mut stream, status, &json);
+    }
+
+    // Long-poll `<5 ms` wake route for outbound intents, comms, and aborts.
+    // Releases `runtime.lock()` while waiting on `outbound_notify`.
+    if method == "GET" && path == "/intents/wait" {
+        let limit = query
+            .get("limit")
+            .and_then(|s| s.parse::<usize>().ok())
+            .unwrap_or(32);
+        let timeout_ms = query
+            .get("timeout_ms")
+            .and_then(|s| s.parse::<u64>().ok())
+            .unwrap_or(10_000)
+            .min(25_000);
+        let body_filter: Option<String> = authed_body_id
+            .clone()
+            .or_else(|| query.get("body_id").map(|s| s.trim().to_string()).filter(|s| !s.is_empty()));
+        let (notify, mut last_gen, waiters_ctr) = match runtime.lock() {
+            Ok(mut rt) => {
+                if rt.has_pending_outbound_for_body(body_filter.as_deref()) || timeout_ms == 0 {
+                    let json = rt.poll_outbound_json_for_body(limit, body_filter.as_deref());
+                    drop(rt);
+                    return write_json_response(&mut stream, 200, &json);
+                }
+                let cur = rt.active_waiters.load(Ordering::Acquire);
+                if cur >= rt.max_long_poll_waiters {
+                    rt.metrics.requests_error.fetch_add(1, Ordering::Relaxed);
+                    drop(rt);
+                    return write_json_response(
+                        &mut stream,
+                        429,
+                        "{\"error\":\"too_many_long_poll_waiters\"}",
+                    );
+                }
+                rt.active_waiters.fetch_add(1, Ordering::AcqRel);
+                let w = Arc::clone(&rt.active_waiters);
+                let h = rt.outbound_notify_handle();
+                drop(rt);
+                let g = h.0.lock().map(|v| *v).unwrap_or(0);
+                (h, g, w)
+            }
+            Err(_) => {
+                return write_json_response(
+                    &mut stream,
+                    500,
+                    "{\"error\":\"runtime lock poisoned\"}",
+                );
+            }
+        };
+        struct WaiterGuard(Arc<AtomicUsize>);
+        impl Drop for WaiterGuard {
+            fn drop(&mut self) {
+                self.0.fetch_sub(1, Ordering::AcqRel);
+            }
+        }
+        let _waiter_guard = WaiterGuard(waiters_ctr);
+        let deadline = Instant::now() + Duration::from_millis(timeout_ms);
+        loop {
+            // Strict lock ordering: never hold `notify.0` while acquiring `runtime`!
+            let wake = match runtime.lock() {
+                Ok(rt) => {
+                    rt.has_pending_outbound_for_body(body_filter.as_deref())
+                        || rt.shutdown_requested.load(Ordering::Acquire)
+                }
+                Err(_) => true,
+            };
+            if wake || Instant::now() >= deadline {
+                break;
+            }
+            let wait_dur = deadline
+                .saturating_duration_since(Instant::now())
+                .min(Duration::from_millis(250));
+            if let Ok(mut g) = notify.0.lock() {
+                if *g == last_gen {
+                    let (ng, _res) = match notify.1.wait_timeout(g, wait_dur) {
+                        Ok(pair) => pair,
+                        Err(e) => e.into_inner(),
+                    };
+                    g = ng;
+                }
+                last_gen = *g;
+            } else {
+                break;
+            }
+        }
+        let json = match runtime.lock() {
+            Ok(mut rt) => rt.poll_outbound_json_for_body(limit, body_filter.as_deref()),
+            Err(_) => {
+                return write_json_response(
+                    &mut stream,
+                    500,
+                    "{\"error\":\"runtime lock poisoned\"}",
+                );
+            }
+        };
+        return write_json_response(&mut stream, 200, &json);
     }
 
     let mut rt = match runtime.lock() {
@@ -3328,7 +3568,13 @@ pub fn handle_connection_with_inbox(
                 .get("limit")
                 .and_then(|s| s.parse::<usize>().ok())
                 .unwrap_or(32);
-            (200, rt.poll_outbound_json_for_body(limit, authed_body_id.as_deref()))
+            let body_filter = authed_body_id.as_deref().or_else(|| {
+                query
+                    .get("body_id")
+                    .map(|s| s.trim())
+                    .filter(|s| !s.is_empty())
+            });
+            (200, rt.poll_outbound_json_for_body(limit, body_filter))
         }
         ("POST", "/relation") => match rt.handle_relation_json(&body) {
             Ok(s) => (200, s),
@@ -3349,6 +3595,13 @@ pub fn handle_connection_with_inbox(
             Ok(s) => (200, s),
             Err((code, msg)) => (code, format!("{{\"error\":{}}}", json_escape(&msg))),
         },
+        ("DELETE", p) if p.starts_with("/body/auth/") => {
+            let bid = &p["/body/auth/".len()..];
+            match rt.handle_body_auth_revoke(bid) {
+                Ok(s) => (200, s),
+                Err((code, msg)) => (code, format!("{{\"error\":{}}}", json_escape(&msg))),
+            }
+        }
         ("GET", "/body/auth/status") => (200, rt.body_auth.summary_json()),
         ("POST", "/language/teach") => match rt.handle_language_teach_json(&body) {
             Ok(s) => (200, s),
@@ -3389,7 +3642,12 @@ pub fn handle_connection_with_inbox(
     write_json_response(&mut stream, status, &json)
 }
 
-fn handle_heartbeat_route(inbox: &SharedInbox, body: &str) -> (u16, String) {
+fn handle_heartbeat_route(
+    inbox: &SharedInbox,
+    body: &str,
+    server_epoch: u64,
+    server_tick: u64,
+) -> (u16, String) {
     let val = match parse_json(body) {
         Ok(v) => v,
         Err(e) => return (400, format!("{{\"error\":{}}}", json_escape(&e))),
@@ -3417,10 +3675,12 @@ fn handle_heartbeat_route(inbox: &SharedInbox, body: &str) -> (u16, String) {
             (
                 200,
                 format!(
-                    "{{\"ok\":true,\"body_id\":{},\"circuit_state\":{},\"fps_hint\":{},\"server_time_ms\":{}}}",
+                    "{{\"ok\":true,\"body_id\":{},\"circuit_state\":{},\"fps_hint\":{},\"server_epoch\":{},\"server_tick\":{},\"server_time_ms\":{}}}",
                     json_escape(body_id),
                     json_escape(circuit_str),
                     hint,
+                    server_epoch,
+                    server_tick,
                     ts
                 ),
             )
@@ -3531,13 +3791,19 @@ fn parse_observation_obj(
     };
 
     let conf = parse_opt_reliability_or_unknown(obj.get("confidence"))?;
-    let feat_conf = conf.calibrated().unwrap_or(Reliability::ONE);
+    let (feat_status, feat_conf) = match conf.calibrated() {
+        Some(r) => (EpistemicStatus::Observed, r),
+        None => (
+            EpistemicStatus::Hypothesis,
+            Reliability::new(0.5).map_err(|_| (500, "invalid neutral prior".to_string()))?,
+        ),
+    };
     let high_stakes = obj
         .get("high_stakes")
         .and_then(JsonVal::as_bool)
         .unwrap_or(false);
 
-    let payload = parse_signal_payload(obj, &obs_id, feat_conf, capture_tick)?;
+    let payload = parse_signal_payload(obj, &obs_id, feat_status, feat_conf, capture_tick)?;
 
     Ok((
         ObservationEnvelope {
@@ -3559,6 +3825,7 @@ fn parse_observation_obj(
 fn parse_signal_payload(
     obj: &BTreeMap<String, JsonVal>,
     obs_id: &str,
+    feat_status: EpistemicStatus,
     feat_conf: Reliability,
     tick: MonotonicTick,
 ) -> Result<SignalPayload, (u16, String)> {
@@ -3568,6 +3835,7 @@ fn parse_signal_payload(
         .map(|s| s.to_ascii_lowercase());
     let entity_hint = obj
         .get("entity_id")
+        .or_else(|| obj.get("entity_key"))
         .and_then(JsonVal::as_str)
         .filter(|s| !s.is_empty())
         .map(EntityId::new);
@@ -3600,7 +3868,7 @@ fn parse_signal_payload(
                         JsonVal::Null => EpistemicValue::Unknown,
                         JsonVal::Bool(b) => EpistemicValue::known(
                             FeatureValue::Bool(*b),
-                            EpistemicStatus::Observed,
+                            feat_status,
                             feat_conf,
                             ProvenanceId::new(obs_id),
                             tick,
@@ -3608,7 +3876,7 @@ fn parse_signal_payload(
                         .map_err(|_| (400, format!("invalid feature '{}'", k)))?,
                         JsonVal::Num(n) => EpistemicValue::known(
                             FeatureValue::Num(*n),
-                            EpistemicStatus::Observed,
+                            feat_status,
                             feat_conf,
                             ProvenanceId::new(obs_id),
                             tick,
@@ -3616,7 +3884,7 @@ fn parse_signal_payload(
                         .map_err(|_| (400, format!("invalid feature '{}'", k)))?,
                         JsonVal::Str(s) => EpistemicValue::known(
                             FeatureValue::Cat(s.clone()),
-                            EpistemicStatus::Observed,
+                            feat_status,
                             feat_conf,
                             ProvenanceId::new(obs_id),
                             tick,
@@ -3651,7 +3919,7 @@ fn parse_signal_payload(
                         JsonVal::Null => EpistemicValue::Unknown,
                         JsonVal::Num(n) => EpistemicValue::known(
                             FeatureValue::Num(*n),
-                            EpistemicStatus::Observed,
+                            feat_status,
                             feat_conf,
                             ProvenanceId::new(obs_id),
                             tick,
@@ -3677,7 +3945,7 @@ fn parse_signal_payload(
                         JsonVal::Null => EpistemicValue::Unknown,
                         JsonVal::Num(n) => EpistemicValue::known(
                             *n,
-                            EpistemicStatus::Observed,
+                            feat_status,
                             feat_conf,
                             ProvenanceId::new(obs_id),
                             tick,
@@ -4160,7 +4428,7 @@ fn outbound_comm_to_json(spec: &LanguageOutboundSpec) -> String {
     let unks: Vec<String> = spec.explicit_unknowns.iter().map(|s| json_escape(s)).collect();
     let cavs: Vec<String> = spec.caveats.iter().map(|s| json_escape(s)).collect();
     format!(
-        "{{\"intent_kind\":{},\"grounded_claims\":[{}],\"explicit_unknowns\":[{}],\"caveats\":[{}],\"question_to_ask\":{}}}",
+        "{{\"intent_kind\":{},\"grounded_claims\":[{}],\"explicit_unknowns\":[{}],\"caveats\":[{}],\"question_to_ask\":{},\"target_body_selection\":{}}}",
         json_escape(&format!("{:?}", spec.intent_kind)),
         claims.join(","),
         unks.join(","),
@@ -4168,6 +4436,10 @@ fn outbound_comm_to_json(spec: &LanguageOutboundSpec) -> String {
         spec.question_to_ask
             .as_deref()
             .map(json_escape)
+            .unwrap_or_else(|| "null".to_string()),
+        spec.target_body_selection
+            .as_ref()
+            .map(|b| json_escape(b.as_str()))
             .unwrap_or_else(|| "null".to_string()),
     )
 }

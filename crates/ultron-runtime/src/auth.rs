@@ -15,12 +15,20 @@ use ultron_contracts::{ct_eq_bytes, hmac_sha256};
 
 use crate::json::{JsonVal, json_escape, parse_json};
 
+const MAX_ACTIVE_KEYS_PER_BODY: usize = 2;
+
 #[derive(Clone, Debug, Default)]
 pub struct BodyAuthRegistry {
-    secrets: BTreeMap<String, Vec<u8>>,
+    /// Per-body active `(kid, secret)` pairs, newest first, capped at 2 for dual-key rotation grace.
+    keys: BTreeMap<String, Vec<(String, Vec<u8>)>>,
     last_nonces: BTreeMap<String, u64>,
+    /// 64-bit sliding window bitmap tracking seen nonces in `[high_water - 63, high_water]`
+    /// so concurrent `heartbeat` / `intents/wait` / `observe` threads never falsely 403 on
+    /// socket scheduling reorder while ANY replay is strictly rejected!
+    nonce_windows: BTreeMap<String, u64>,
     require_when_empty: bool,
     nonce_file: Option<PathBuf>,
+    state_file: Option<PathBuf>,
 }
 
 impl BodyAuthRegistry {
@@ -38,7 +46,9 @@ impl BodyAuthRegistry {
                 for (bid, v) in map {
                     if let Some(n) = v.as_f64().filter(|x| x.is_finite() && *x >= 0.0) {
                         let cur = self.last_nonces.get(&bid).copied().unwrap_or(0);
-                        self.last_nonces.insert(bid, cur.max(n as u64));
+                        self.last_nonces.insert(bid.clone(), cur.max(n as u64));
+                        // Cold restart fail-closed: treat all nonces <= persisted high-water mark as seen!
+                        self.nonce_windows.insert(bid, u64::MAX);
                     }
                 }
             } else {
@@ -47,6 +57,99 @@ impl BodyAuthRegistry {
         }
         self.nonce_file = Some(path);
         Ok(())
+    }
+
+    /// Attaches a durable auth-state ledger persisting `require_when_empty` + registered `(kid, secret)`
+    /// keys across cold restarts so revoking the final body stays fail-closed after restart.
+    pub fn attach_state_store(&mut self, path: PathBuf) -> Result<(), String> {
+        if path.exists() {
+            let text = fs::read_to_string(&path)
+                .map_err(|e| format!("failed to read auth state '{}': {}", path.display(), e))?;
+            let val = parse_json(&text)
+                .map_err(|e| format!("corrupt auth state '{}': {}", path.display(), e))?;
+            let obj = val
+                .as_obj()
+                .ok_or_else(|| format!("auth state '{}' must be JSON object", path.display()))?;
+            if let Some(req) = obj.get("require_when_empty").and_then(JsonVal::as_bool) {
+                self.require_when_empty = self.require_when_empty || req;
+            }
+            if let Some(kmap) = obj.get("keys").and_then(JsonVal::as_obj) {
+                for (bid, arr_val) in kmap {
+                    if let Some(arr) = arr_val.as_arr() {
+                        let mut ring = Vec::new();
+                        for entry in arr {
+                            if let Some(eo) = entry.as_obj() {
+                                if let (Some(kid), Some(hex)) = (
+                                    eo.get("kid").and_then(JsonVal::as_str),
+                                    eo.get("secret_hex").and_then(JsonVal::as_str),
+                                ) {
+                                    if let Some(bytes) = decode_hex_bytes(hex) {
+                                        if bytes.len() >= 16 && !kid.trim().is_empty() {
+                                            ring.push((kid.trim().to_string(), bytes));
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if !ring.is_empty() {
+                            ring.truncate(MAX_ACTIVE_KEYS_PER_BODY);
+                            self.keys.insert(bid.clone(), ring);
+                        }
+                    }
+                }
+            }
+        }
+        self.state_file = Some(path);
+        Ok(())
+    }
+
+    pub fn persist_state(&self) -> Result<(), String> {
+        let Some(ref path) = self.state_file else {
+            return Ok(());
+        };
+        let bodies: Vec<String> = self
+            .keys
+            .iter()
+            .map(|(bid, ring)| {
+                let items: Vec<String> = ring
+                    .iter()
+                    .map(|(kid, sec)| {
+                        format!(
+                            "{{\"kid\":{},\"secret_hex\":{}}}",
+                            json_escape(kid),
+                            json_escape(&encode_hex_lower(sec))
+                        )
+                    })
+                    .collect();
+                format!("{}:[{}]", json_escape(bid), items.join(","))
+            })
+            .collect();
+        let content = format!(
+            "{{\"require_when_empty\":{},\"keys\":{{{}}}}}",
+            self.require_when_empty,
+            bodies.join(",")
+        );
+        let tmp = path.with_extension(format!("{}.tmp", std::process::id()));
+        let mut f = OpenOptions::new()
+            .create(true)
+            .truncate(true)
+            .write(true)
+            .open(&tmp)
+            .map_err(|e| format!("create temp auth state failed: {}", e))?;
+        if let Err(e) = f
+            .write_all(content.as_bytes())
+            .and_then(|_| f.flush())
+            .and_then(|_| f.sync_all())
+        {
+            drop(f);
+            let _ = fs::remove_file(&tmp);
+            return Err(format!("write temp auth state failed: {}", e));
+        }
+        drop(f);
+        fs::rename(&tmp, path).map_err(|e| {
+            let _ = fs::remove_file(&tmp);
+            format!("rename auth state failed: {}", e)
+        })
     }
 
     pub fn persist_nonces(&self) -> Result<(), String> {
@@ -87,25 +190,58 @@ impl BodyAuthRegistry {
     }
 
     pub fn is_enforced(&self) -> bool {
-        self.require_when_empty || !self.secrets.is_empty()
+        self.require_when_empty || !self.keys.is_empty()
     }
 
     pub fn registered_count(&self) -> usize {
-        self.secrets.len()
+        self.keys.len()
     }
 
-    /// Registers or rotates a body's shared secret while preserving its monotonic `last_nonce`.
+    /// Registers or rotates a body's default shared secret while preserving its monotonic `last_nonce`.
     pub fn register_secret(&mut self, body_id: &str, secret: Vec<u8>) -> Result<(), String> {
+        self.register_secret_with_kid(body_id, "default", secret)
+    }
+
+    /// Registers or rotates a keyed shared secret (`kid`) for a body, retaining up to 2 active keys
+    /// so zero-downtime dual-key rotation works seamlessly.
+    pub fn register_secret_with_kid(
+        &mut self,
+        body_id: &str,
+        kid: &str,
+        secret: Vec<u8>,
+    ) -> Result<(), String> {
         let trimmed = body_id.trim();
         if trimmed.is_empty() {
             return Err("body_id must be non-empty".to_string());
         }
+        let kid_trimmed = kid.trim();
+        if kid_trimmed.is_empty() {
+            return Err("kid must be non-empty".to_string());
+        }
         if secret.len() < 16 {
             return Err("body secret must be at least 16 bytes".to_string());
         }
-        self.secrets.insert(trimmed.to_string(), secret);
+        let ring = self.keys.entry(trimmed.to_string()).or_default();
+        ring.retain(|(existing_kid, _)| existing_kid != kid_trimmed);
+        ring.insert(0, (kid_trimmed.to_string(), secret));
+        if ring.len() > MAX_ACTIVE_KEYS_PER_BODY {
+            ring.truncate(MAX_ACTIVE_KEYS_PER_BODY);
+        }
         self.last_nonces.entry(trimmed.to_string()).or_insert(0);
+        let _ = self.persist_state();
         Ok(())
+    }
+
+    /// Immediately revokes all active credentials for `body_id`.
+    /// Keeps auth enforcement latched on so revoking the final body never fails open.
+    pub fn revoke_body(&mut self, body_id: &str) -> bool {
+        let trimmed = body_id.trim();
+        let removed = self.keys.remove(trimmed).is_some();
+        if removed {
+            self.require_when_empty = true;
+            let _ = self.persist_state();
+        }
+        removed
     }
 
     /// Loads `{"body_id":"<even-hex-secret>", ...}` from `ULTRON_BODY_SECRETS_JSON`.
@@ -162,10 +298,15 @@ impl BodyAuthRegistry {
         let sig_bytes = decode_hex_bytes(sig_hex)
             .filter(|b| b.len() == 32)
             .ok_or_else(|| (403, "invalid X-Ultron-Signature hex (expected 32 bytes)".to_string()))?;
-        let secret = self
-            .secrets
+        let key_ring = self
+            .keys
             .get(body_id)
+            .filter(|ring| !ring.is_empty())
             .ok_or_else(|| (403, format!("unknown authenticated body '{}'", body_id)))?;
+        let req_kid = headers
+            .get("x-ultron-key-id")
+            .map(|s| s.trim())
+            .filter(|s| !s.is_empty());
 
         // Block spoofed `body_id` at top level OR nested inside `observations[]` (C3)!
         if !body.trim().is_empty() {
@@ -204,21 +345,69 @@ impl BodyAuthRegistry {
         }
 
         let last_nonce = self.last_nonces.get(body_id).copied().unwrap_or(0);
-        if nonce <= last_nonce {
-            return Err((
-                403,
-                format!("replayed or stale nonce {} <= {}", nonce, last_nonce),
-            ));
+        let prev_win = self.nonce_windows.get(body_id).copied().unwrap_or(0);
+        if nonce == 0 {
+            return Err((403, "invalid zero nonce".to_string()));
+        }
+        let next_last;
+        let next_win;
+        if nonce > last_nonce {
+            let shift = nonce - last_nonce;
+            next_win = if shift >= 64 {
+                1u64
+            } else {
+                (prev_win << shift) | 1u64
+            };
+            next_last = nonce;
+        } else {
+            let delta = last_nonce - nonce;
+            if delta >= 64 {
+                return Err((
+                    403,
+                    format!("stale nonce {} outside 64-window below {}", nonce, last_nonce),
+                ));
+            }
+            let mask = 1u64 << delta;
+            if (prev_win & mask) != 0 {
+                return Err((403, format!("replayed nonce {}", nonce)));
+            }
+            next_win = prev_win | mask;
+            next_last = last_nonce;
         }
 
         let msg = canonical_body_signing_message(nonce, method, path, body.as_bytes());
-        let expected = hmac_sha256(secret, &msg);
-        if !ct_eq_bytes(&expected, &sig_bytes) {
+        let valid_sig = match req_kid {
+            Some(target_kid) => {
+                let mut matched = false;
+                for (kid, secret) in key_ring {
+                    if kid == target_kid {
+                        let expected = hmac_sha256(secret, &msg);
+                        if ct_eq_bytes(&expected, &sig_bytes) {
+                            matched = true;
+                        }
+                    }
+                }
+                matched
+            }
+            None => {
+                let mut matched = false;
+                for (_kid, secret) in key_ring {
+                    let expected = hmac_sha256(secret, &msg);
+                    if ct_eq_bytes(&expected, &sig_bytes) {
+                        matched = true;
+                    }
+                }
+                matched
+            }
+        };
+        if !valid_sig {
             return Err((403, "invalid X-Ultron-Signature".to_string()));
         }
-        self.last_nonces.insert(body_id.to_string(), nonce);
+        self.last_nonces.insert(body_id.to_string(), next_last);
+        self.nonce_windows.insert(body_id.to_string(), next_win);
         if let Err(e) = self.persist_nonces() {
             self.last_nonces.insert(body_id.to_string(), last_nonce);
+            self.nonce_windows.insert(body_id.to_string(), prev_win);
             return Err((500, format!("failed to persist anti-replay nonce: {}", e)));
         }
         Ok(Some(body_id.to_string()))
@@ -226,11 +415,17 @@ impl BodyAuthRegistry {
 
     pub fn summary_json(&self) -> String {
         let keys: Vec<String> = self
-            .secrets
-            .keys()
-            .map(|k| {
+            .keys
+            .iter()
+            .map(|(k, ring)| {
                 let n = self.last_nonces.get(k).copied().unwrap_or(0);
-                format!("{{\"body_id\":{},\"last_nonce\":{}}}", json_escape(k), n)
+                let kids: Vec<String> = ring.iter().map(|(kid, _)| json_escape(kid)).collect();
+                format!(
+                    "{{\"body_id\":{},\"last_nonce\":{},\"active_kids\":[{}]}}",
+                    json_escape(k),
+                    n,
+                    kids.join(",")
+                )
             })
             .collect();
         format!(

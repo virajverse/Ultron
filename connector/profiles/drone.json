@@ -1,0 +1,12 @@
+{
+  "profile_id": "drone",
+  "expected_organs": ["eye", "manipulator"],
+  "default_channels": ["camera_rgb", "imu", "location_gps", "barometer", "battery"],
+  "default_primitives": ["takeoff", "hover", "fly_waypoint", "return_home", "land", "halt"],
+  "power_profile": "battery_critical",
+  "thermal_limits_c": { "warm": 55.0, "hot": 65.0, "critical": 75.0, "emergency": 82.0 },
+  "max_fps_by_tier": { "normal": 30, "warm": 15, "hot": 5, "critical": 0 },
+  "default_context": "public",
+  "auth_mode": "mtls_ed25519",
+  "consent_defaults": { "camera_rgb": "allow", "location_gps": "allow", "irreversible_actuation": "deny" }
+}

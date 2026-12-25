@@ -1,0 +1,12 @@
+{
+  "profile_id": "android_tablet",
+  "expected_organs": ["eye", "ear", "mouth", "manipulator"],
+  "default_channels": ["camera_rgb", "screen_capture", "mic_ambient", "mic_stt", "imu"],
+  "default_primitives": ["tap", "swipe", "key_type", "speak_tts"],
+  "power_profile": "battery_aware",
+  "thermal_limits_c": { "warm": 39.0, "hot": 43.0, "critical": 48.0, "emergency": 53.0 },
+  "max_fps_by_tier": { "normal": 20, "warm": 10, "hot": 4, "critical": 0 },
+  "default_context": "office",
+  "auth_mode": "hmac_sha256",
+  "consent_defaults": { "speaker_tts": "allow", "irreversible_actuation": "deny" }
+}

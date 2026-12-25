@@ -73,5 +73,6 @@ pub fn build_outbound_spec(
         explicit_unknowns,
         caveats,
         question_to_ask,
+        target_body_selection: None,
     }
 }

@@ -1,0 +1,17 @@
+[workspace]
+resolver = "2"
+members = ["."]
+
+[package]
+name = "ultron-connector"
+version = "0.1.0"
+edition = "2024"
+license = "LicenseRef-Proprietary"
+
+[dependencies]
+ultron-contracts = { path = "../crates/ultron-contracts" }
+
+[profile.release]
+panic = "abort"
+lto = true
+codegen-units = 1

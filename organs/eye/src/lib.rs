@@ -1,0 +1,166 @@
+//! `ultron-organ-eye` — Transduction-only visual organ.
+//! Enforces `ConsentMatrix` BEFORE publishing raw pixels to the media ring OR emitting
+//! occlusion status (zero UPI/banking/denied frame leaks!).
+
+#![forbid(unsafe_code)]
+
+pub mod optics;
+pub mod retina;
+pub mod teacher;
+
+use ultron_connector::consent::{CapabilityKey, PrivacyCheck};
+use ultron_connector::coupling::IntraBodySignals;
+use ultron_connector::json::{json_escape, json_num};
+use ultron_connector::registry::TriggerWhy;
+use ultron_connector::wire::{MsgType, now_unix_ns};
+use ultron_organ_common::OrganBridgeLink;
+
+use crate::retina::{RawImage, RetinaProcessor, RetinaSummary};
+
+pub struct EyeOrgan {
+    pub retina: RetinaProcessor,
+    pub link: OrganBridgeLink,
+    pub channel_name: String,
+    pub motion_cell_threshold: f64,
+    pub last_shm_error: Option<String>,
+}
+
+impl EyeOrgan {
+    pub fn new(link: OrganBridgeLink, channel_name: impl Into<String>) -> Self {
+        Self {
+            retina: RetinaProcessor::new(16, 12),
+            link,
+            channel_name: channel_name.into(),
+            motion_cell_threshold: 0.04,
+            last_shm_error: None,
+        }
+    }
+
+    /// Processes a raw frame safely:
+    /// 1. Check consent/privacy FIRST — masked or denied frames NEVER enter the media ring or leak occlusion!
+    /// 2. Publish permitted raw frames with explicit error surfacing (`last_shm_error`).
+    /// 3. Emit flat scalar observation JSON compatible with `ultron-runtime`.
+    pub fn process_frame(
+        &mut self,
+        img: &RawImage<'_>,
+        capability: CapabilityKey,
+        active_window_title: Option<String>,
+        intra: &IntraBodySignals,
+    ) -> Result<(Option<RetinaSummary>, String), String> {
+        let ts = now_unix_ns();
+        self.last_shm_error = None;
+
+        // 1. Consent & privacy gate FIRST — before touching media ring OR leaking lens state!
+        match self
+            .link
+            .check_capture_consent(capability, active_window_title.as_deref())
+        {
+            PrivacyCheck::Permitted => {}
+            PrivacyCheck::Masked {
+                channel_health,
+                reason,
+            } => {
+                let obs = self.link.build_absent_observation(
+                    "visual_field",
+                    &self.channel_name,
+                    capability,
+                    channel_health,
+                    reason,
+                    "raw_frame",
+                    ts,
+                    false,
+                );
+                return Ok((None, obs));
+            }
+            PrivacyCheck::Denied { reason } => {
+                let obs = self.link.build_absent_observation(
+                    "visual_field",
+                    &self.channel_name,
+                    capability,
+                    "Unavailable",
+                    reason,
+                    "raw_frame",
+                    ts,
+                    false,
+                );
+                return Ok((None, obs));
+            }
+        }
+
+        // 2. Permitted -> run Retina DSP & publish to media ring (surface error honestly).
+        let coup = self.link.coupling_now(intra);
+        let summary = self.retina.process(
+            img,
+            coup.camera_blur_health_threshold * 0.01,
+            self.motion_cell_threshold,
+        )?;
+        if let Err(e) = self.link.publish_raw_media(MsgType::TensorBlob, 1, ts, img.data) {
+            self.last_shm_error = Some(e);
+        }
+
+        if summary.is_occluded {
+            let obs = self.link.build_absent_observation(
+                "visual_field",
+                &self.channel_name,
+                capability,
+                "Occluded",
+                "lens_occluded_or_solid_cover",
+                "raw_frame",
+                ts,
+                false,
+            );
+            return Ok((Some(summary), obs));
+        }
+
+        let (fx, fy, fw, fh, fp) = match summary.focus_region {
+            Some(f) => (
+                json_num(f.x),
+                json_num(f.y),
+                json_num(f.w),
+                json_num(f.h),
+                json_num(f.peak_delta),
+            ),
+            None => (
+                "null".to_string(),
+                "null".to_string(),
+                "null".to_string(),
+                "null".to_string(),
+                "null".to_string(),
+            ),
+        };
+        let features = format!(
+            "{{\"mean_luma\":{},\"luma_variance\":{},\"sharpness\":{},\"scene_diff_ratio\":{},\"is_glare\":{},\"is_blurry\":{},\"luma_bucket\":{},\"fast_shutter_hint\":{},\"focus_x\":{},\"focus_y\":{},\"focus_w\":{},\"focus_h\":{},\"focus_peak_delta\":{}}}",
+            json_num(summary.mean_luma),
+            json_num(summary.luma_variance),
+            json_num(summary.sharpness_laplacian),
+            json_num(summary.scene_diff_ratio),
+            summary.is_glare,
+            summary.is_blurry,
+            json_escape(summary.luma_bucket),
+            coup.camera_fast_shutter_hint,
+            fx,
+            fy,
+            fw,
+            fh,
+            fp
+        );
+        let why = if summary.focus_region.is_some() {
+            TriggerWhy::MotionSalience
+        } else {
+            TriggerWhy::PeriodicDiff
+        };
+        let obs = self.link.build_observation(
+            "visual_field",
+            &self.channel_name,
+            capability,
+            active_window_title,
+            ts,
+            None,
+            why,
+            "raw_frame",
+            features,
+            false,
+        )?;
+        Ok((Some(summary), obs))
+    }
+}

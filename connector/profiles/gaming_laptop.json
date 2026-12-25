@@ -1,0 +1,18 @@
+{
+  "profile_id": "gaming_laptop",
+  "expected_organs": ["eye", "ear", "mouth", "manipulator"],
+  "default_channels": ["screen_capture", "camera_rgb", "mic_ambient", "mic_stt", "gpu_telemetry"],
+  "default_primitives": ["mouse_move", "mouse_click", "key_type", "speak_tts", "launch_app"],
+  "power_profile": "performance",
+  "thermal_limits_c": { "warm": 75.0, "hot": 83.0, "critical": 90.0, "emergency": 95.0 },
+  "max_fps_by_tier": { "normal": 60, "warm": 30, "hot": 10, "critical": 0 },
+  "default_context": "office",
+  "auth_mode": "hmac_sha256",
+  "consent_defaults": {
+    "camera_rgb": "ask",
+    "screen_capture": "ask",
+    "mic_ambient": "allow",
+    "speaker_tts": "allow",
+    "irreversible_actuation": "deny"
+  }
+}

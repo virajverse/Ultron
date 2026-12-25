@@ -1,0 +1,12 @@
+{
+  "profile_id": "mini_pc",
+  "expected_organs": ["eye", "ear", "mouth", "manipulator"],
+  "default_channels": ["screen_capture", "camera_rgb", "mic_ambient", "network_telemetry"],
+  "default_primitives": ["mouse_move", "mouse_click", "key_type", "speak_tts"],
+  "power_profile": "balanced",
+  "thermal_limits_c": { "warm": 70.0, "hot": 80.0, "critical": 88.0, "emergency": 94.0 },
+  "max_fps_by_tier": { "normal": 30, "warm": 15, "hot": 5, "critical": 0 },
+  "default_context": "office",
+  "auth_mode": "hmac_sha256",
+  "consent_defaults": { "speaker_tts": "allow", "irreversible_actuation": "deny" }
+}

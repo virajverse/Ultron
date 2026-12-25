@@ -1,0 +1,12 @@
+{
+  "profile_id": "robot",
+  "expected_organs": ["eye", "ear", "mouth", "manipulator"],
+  "default_channels": ["camera_rgb", "camera_depth", "imu", "lidar", "joint_pose", "tactile"],
+  "default_primitives": ["move_base", "turn_head", "reach_pose", "grasp", "release", "speak_tts", "halt"],
+  "power_profile": "realtime",
+  "thermal_limits_c": { "warm": 60.0, "hot": 72.0, "critical": 80.0, "emergency": 88.0 },
+  "max_fps_by_tier": { "normal": 30, "warm": 15, "hot": 5, "critical": 0 },
+  "default_context": "industrial",
+  "auth_mode": "mtls_ed25519",
+  "consent_defaults": { "camera_rgb": "allow", "camera_depth": "allow", "speaker_tts": "allow", "irreversible_actuation": "deny" }
+}

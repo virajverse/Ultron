@@ -1,0 +1,290 @@
+//! Native Win32 desktop sensing & actuation (`GetCursorPos`, `SetCursorPos`, `SendInput`,
+//! `GetForegroundWindow` + `GetWindowTextW`, `GetSystemMetrics`, `GetLastInputInfo`, and
+//! global E-stop hotkey `Ctrl+Alt+Shift+X`).
+
+#[cfg(windows)]
+use windows::Win32::Foundation::POINT;
+#[cfg(windows)]
+use windows::Win32::System::SystemInformation::GetTickCount;
+#[cfg(windows)]
+use windows::Win32::UI::Input::KeyboardAndMouse::{
+    GetAsyncKeyState, GetLastInputInfo, INPUT, INPUT_0, INPUT_KEYBOARD, INPUT_MOUSE,
+    KEYEVENTF_KEYUP, KEYEVENTF_UNICODE, LASTINPUTINFO, MOUSEEVENTF_ABSOLUTE, MOUSEEVENTF_LEFTDOWN,
+    MOUSEEVENTF_LEFTUP, MOUSEEVENTF_MOVE, MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP,
+    MOUSEINPUT, KEYBDINPUT, SendInput, VK_CONTROL, VK_MENU, VK_SHIFT,
+};
+#[cfg(windows)]
+use windows::Win32::UI::WindowsAndMessaging::{
+    GetCursorPos, GetForegroundWindow, GetSystemMetrics, GetWindowTextW, SM_CXSCREEN, SM_CYSCREEN,
+    SetCursorPos,
+};
+
+use ultron_organ_manipulator::ActuatorBackend;
+use ultron_organ_manipulator::trajectory::Point2D;
+
+pub fn get_screen_resolution() -> (u32, u32) {
+    #[cfg(windows)]
+    unsafe {
+        let w = GetSystemMetrics(SM_CXSCREEN).max(1) as u32;
+        let h = GetSystemMetrics(SM_CYSCREEN).max(1) as u32;
+        (w, h)
+    }
+    #[cfg(not(windows))]
+    {
+        (0, 0)
+    }
+}
+
+/// Exact mapping between DPI-scaled Win32 logical coords (e.g. `1536x960`) and
+/// DXGI physical framebuffer pixels (e.g. `1920x1200`, `1.25x` scaling).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct DpiScale {
+    pub logical_w: u32,
+    pub logical_h: u32,
+    pub physical_w: u32,
+    pub physical_h: u32,
+    pub scale_x: f64,
+    pub scale_y: f64,
+}
+
+impl DpiScale {
+    pub fn from_dimensions(logical_w: u32, logical_h: u32, physical_w: u32, physical_h: u32) -> Self {
+        let lw = logical_w.max(1);
+        let lh = logical_h.max(1);
+        let pw = physical_w.max(1);
+        let ph = physical_h.max(1);
+        Self {
+            logical_w: lw,
+            logical_h: lh,
+            physical_w: pw,
+            physical_h: ph,
+            scale_x: pw as f64 / lw as f64,
+            scale_y: ph as f64 / lh as f64,
+        }
+    }
+
+    pub fn physical_to_logical(&self, px: f64, py: f64) -> (f64, f64) {
+        (
+            (px / self.scale_x).clamp(0.0, self.logical_w.saturating_sub(1) as f64),
+            (py / self.scale_y).clamp(0.0, self.logical_h.saturating_sub(1) as f64),
+        )
+    }
+
+    pub fn logical_to_physical(&self, lx: f64, ly: f64) -> (f64, f64) {
+        (
+            (lx * self.scale_x).clamp(0.0, self.physical_w.saturating_sub(1) as f64),
+            (ly * self.scale_y).clamp(0.0, self.physical_h.saturating_sub(1) as f64),
+        )
+    }
+}
+
+pub fn get_cursor_pos() -> Result<(i32, i32), String> {
+    #[cfg(windows)]
+    unsafe {
+        let mut pt = POINT::default();
+        GetCursorPos(&mut pt).map_err(|e| format!("GetCursorPos failed: {}", e))?;
+        Ok((pt.x, pt.y))
+    }
+    #[cfg(not(windows))]
+    Err("not supported on this OS".to_string())
+}
+
+pub fn set_cursor_pos(x: i32, y: i32) -> Result<(), String> {
+    #[cfg(windows)]
+    unsafe {
+        SetCursorPos(x, y).map_err(|e| format!("SetCursorPos failed: {}", e))
+    }
+    #[cfg(not(windows))]
+    Err("not supported on this OS".to_string())
+}
+
+pub fn send_mouse_move_abs(x: i32, y: i32) -> Result<(), String> {
+    #[cfg(windows)]
+    unsafe {
+        let (sw, sh) = get_screen_resolution();
+        let nx = ((x.clamp(0, sw as i32 - 1) as i64) * 65535) / (sw.saturating_sub(1).max(1) as i64);
+        let ny = ((y.clamp(0, sh as i32 - 1) as i64) * 65535) / (sh.saturating_sub(1).max(1) as i64);
+        let input = INPUT {
+            r#type: INPUT_MOUSE,
+            Anonymous: INPUT_0 {
+                mi: MOUSEINPUT {
+                    dx: nx as i32,
+                    dy: ny as i32,
+                    mouseData: 0,
+                    dwFlags: MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE,
+                    time: 0,
+                    dwExtraInfo: 0,
+                },
+            },
+        };
+        let sent = SendInput(&[input], std::mem::size_of::<INPUT>() as i32);
+        if sent == 1 {
+            Ok(())
+        } else {
+            Err("SendInput mouse move returned 0".to_string())
+        }
+    }
+    #[cfg(not(windows))]
+    Err("not supported on this OS".to_string())
+}
+
+pub fn send_mouse_click(right_button: bool) -> Result<(), String> {
+    #[cfg(windows)]
+    unsafe {
+        let (down, up) = if right_button {
+            (MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP)
+        } else {
+            (MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP)
+        };
+        let inputs = [
+            INPUT {
+                r#type: INPUT_MOUSE,
+                Anonymous: INPUT_0 {
+                    mi: MOUSEINPUT {
+                        dx: 0,
+                        dy: 0,
+                        mouseData: 0,
+                        dwFlags: down,
+                        time: 0,
+                        dwExtraInfo: 0,
+                    },
+                },
+            },
+            INPUT {
+                r#type: INPUT_MOUSE,
+                Anonymous: INPUT_0 {
+                    mi: MOUSEINPUT {
+                        dx: 0,
+                        dy: 0,
+                        mouseData: 0,
+                        dwFlags: up,
+                        time: 0,
+                        dwExtraInfo: 0,
+                    },
+                },
+            },
+        ];
+        let sent = SendInput(&inputs, std::mem::size_of::<INPUT>() as i32);
+        if sent == 2 {
+            Ok(())
+        } else {
+            Err(format!("SendInput click sent {}/2 events", sent))
+        }
+    }
+    #[cfg(not(windows))]
+    Err("not supported on this OS".to_string())
+}
+
+pub fn send_unicode_text(text: &str) -> Result<usize, String> {
+    #[cfg(windows)]
+    unsafe {
+        let mut inputs = Vec::with_capacity(text.len() * 2);
+        for unit in text.encode_utf16() {
+            inputs.push(INPUT {
+                r#type: INPUT_KEYBOARD,
+                Anonymous: INPUT_0 {
+                    ki: KEYBDINPUT {
+                        wVk: Default::default(),
+                        wScan: unit,
+                        dwFlags: KEYEVENTF_UNICODE,
+                        time: 0,
+                        dwExtraInfo: 0,
+                    },
+                },
+            });
+            inputs.push(INPUT {
+                r#type: INPUT_KEYBOARD,
+                Anonymous: INPUT_0 {
+                    ki: KEYBDINPUT {
+                        wVk: Default::default(),
+                        wScan: unit,
+                        dwFlags: KEYEVENTF_UNICODE | KEYEVENTF_KEYUP,
+                        time: 0,
+                        dwExtraInfo: 0,
+                    },
+                },
+            });
+        }
+        if inputs.is_empty() {
+            return Ok(0);
+        }
+        let sent = SendInput(&inputs, std::mem::size_of::<INPUT>() as i32) as usize;
+        if sent == inputs.len() {
+            Ok(sent / 2)
+        } else {
+            Err(format!("SendInput unicode sent {}/{}", sent, inputs.len()))
+        }
+    }
+    #[cfg(not(windows))]
+    Err("not supported on this OS".to_string())
+}
+
+pub fn get_active_window_title() -> Option<String> {
+    #[cfg(windows)]
+    unsafe {
+        let hwnd = GetForegroundWindow();
+        if hwnd.0.is_null() {
+            return None;
+        }
+        let mut buf = [0u16; 512];
+        let len = GetWindowTextW(hwnd, &mut buf);
+        if len <= 0 {
+            return None;
+        }
+        Some(String::from_utf16_lossy(&buf[..len as usize]))
+    }
+    #[cfg(not(windows))]
+    None
+}
+
+/// Real global E-stop kill-switch check: `Ctrl + Alt + Shift + X`.
+pub fn is_kill_switch_pressed() -> bool {
+    #[cfg(windows)]
+    unsafe {
+        let ctrl = (GetAsyncKeyState(VK_CONTROL.0 as i32) as u16 & 0x8000) != 0;
+        let alt = (GetAsyncKeyState(VK_MENU.0 as i32) as u16 & 0x8000) != 0;
+        let shift = (GetAsyncKeyState(VK_SHIFT.0 as i32) as u16 & 0x8000) != 0;
+        let x = (GetAsyncKeyState('X' as i32) as u16 & 0x8000) != 0;
+        ctrl && alt && shift && x
+    }
+    #[cfg(not(windows))]
+    false
+}
+
+pub fn get_idle_ms() -> u64 {
+    #[cfg(windows)]
+    unsafe {
+        let mut info = LASTINPUTINFO {
+            cbSize: std::mem::size_of::<LASTINPUTINFO>() as u32,
+            dwTime: 0,
+        };
+        if GetLastInputInfo(&mut info).as_bool() {
+            GetTickCount().wrapping_sub(info.dwTime) as u64
+        } else {
+            0
+        }
+    }
+    #[cfg(not(windows))]
+    0
+}
+
+/// Real Win32 `ActuatorBackend` for `ultron_organ_manipulator::ManipulatorOrgan`!
+pub struct Win32DesktopBackend;
+
+impl ActuatorBackend for Win32DesktopBackend {
+    fn read_pose(&self) -> Result<Point2D, String> {
+        let (x, y) = get_cursor_pos()?;
+        Ok(Point2D {
+            x: x as f64,
+            y: y as f64,
+        })
+    }
+
+    fn move_to_waypoint(&mut self, p: Point2D) -> Result<(), String> {
+        set_cursor_pos(p.x.round() as i32, p.y.round() as i32)
+    }
+
+    fn active_window_title(&self) -> Option<String> {
+        get_active_window_title()
+    }
+}

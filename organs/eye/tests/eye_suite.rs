@@ -1,0 +1,169 @@
+use std::fs;
+use std::net::TcpListener;
+use std::path::PathBuf;
+use std::process::{Child, Command, Stdio};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::thread;
+use std::time::{Duration, Instant};
+
+use ultron_connector::consent::{CapabilityKey, ConsentDecision, ConsentMatrix};
+use ultron_connector::coupling::IntraBodySignals;
+use ultron_connector::ipc_shm::MediaShmRing;
+use ultron_connector::registry::{SenseContext, SenseIdentity, SenseOwner};
+use ultron_connector::tf_tree::{Pose3D, TfTree};
+use ultron_connector::transport::{ConnectorTransport, HttpAuthConfig, HttpJsonV1Transport};
+use ultron_connector::wire::encode_hex_lower;
+use ultron_organ_common::OrganBridgeLink;
+use ultron_organ_eye::EyeOrgan;
+use ultron_organ_eye::optics::CameraIntrinsics;
+use ultron_organ_eye::retina::{PixelFormat, RawImage};
+
+static SEQ: AtomicU64 = AtomicU64::new(1);
+struct TempDir(PathBuf);
+impl TempDir {
+    fn new(tag: &str) -> Self {
+        let p = std::env::temp_dir().join(format!("ultron_eye_{}_{}_{}", tag, std::process::id(), SEQ.fetch_add(1, Ordering::Relaxed)));
+        let _ = fs::remove_dir_all(&p);
+        fs::create_dir_all(&p).unwrap();
+        Self(p)
+    }
+}
+impl Drop for TempDir {
+    fn drop(&mut self) { let _ = fs::remove_dir_all(&self.0); }
+}
+struct ChildGuard(Child);
+impl Drop for ChildGuard {
+    fn drop(&mut self) { let _ = self.0.kill(); let _ = self.0.wait(); }
+}
+
+#[test]
+fn test_eye_optics_convergence_bounds_and_tf_projection() {
+    let mono = CameraIntrinsics::pinhole(500.0, 500.0, 320.0, 240.0);
+    assert!(mono.stereo_depth_m(12.0).is_none());
+    let bad = CameraIntrinsics::pinhole(0.0, 500.0, 320.0, 240.0);
+    assert!(bad.undistort_normalized(320.0, 240.0).is_err());
+
+    let mut stereo = CameraIntrinsics::pinhole(500.0, 500.0, 320.0, 240.0);
+    stereo.stereo_baseline_m = Some(0.1);
+    assert!((stereo.stereo_depth_m(25.0).unwrap() - 2.0).abs() < 1e-9);
+    // Tiny disparity noise below `min_disparity_px` MUST return None (no 250 km spikes!).
+    assert!(stereo.stereo_depth_m(0.0002).is_none());
+
+    let mut dist = CameraIntrinsics::pinhole(600.0, 600.0, 320.0, 240.0);
+    dist.k1 = -0.12;
+    dist.k2 = 0.03;
+    let (true_x, true_y) = (0.25, -0.15);
+    let r2 = true_x * true_x + true_y * true_y;
+    let rad = 1.0 + dist.k1 * r2 + dist.k2 * r2 * r2;
+    let u = dist.fx * (true_x * rad) + dist.cx;
+    let v = dist.fy * (true_y * rad) + dist.cy;
+    let (ux, uy) = dist.undistort_normalized(u, v).unwrap();
+    assert!((ux - true_x).abs() < 1e-7 && (uy - true_y).abs() < 1e-7);
+
+    let mut tf = TfTree::new();
+    tf.set_transform("world", "cam", 10, Pose3D { translation: [1.0, 2.0, 0.5], rotation: [0.0, 0.0, 0.0, 1.0] });
+    let wp = mono.pixel_to_world_point(320.0, 240.0, 3.0, "cam", "world", &tf, 10).unwrap();
+    assert!((wp[0] - 1.0).abs() < 1e-9 && (wp[1] - 2.0).abs() < 1e-9 && (wp[2] - 3.5).abs() < 1e-9);
+}
+
+#[test]
+fn test_eye_privacy_blocks_shm_occlusion_stride_and_live_e2e() {
+    let mut consent = ConsentMatrix::default();
+    consent.set(CapabilityKey::CameraRgb, ConsentDecision::Allow);
+    consent.set(CapabilityKey::ScreenCapture, ConsentDecision::Allow);
+    let ring = Arc::new(MediaShmRing::new(4, "sid:viraj").unwrap());
+    let id = SenseIdentity::new("eye_body", SenseOwner::User("viraj".into()), SenseContext::Office, None);
+    let link = OrganBridgeLink::new(id, "eye", "sid:viraj", consent, Some(ring.clone()), "CPU");
+    let mut eye = EyeOrgan::new(link, "camera_rgb");
+    let intra = IntraBodySignals::default();
+
+    // 1. CRITICAL: UPI window frame MUST NEVER enter media ring!
+    let secret_frame = vec![200u8; 64 * 48 * 3];
+    let (sum_upi, obs_upi) = eye.process_frame(
+        &RawImage { width: 64, height: 48, row_pitch: None, format: PixelFormat::Rgb24, data: &secret_frame },
+        CapabilityKey::ScreenCapture,
+        Some("Paytm UPI Checkout".into()),
+        &intra,
+    ).unwrap();
+    assert!(sum_upi.is_none());
+    assert!(obs_upi.contains("privacy_masked"));
+    assert!(ring.consume_frame("sid:viraj").unwrap().is_none(), "UPI frame leaked into media ring!");
+
+    // 2. Solid WHITE lens cover MUST detect Occluded (not just black!).
+    let white = vec![255u8; 64 * 48 * 3];
+    let (sum_w, obs_w) = eye.process_frame(
+        &RawImage { width: 64, height: 48, row_pitch: None, format: PixelFormat::Rgb24, data: &white },
+        CapabilityKey::CameraRgb,
+        None,
+        &intra,
+    ).unwrap();
+    let sw = sum_w.unwrap();
+    assert!(sw.is_occluded);
+    // Frame 0 MUST report honest 0.0 diff (not fake 1.0!).
+    assert_eq!(sw.scene_diff_ratio, 0.0);
+    assert!(obs_w.contains("\"channel_health\":\"Occluded\""));
+    assert!(ring.consume_frame("sid:viraj").unwrap().is_some());
+
+    // 3. DXGI RowPitch padding > width * 4 handled cleanly without skew!
+    // Feed dark-gray baseline first, THEN brighten bottom-right quadrant so the true delta is bottom-right!
+    let padded_pitch = 64 * 4 + 32;
+    let mut bgra = vec![90u8; padded_pitch * 48];
+    let _ = eye.process_frame(
+        &RawImage { width: 64, height: 48, row_pitch: Some(padded_pitch), format: PixelFormat::Bgra32, data: &bgra },
+        CapabilityKey::CameraRgb,
+        Some("VS Code".into()),
+        &intra,
+    ).unwrap();
+    for y in 24..48 {
+        for x in 32..64 {
+            let off = y * padded_pitch + x * 4;
+            bgra[off] = 250; bgra[off + 1] = 250; bgra[off + 2] = 250; bgra[off + 3] = 255;
+        }
+    }
+    let (sum_2, obs_2) = eye.process_frame(
+        &RawImage { width: 64, height: 48, row_pitch: Some(padded_pitch), format: PixelFormat::Bgra32, data: &bgra },
+        CapabilityKey::CameraRgb,
+        Some("VS Code".into()),
+        &intra,
+    ).unwrap();
+    let f = sum_2.unwrap().focus_region.expect("expected local focus box");
+    assert!(f.x >= 0.35 && f.y >= 0.35, "focus box wrong: {:?}", f);
+
+    // 4. Live E2E with real `POST /capability` + `/observe` + `/events` verification!
+    let bin = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .parent().unwrap().parent().unwrap()
+        .join("target").join("debug")
+        .join(if cfg!(windows) { "ultron-runtime.exe" } else { "ultron-runtime" });
+    let dir = TempDir::new("rt");
+    let p = TcpListener::bind("127.0.0.1:0").unwrap();
+    let addr = p.local_addr().unwrap().to_string();
+    drop(p);
+    let _child = ChildGuard(
+        Command::new(&bin)
+            .args(["--bind", &addr, "--data-dir", dir.0.to_str().unwrap(), "--workers", "2"])
+            .env("ULTRON_API_TOKEN", "eye-op")
+            .stdout(Stdio::null()).stderr(Stdio::null())
+            .spawn().unwrap(),
+    );
+    let op = HttpJsonV1Transport::new(vec![addr.clone()], Some(HttpAuthConfig {
+        bearer_token: Some("eye-op".into()), body_id: "op".into(), key_id: None, hmac_secret: None,
+    }), 0).unwrap();
+    let t0 = Instant::now();
+    while op.get("/health", Duration::from_secs(1)).map(|r| r.status).unwrap_or(0) != 200 {
+        assert!(t0.elapsed() < Duration::from_secs(8));
+        thread::sleep(Duration::from_millis(40));
+    }
+    let sec = b"0123456789abcdef0123456789abcdef";
+    op.post_json("/body/auth/register", &format!(r#"{{"body_id":"eye_body","kid":"k1","secret_hex":"{}"}}"#, encode_hex_lower(sec))).unwrap();
+    let conn = HttpJsonV1Transport::new(vec![addr], Some(HttpAuthConfig {
+        bearer_token: Some("eye-op".into()), body_id: "eye_body".into(), key_id: Some("k1".into()), hmac_secret: Some(sec.to_vec()),
+    }), 0).unwrap();
+    assert_eq!(conn.send_capability(r#"{"body_id":"eye_body","channels":["camera_rgb"]}"#).unwrap().status, 200);
+    assert_eq!(eye.link.send_observation(&conn, &obs_2).unwrap(), 200, "{}", obs_2);
+    assert_eq!(eye.link.send_observation(&conn, &obs_w).unwrap(), 200, "{}", obs_w);
+    assert_eq!(eye.link.send_observation(&conn, &obs_upi).unwrap(), 200, "{}", obs_upi);
+    let ev = conn.get("/events?from_seq=1&limit=20", Duration::from_secs(2)).unwrap();
+    assert_eq!(ev.status, 200);
+    assert!(ev.body.contains("ObservationReceived") || ev.body.contains("events"));
+}

@@ -1,0 +1,12 @@
+{
+  "profile_id": "jetson",
+  "expected_organs": ["eye", "ear", "mouth"],
+  "default_channels": ["camera_rgb", "camera_depth", "mic_ambient", "thermal"],
+  "default_primitives": ["speak_tts", "relay_command"],
+  "power_profile": "edge_gpu",
+  "thermal_limits_c": { "warm": 65.0, "hot": 75.0, "critical": 85.0, "emergency": 92.0 },
+  "max_fps_by_tier": { "normal": 30, "warm": 15, "hot": 6, "critical": 0 },
+  "default_context": "industrial",
+  "auth_mode": "hmac_sha256",
+  "consent_defaults": { "speaker_tts": "allow", "irreversible_actuation": "deny" }
+}

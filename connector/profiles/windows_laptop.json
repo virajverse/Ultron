@@ -1,0 +1,21 @@
+{
+  "profile_id": "windows_laptop",
+  "expected_organs": ["eye", "ear", "mouth", "manipulator"],
+  "default_channels": ["screen_capture", "camera_rgb", "mic_ambient", "mic_stt", "accessibility_ui", "clipboard_read"],
+  "default_primitives": ["mouse_move", "mouse_click", "key_type", "speak_tts", "launch_app"],
+  "power_profile": "balanced",
+  "thermal_limits_c": { "warm": 70.0, "hot": 78.0, "critical": 85.0, "emergency": 92.0 },
+  "max_fps_by_tier": { "normal": 30, "warm": 15, "hot": 5, "critical": 0 },
+  "default_context": "office",
+  "auth_mode": "hmac_sha256",
+  "consent_defaults": {
+    "camera_rgb": "ask",
+    "screen_capture": "ask",
+    "mic_ambient": "allow",
+    "mic_stt": "ask",
+    "speaker_tts": "allow",
+    "mouse_keyboard": "ask",
+    "accessibility_ui": "ask",
+    "irreversible_actuation": "deny"
+  }
+}

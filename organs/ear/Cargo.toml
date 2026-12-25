@@ -1,0 +1,9 @@
+[package]
+name = "ultron-organ-ear"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+ultron-organ-common = { path = "../common" }
+ultron-connector = { path = "../../connector" }

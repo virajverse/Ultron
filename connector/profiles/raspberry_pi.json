@@ -1,0 +1,12 @@
+{
+  "profile_id": "raspberry_pi",
+  "expected_organs": ["eye", "ear"],
+  "default_channels": ["camera_rgb", "mic_ambient", "gpio_sensors", "thermal"],
+  "default_primitives": ["gpio_write", "halt"],
+  "power_profile": "low_power",
+  "thermal_limits_c": { "warm": 60.0, "hot": 70.0, "critical": 78.0, "emergency": 84.0 },
+  "max_fps_by_tier": { "normal": 10, "warm": 5, "hot": 2, "critical": 0 },
+  "default_context": "office",
+  "auth_mode": "hmac_sha256",
+  "consent_defaults": { "irreversible_actuation": "deny" }
+}

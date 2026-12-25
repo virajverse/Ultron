@@ -1,0 +1,20 @@
+{
+  "profile_id": "android_phone",
+  "expected_organs": ["eye", "ear", "mouth", "manipulator"],
+  "default_channels": ["camera_rgb", "screen_capture", "mic_ambient", "mic_stt", "imu", "location_gps", "notifications_read"],
+  "default_primitives": ["tap", "swipe", "key_type", "speak_tts", "open_app"],
+  "power_profile": "battery_aware",
+  "thermal_limits_c": { "warm": 38.0, "hot": 42.0, "critical": 47.0, "emergency": 52.0 },
+  "max_fps_by_tier": { "normal": 15, "warm": 8, "hot": 3, "critical": 0 },
+  "default_context": "public",
+  "auth_mode": "hmac_sha256",
+  "consent_defaults": {
+    "camera_rgb": "ask",
+    "screen_capture": "ask",
+    "location_gps": "ask",
+    "notifications_read": "ask",
+    "sms_comms": "deny",
+    "speaker_tts": "allow",
+    "irreversible_actuation": "deny"
+  }
+}

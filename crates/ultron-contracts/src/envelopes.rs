@@ -208,6 +208,7 @@ pub struct LanguageOutboundSpec {
     pub explicit_unknowns: Vec<String>,
     pub caveats: Vec<String>,
     pub question_to_ask: Option<String>,
+    pub target_body_selection: Option<BodyId>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
