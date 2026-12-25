@@ -58,6 +58,7 @@ use crate::math_depth::{
     ClaimEvidence, check_continuous_confounding, discover_causal_dag, fit_ode_euler,
     fit_polynomial_bic,
 };
+use crate::vision_track::{VisualDetection, VisualObjectTracker};
 use crate::meaning::{ConstructedMeaning, construct_meaning_with_lexicon};
 use crate::memory::EpisodicMemory;
 use crate::metacognition::MetacognitionEngine;
@@ -121,6 +122,7 @@ pub struct BrainKernel {
     lexicon: LexiconEngine,
     creator_auth: CreatorAuthGuard,
     eligibility: EligibilityBuffer,
+    visual_tracker: VisualObjectTracker,
     last_observed_features: FeatureMap,
     last_entity_features: BTreeMap<EntityId, FeatureMap>,
     numeric_history: Vec<(MonotonicTick, BTreeMap<String, f64>)>,
@@ -176,6 +178,7 @@ impl BrainKernel {
             lexicon: LexiconEngine::new(),
             creator_auth: CreatorAuthGuard::default(),
             eligibility: EligibilityBuffer::new(6),
+            visual_tracker: VisualObjectTracker::new(),
             last_observed_features: FeatureMap::new(),
             last_entity_features: BTreeMap::new(),
             numeric_history: Vec::new(),
@@ -521,6 +524,7 @@ impl BrainKernel {
         let creator_auth = CreatorAuthGuard::read_state(&mut d)?;
         let eligibility = EligibilityBuffer::read_state(&mut d)?;
         d.ensure_eof()?;
+        let visual_tracker = VisualObjectTracker::rebuild_from_world(&world.snapshot());
 
         let safety_thr = priors.safety_bypass_threshold;
         let mut kernel = Self {
@@ -544,6 +548,7 @@ impl BrainKernel {
             lexicon,
             creator_auth,
             eligibility,
+            visual_tracker,
             last_observed_features,
             last_entity_features,
             numeric_history,
@@ -585,6 +590,12 @@ impl BrainKernel {
         }
         self.world
             .replay_event(stamped.seq, stamped.tick, &stamped.event);
+        if matches!(
+            &stamped.event,
+            KernelEvent::WorldEntityUpserted(ev) if ev.entity_id.as_str().starts_with("vis_track:")
+        ) {
+            self.visual_tracker = VisualObjectTracker::rebuild_from_world(&self.world.snapshot());
+        }
         self.identity.replay_event(&stamped.event);
         self.memory.replay_event(stamped.tick, &stamped.event);
         self.knowledge.replay_event(&stamped.event);
@@ -690,6 +701,10 @@ impl BrainKernel {
 
     pub fn lexicon(&self) -> &LexiconEngine {
         &self.lexicon
+    }
+
+    pub fn visual_tracker(&self) -> &VisualObjectTracker {
+        &self.visual_tracker
     }
 
     pub fn last_entity_features(&self, entity_id: &EntityId) -> Option<&FeatureMap> {
@@ -2501,6 +2516,49 @@ impl BrainKernel {
                     faults.push(fault.clone());
                     emitted.push(self.stamp(now_tick, KernelEvent::FaultRecorded(fault)));
                 } else {
+                    let src_tag = format!("{}:{}", obs.body_identity.as_str(), obs.modality_channel);
+                    let has_vis_frame = !trust_quarantined
+                        && (concrete.contains_key("detections_count")
+                            || concrete.contains_key("det_0_label"));
+                    let vis_dets = if has_vis_frame {
+                        let mut dets = Vec::new();
+                        for idx in 0..4usize {
+                            let prefix = format!("det_{}_", idx);
+                            let Some(label) = concrete
+                                .get(&format!("{}label", prefix))
+                                .and_then(FeatureValue::as_cat)
+                                .filter(|s| !s.is_empty())
+                            else {
+                                continue;
+                            };
+                            let (Some(x1), Some(y1), Some(x2), Some(y2)) = (
+                                concrete.get(&format!("{}bbox_x1", prefix)).and_then(FeatureValue::as_num),
+                                concrete.get(&format!("{}bbox_y1", prefix)).and_then(FeatureValue::as_num),
+                                concrete.get(&format!("{}bbox_x2", prefix)).and_then(FeatureValue::as_num),
+                                concrete.get(&format!("{}bbox_y2", prefix)).and_then(FeatureValue::as_num),
+                            ) else {
+                                continue;
+                            };
+                            dets.push(VisualDetection {
+                                label: label.to_string(),
+                                bbox_norm: [x1, y1, x2, y2],
+                                confidence: concrete
+                                    .get(&format!("{}confidence", prefix))
+                                    .and_then(FeatureValue::as_num),
+                                depth_rel_norm: concrete
+                                    .get(&format!("{}depth_rel", prefix))
+                                    .and_then(FeatureValue::as_num),
+                                occluded_by: concrete
+                                    .get(&format!("{}occluded_by", prefix))
+                                    .and_then(FeatureValue::as_cat)
+                                    .filter(|s| !s.is_empty())
+                                    .map(str::to_string),
+                            });
+                        }
+                        Some(dets)
+                    } else {
+                        None
+                    };
                     let evs = self.world.commit_entity(
                         self.next_seq,
                         obs.monotonic_capture_clock,
@@ -2512,7 +2570,7 @@ impl BrainKernel {
                         status,
                         obs_conf,
                         ProvenanceId::new(obs.observation_id.as_str()),
-                        Some(format!("{}:{}", obs.body_identity.as_str(), obs.modality_channel)),
+                        Some(src_tag.clone()),
                         0.05,
                         high_stakes,
                     )?;
@@ -2551,6 +2609,120 @@ impl BrainKernel {
                             &mut emitted,
                             &mut faults,
                         )?;
+                    }
+                    if let Some(dets) = vis_dets {
+                        let already_updated_same_source_tick = self
+                            .world
+                            .snapshot()
+                            .entities
+                            .iter()
+                            .any(|(id, e)| {
+                                id.as_str().starts_with("vis_track:")
+                                    && e.last_observed_tick == now_tick
+                                    && e.source_ids.last().is_some_and(|s| s == &src_tag)
+                            });
+                        if !already_updated_same_source_tick {
+                            let (active_tracks, expired_tracks) =
+                                self.visual_tracker.update_with_expired(now_tick, &dets);
+                            for tr in active_tracks {
+                                let teid = tr.entity_id();
+                                let existing_status = self.world.entity(&teid).map(|e| e.status);
+                                if matches!(
+                                    existing_status,
+                                    Some(EpistemicStatus::Verified | EpistemicStatus::Contradicted)
+                                ) {
+                                    continue;
+                                }
+                                let t_status = if tr.confidence.is_some()
+                                    || existing_status == Some(EpistemicStatus::Observed)
+                                {
+                                    EpistemicStatus::Observed
+                                } else {
+                                    EpistemicStatus::Hypothesis
+                                };
+                                let t_conf = Reliability::new(tr.confidence.unwrap_or(0.0))
+                                    .unwrap_or(Reliability::ZERO);
+                                let mut t_attrs = BTreeMap::new();
+                                t_attrs.insert("vis_label".to_string(), tr.label.clone());
+                                t_attrs.insert("vis_depth_is_metric".to_string(), "false".to_string());
+                                t_attrs.insert(
+                                    "vis_occluded".to_string(),
+                                    if tr.is_occluded { "true" } else { "false" }.to_string(),
+                                );
+                                if let Some(ref occ) = tr.occluded_by {
+                                    t_attrs.insert("vis_occluded_by".to_string(), occ.clone());
+                                }
+                                let tevs = self.world.commit_entity(
+                                    self.next_seq,
+                                    now_tick,
+                                    teid,
+                                    WorldStratum::ExternalEnvironment,
+                                    tr.label.clone(),
+                                    t_attrs,
+                                    tr.to_features(),
+                                    t_status,
+                                    t_conf,
+                                    ProvenanceId::new(obs.observation_id.as_str()),
+                                    Some(src_tag.clone()),
+                                    0.0,
+                                    false,
+                                )?;
+                                let mut t_last_seq = None;
+                                for ev in tevs {
+                                    let s = self.stamp(now_tick, ev);
+                                    t_last_seq = Some(s.seq);
+                                    emitted.push(s);
+                                }
+                                if let Some(seq) = t_last_seq {
+                                    self.world.sync_cursor(seq, now_tick);
+                                }
+                            }
+                            for ex in expired_tracks {
+                                let teid = ex.entity_id();
+                                let existing_status = self.world.entity(&teid).map(|e| e.status);
+                                let exp_status = match existing_status {
+                                    Some(
+                                        EpistemicStatus::Observed
+                                        | EpistemicStatus::Inferred
+                                        | EpistemicStatus::Verified,
+                                    ) => EpistemicStatus::Stale,
+                                    Some(EpistemicStatus::Hypothesis) => EpistemicStatus::Superseded,
+                                    _ => continue,
+                                };
+                                let mut fm = ex.to_features();
+                                fm.insert("vis_active".into(), FeatureValue::Bool(false));
+                                let mut t_attrs = BTreeMap::new();
+                                t_attrs.insert("vis_label".to_string(), ex.label.clone());
+                                t_attrs.insert("vis_active".to_string(), "false".to_string());
+                                t_attrs.insert("vis_depth_is_metric".to_string(), "false".to_string());
+                                let t_conf = Reliability::new(ex.confidence.unwrap_or(0.0))
+                                    .unwrap_or(Reliability::ZERO);
+                                let tevs = self.world.commit_entity(
+                                    self.next_seq,
+                                    now_tick,
+                                    teid,
+                                    WorldStratum::ExternalEnvironment,
+                                    ex.label.clone(),
+                                    t_attrs,
+                                    fm,
+                                    exp_status,
+                                    t_conf,
+                                    ProvenanceId::new(obs.observation_id.as_str()),
+                                    Some(src_tag.clone()),
+                                    0.0,
+                                    false,
+                                )?;
+                                let mut t_last_seq = None;
+                                for ev in tevs {
+                                    let s = self.stamp(now_tick, ev);
+                                    t_last_seq = Some(s.seq);
+                                    emitted.push(s);
+                                }
+                                if let Some(seq) = t_last_seq {
+                                    self.world.sync_cursor(seq, now_tick);
+                                }
+                            }
+                        }
                     }
                 }
                 let post_conf = self

@@ -13,7 +13,7 @@ use std::thread;
 use std::time::Duration;
 
 const MAX_EYE_LINE_BYTES: usize = 1024 * 1024;
-const EYE_HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(90);
+const EYE_HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(120);
 const EYE_RPC_TIMEOUT: Duration = Duration::from_secs(30);
 
 use ultron_connector::json::{JsonVal, json_escape, parse_json};

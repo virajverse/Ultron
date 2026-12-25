@@ -4347,7 +4347,7 @@ fn parse_signal_payload(
                                 .map_err(|_| (400, "invalid detections_count".to_string()))?,
                             );
                             let mut label_counts: BTreeMap<String, u32> = BTreeMap::new();
-                            let mut parsed_dets: Vec<(f64, String, Option<f64>, Option<f64>, Option<String>)> = Vec::new();
+                            let mut parsed_dets: Vec<(f64, String, Option<f64>, Option<f64>, Option<String>, Option<[f64; 4]>)> = Vec::new();
                             for item in arr.iter().take(32) {
                                 let Some(dobj) = item.as_obj() else { continue; };
                                 let Some(lbl) = dobj.get("label").and_then(JsonVal::as_str).filter(|s| !s.is_empty()) else {
@@ -4367,11 +4367,30 @@ fn parse_signal_payload(
                                     .and_then(JsonVal::as_str)
                                     .filter(|s| !s.is_empty())
                                     .map(str::to_string);
+                                let bbox_opt = dobj.get("bbox_norm").and_then(JsonVal::as_arr).and_then(|ba| {
+                                    if ba.len() != 4 {
+                                        return None;
+                                    }
+                                    let b = [
+                                        ba[0].as_f64()?,
+                                        ba[1].as_f64()?,
+                                        ba[2].as_f64()?,
+                                        ba[3].as_f64()?,
+                                    ];
+                                    if b.iter().all(|v| v.is_finite() && (0.0..=1.0).contains(v))
+                                        && b[2] > b[0]
+                                        && b[3] > b[1]
+                                    {
+                                        Some(b)
+                                    } else {
+                                        None
+                                    }
+                                });
                                 let rank = conf_opt.unwrap_or(-1.0);
-                                parsed_dets.push((rank, lbl.to_string(), conf_opt, depth_opt, occ_opt));
+                                parsed_dets.push((rank, lbl.to_string(), conf_opt, depth_opt, occ_opt, bbox_opt));
                             }
                             parsed_dets.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
-                            for (idx, (_rk, lbl, conf_opt, depth_opt, occ_opt)) in parsed_dets.iter().take(4).enumerate() {
+                            for (idx, (_rk, lbl, conf_opt, depth_opt, occ_opt, bbox_opt)) in parsed_dets.iter().take(4).enumerate() {
                                 let prefix = format!("det_{}_", idx);
                                 features.insert(
                                     format!("{}label", prefix),
@@ -4384,6 +4403,21 @@ fn parse_signal_payload(
                                     )
                                     .map_err(|_| (400, "invalid det label".to_string()))?,
                                 );
+                                if let Some(b) = bbox_opt {
+                                    for (axis, val) in [("x1", b[0]), ("y1", b[1]), ("x2", b[2]), ("y2", b[3])] {
+                                        features.insert(
+                                            format!("{}bbox_{}", prefix, axis),
+                                            EpistemicValue::known(
+                                                FeatureValue::Num(val),
+                                                feat_status,
+                                                feat_conf,
+                                                ProvenanceId::new(obs_id),
+                                                tick,
+                                            )
+                                            .map_err(|_| (400, "invalid det bbox".to_string()))?,
+                                        );
+                                    }
+                                }
                                 features.insert(
                                     format!("{}confidence", prefix),
                                     match conf_opt {
@@ -4438,7 +4472,7 @@ fn parse_signal_payload(
                                     },
                                 );
                             }
-                            if let Some((_rk, lbl, conf_opt, depth_opt, occ_opt)) = parsed_dets.into_iter().next() {
+                            if let Some((_rk, lbl, conf_opt, depth_opt, occ_opt, _bbox_opt)) = parsed_dets.into_iter().next() {
                                 features.insert(
                                     "top_detection_label".to_string(),
                                     EpistemicValue::known(

@@ -22,7 +22,7 @@ use ultron_connector::command_runner::{AbortPolicyMode, CommandRunner, Executabl
 use ultron_connector::consent::{CapabilityKey, ConsentDecision, ConsentMatrix};
 use ultron_connector::coupling::IntraBodySignals;
 use ultron_connector::diagnostics::{LatencyPercentiles, OrganTelemetrySnapshot, write_rolling_report};
-use ultron_connector::discovery::{PowerRecoveryEvent, handle_power_event};
+use ultron_connector::discovery::{HotplugDebouncer, PowerRecoveryEvent, handle_power_event};
 use ultron_connector::json::{JsonVal, json_escape, parse_json};
 use ultron_connector::lifecycle::{HEARTBEAT_INTERVAL_MS, OrganFsm, OrganState};
 use ultron_connector::negotiation::{CapacityState, ThermalTier, effective_fps, negotiate_modality};
@@ -1092,6 +1092,7 @@ fn main() {
     let mut suspended = false;
     let mut last_noise_floor_db: Option<f64> = None;
     let mut last_focus_region: Option<String> = None;
+    let mut hotplug_debouncer = HotplugDebouncer::new();
 
     loop {
         if estop_latched.load(Ordering::Acquire) || is_kill_switch_pressed() {
@@ -1210,32 +1211,35 @@ fn main() {
                             recap_needed = true;
                         }
                         OsLifecycleEvent::DeviceChange(code) => {
-                            println!("hotplug WM_DEVICECHANGE wparam=0x{:x}", code);
-                            if !suspended {
-                                if dxgi.is_none()
-                                    && allow_screen
-                                    && consent.get(CapabilityKey::ScreenCapture) == ConsentDecision::Allow
-                                {
-                                    dxgi = DxgiDuplicator::open_primary().ok();
-                                    if dxgi.is_some() {
-                                        let _ = capacity.sensor_channels.try_reserve(1.0);
-                                    }
-                                }
-                                if wasapi.is_none()
-                                    && allow_mic
-                                    && consent.get(CapabilityKey::MicAmbient) == ConsentDecision::Allow
-                                {
-                                    wasapi = WasapiCapture::open_default_mic().ok();
-                                    if wasapi.is_some() {
-                                        let _ = capacity.sensor_channels.try_reserve(1.0);
-                                    }
-                                }
-                            }
-                            recap_needed = true;
+                            println!("hotplug WM_DEVICECHANGE wparam=0x{:x} (debounced)", code);
+                            hotplug_debouncer.notify("usb_hotplug", true, now_unix_ms());
                         }
                     }
                 }
             }
+        }
+        for (_dev, _plugged) in hotplug_debouncer.flush_settled(now_unix_ms()) {
+            if !suspended {
+                if dxgi.is_none()
+                    && allow_screen
+                    && consent.get(CapabilityKey::ScreenCapture) == ConsentDecision::Allow
+                {
+                    dxgi = DxgiDuplicator::open_primary().ok();
+                    if dxgi.is_some() {
+                        let _ = capacity.sensor_channels.try_reserve(1.0);
+                    }
+                }
+                if wasapi.is_none()
+                    && allow_mic
+                    && consent.get(CapabilityKey::MicAmbient) == ConsentDecision::Allow
+                {
+                    wasapi = WasapiCapture::open_default_mic().ok();
+                    if wasapi.is_some() {
+                        let _ = capacity.sensor_channels.try_reserve(1.0);
+                    }
+                }
+            }
+            recap_needed = true;
         }
         if recap_needed {
             let mut live_ch: Vec<&str> = Vec::new();

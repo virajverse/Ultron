@@ -8,7 +8,7 @@
 
 use alloc::collections::BTreeMap;
 use alloc::format;
-use alloc::string::String;
+use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
 use ultron_contracts::{EntityId, FeatureMap, FeatureValue, MonotonicTick, Sha256, safe_clamp};
@@ -58,14 +58,21 @@ impl TrackedVisualObject {
     /// Exports strictly honest typed features (`depth_is_metric = false`, zero fabricated values).
     pub fn to_features(&self) -> FeatureMap {
         let mut fm = FeatureMap::new();
+        fm.insert("vis_active".into(), FeatureValue::Bool(true));
         fm.insert("vis_label".into(), FeatureValue::Cat(self.label.clone()));
         fm.insert("vis_track_id".into(), FeatureValue::Num(self.track_id as f64));
         fm.insert("vis_hits".into(), FeatureValue::Num(self.hits as f64));
+        fm.insert("vis_missed_ticks".into(), FeatureValue::Num(self.missed_ticks as f64));
+        fm.insert("vis_last_seen_tick".into(), FeatureValue::Num(self.last_seen_tick.0 as f64));
         fm.insert("vis_occluded".into(), FeatureValue::Bool(self.is_occluded));
         fm.insert("vis_depth_is_metric".into(), FeatureValue::Bool(false));
         let [cx, cy] = self.center();
         fm.insert("vis_cx".into(), FeatureValue::Num(cx));
         fm.insert("vis_cy".into(), FeatureValue::Num(cy));
+        fm.insert("vis_bbox_x1".into(), FeatureValue::Num(self.bbox_norm[0]));
+        fm.insert("vis_bbox_y1".into(), FeatureValue::Num(self.bbox_norm[1]));
+        fm.insert("vis_bbox_x2".into(), FeatureValue::Num(self.bbox_norm[2]));
+        fm.insert("vis_bbox_y2".into(), FeatureValue::Num(self.bbox_norm[3]));
         fm.insert("vis_vx".into(), FeatureValue::Num(self.velocity_norm[0]));
         fm.insert("vis_vy".into(), FeatureValue::Num(self.velocity_norm[1]));
         if let Some(c) = self.confidence.filter(|x| x.is_finite()) {
@@ -145,6 +152,84 @@ impl VisualObjectTracker {
         self.tracks.get(&track_id)
     }
 
+    /// Reconstructs active tracks from `SingleWorld` `vis_track:<id>` entities on snapshot/WAL
+    /// restore so object IDs survive cold restarts with zero snapshot-format change!
+    pub fn rebuild_from_world(snap: &crate::world::WorldSnapshot) -> Self {
+        let mut next_track_id = 0u64;
+        let mut tracks = BTreeMap::new();
+        for (eid, ent) in snap.entities.iter() {
+            let Some(rest) = eid.as_str().strip_prefix("vis_track:") else {
+                continue;
+            };
+            let Ok(tid) = rest.parse::<u64>() else {
+                continue;
+            };
+            if tid > next_track_id {
+                next_track_id = tid;
+            }
+            if matches!(
+                ent.status,
+                ultron_contracts::EpistemicStatus::Stale | ultron_contracts::EpistemicStatus::Superseded
+            ) || ent.features.get("vis_active").and_then(FeatureValue::as_bool) == Some(false)
+            {
+                continue;
+            }
+            let get_num = |k: &str| ent.features.get(k).and_then(FeatureValue::as_num);
+            let Some(x1) = get_num("vis_bbox_x1") else { continue; };
+            let Some(y1) = get_num("vis_bbox_y1") else { continue; };
+            let Some(x2) = get_num("vis_bbox_x2") else { continue; };
+            let Some(y2) = get_num("vis_bbox_y2") else { continue; };
+            let bbox = [x1, y1, x2, y2];
+            if !valid_bbox(bbox) {
+                continue;
+            }
+            let label = ent
+                .features
+                .get("vis_label")
+                .and_then(FeatureValue::as_cat)
+                .unwrap_or(&ent.label)
+                .to_string();
+            let vx = get_num("vis_vx").unwrap_or(0.0);
+            let vy = get_num("vis_vy").unwrap_or(0.0);
+            let hits = get_num("vis_hits").map(|h| h.max(1.0) as u64).unwrap_or(1);
+            let missed_ticks = get_num("vis_missed_ticks").map(|m| m.max(0.0) as u64).unwrap_or(0);
+            let last_seen_tick = get_num("vis_last_seen_tick")
+                .map(|t| MonotonicTick(t.max(0.0) as u64))
+                .unwrap_or(ent.last_observed_tick);
+            let is_occ = ent
+                .features
+                .get("vis_occluded")
+                .and_then(FeatureValue::as_bool)
+                .unwrap_or(false);
+            let occ_by = ent
+                .features
+                .get("vis_occluded_by")
+                .and_then(FeatureValue::as_cat)
+                .map(str::to_string);
+            let conf = get_num("vis_confidence").filter(|c| c.is_finite() && (0.0..=1.0).contains(c));
+            let depth = get_num("vis_depth_rel_norm").filter(|d| d.is_finite() && (0.0..=1.0).contains(d));
+            if tracks.len() < MAX_VISUAL_TRACKS {
+                tracks.insert(
+                    tid,
+                    TrackedVisualObject {
+                        track_id: tid,
+                        label,
+                        bbox_norm: bbox,
+                        velocity_norm: [vx, vy],
+                        confidence: conf,
+                        depth_rel_norm: depth,
+                        occluded_by: occ_by,
+                        last_seen_tick,
+                        hits,
+                        missed_ticks,
+                        is_occluded: is_occ,
+                    },
+                );
+            }
+        }
+        Self { next_track_id, tracks }
+    }
+
     /// Updates tracker with normalized detections observed at `tick`.
     /// Returns active tracks sorted by `track_id` (including occluded tracks retained for object permanence).
     pub fn update(
@@ -152,6 +237,16 @@ impl VisualObjectTracker {
         tick: MonotonicTick,
         detections: &[VisualDetection],
     ) -> Vec<TrackedVisualObject> {
+        self.update_with_expired(tick, detections).0
+    }
+
+    /// Updates tracker and returns `(active_tracks, expired_tracks)` so callers can mark
+    /// retired `vis_track:<id>` entities `Stale`/`Superseded` in `SingleWorld` without losing `next_track_id`.
+    pub fn update_with_expired(
+        &mut self,
+        tick: MonotonicTick,
+        detections: &[VisualDetection],
+    ) -> (Vec<TrackedVisualObject>, Vec<TrackedVisualObject>) {
         let mut matched_tracks: BTreeMap<u64, bool> = BTreeMap::new();
         let mut assigned_dets = alloc::vec![false; detections.len()];
 
@@ -235,8 +330,11 @@ impl VisualObjectTracker {
                 }
             }
         }
+        let mut expired = Vec::new();
         for tid in drop_ids {
-            self.tracks.remove(&tid);
+            if let Some(tr) = self.tracks.remove(&tid) {
+                expired.push(tr);
+            }
         }
 
         // Spawn new tracks for unmatched valid detections (bounded to MAX_VISUAL_TRACKS).
@@ -255,7 +353,9 @@ impl VisualObjectTracker {
                     })
                     .map(|(&id, _)| id)
                 {
-                    self.tracks.remove(&evict_id);
+                    if let Some(tr) = self.tracks.remove(&evict_id) {
+                        expired.push(tr);
+                    }
                 }
             }
             self.next_track_id = self.next_track_id.saturating_add(1);
@@ -280,7 +380,7 @@ impl VisualObjectTracker {
             );
         }
 
-        self.tracks.values().cloned().collect()
+        (self.tracks.values().cloned().collect(), expired)
     }
 
     pub fn hash_into(&self, h: &mut Sha256) {
