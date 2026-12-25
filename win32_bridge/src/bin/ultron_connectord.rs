@@ -28,10 +28,11 @@ use ultron_connector::organ_memory::{LinkHwStats, OrganHwPreset, OrganMemoryStor
 use ultron_connector::registry::{BodyProfile, SenseContext, SenseIdentity, SenseOwner};
 use ultron_connector::sensory_bridge::SaliencyGate;
 use ultron_connector::time_sync::TimeSync;
-use ultron_connector::transport::{HttpAuthConfig, HttpJsonV1Transport};
+use ultron_connector::transport::{ConnectorTransport, HttpAuthConfig, HttpJsonV1Transport};
 use ultron_connector::wire::{MsgType, now_unix_ms, now_unix_ns};
 use ultron_organ_common::OrganBridgeLink;
 use ultron_organ_ear::EarOrgan;
+use ultron_organ_ear::local_ml_sidecar::{EarMlSidecar, EarSidecarConfig};
 use ultron_organ_ear::vad::VadState;
 use ultron_organ_eye::EyeOrgan;
 use ultron_organ_manipulator::ManipulatorOrgan;
@@ -270,6 +271,13 @@ fn main() {
     let mut voice_name = String::from("en-US-ChristopherNeural");
     let mut piper_exe_path = PathBuf::from(r"E:\ULTRON\models\piper\piper\piper.exe");
     let mut piper_model_path = PathBuf::from(r"E:\ULTRON\models\piper\voices\en_US-lessac-medium.onnx");
+    let mut enable_ear_sidecar = false;
+    let mut ear_python_exe = PathBuf::from(r"E:\Taliyo Tech\VirajVerse\Brain_Mind\.venv\Scripts\python.exe");
+    let ear_script_path = PathBuf::from(r"E:\ULTRON\organs\ear\sidecar\ear_ml_sidecar.py");
+    let mut ear_vad_model = PathBuf::from(r"E:\ULTRON\models\ear\silero_vad\silero_vad_v6.onnx");
+    let mut ear_whisper_model = PathBuf::from(r"E:\ULTRON\models\ear\faster-whisper-tiny");
+    let mut ear_whisper_device = String::from("auto");
+    let mut ear_whisper_lang: Option<String> = None;
     let mut sample_interval_ms = 500u64;
 
     let mut i = 0;
@@ -286,6 +294,12 @@ fn main() {
             "--voice" if i + 1 < args.len() => { voice_name = args[i + 1].clone(); i += 2; }
             "--piper-exe" if i + 1 < args.len() => { piper_exe_path = PathBuf::from(&args[i + 1]); i += 2; }
             "--piper-model" if i + 1 < args.len() => { piper_model_path = PathBuf::from(&args[i + 1]); i += 2; }
+            "--ear-sidecar" => { enable_ear_sidecar = true; i += 1; }
+            "--ear-python" if i + 1 < args.len() => { ear_python_exe = PathBuf::from(&args[i + 1]); i += 2; }
+            "--vad-model" if i + 1 < args.len() => { ear_vad_model = PathBuf::from(&args[i + 1]); i += 2; }
+            "--whisper-model" if i + 1 < args.len() => { ear_whisper_model = PathBuf::from(&args[i + 1]); i += 2; }
+            "--whisper-device" if i + 1 < args.len() => { ear_whisper_device = args[i + 1].clone(); i += 2; }
+            "--whisper-lang" if i + 1 < args.len() => { ear_whisper_lang = Some(args[i + 1].clone()); i += 2; }
             "--allow-screen" => { allow_screen = true; i += 1; }
             "--allow-mic" => { allow_mic = true; i += 1; }
             "--allow-actuate" => { allow_actuate = true; i += 1; }
@@ -559,6 +573,33 @@ fn main() {
         None,
     )
     .expect("valid ear config");
+    let mut ear_sidecar = if enable_ear_sidecar && wasapi.is_some() {
+        match EarMlSidecar::spawn(&EarSidecarConfig {
+            python_exe: ear_python_exe,
+            script_path: ear_script_path,
+            vad_model: ear_vad_model,
+            whisper_model: ear_whisper_model,
+            device: ear_whisper_device,
+            language_hint: ear_whisper_lang,
+        }) {
+            Ok(sc) => Some(sc),
+            Err(e) => {
+                eprintln!("warning: Ear ML sidecar failed to start (continuing with DSP-only ear): {}", e);
+                None
+            }
+        }
+    } else {
+        None
+    };
+    let ear_ep_str = ear_sidecar
+        .as_ref()
+        .map(|s| s.active_ep.clone())
+        .unwrap_or_else(|| "none".to_string());
+    let mut ear_speech_buf: Vec<u8> = Vec::new();
+    let mut ear_in_speech = false;
+    let mut ear_silence_chunks = 0u32;
+    let ear_max_speech_bytes = (ear_sr as usize).saturating_mul(2).saturating_mul(5);
+    let mut ear_stt_sent = 0u64;
     let mut mouth = MouthOrgan::new(OrganBridgeLink::new(
         base_id.clone(),
         "mouth",
@@ -628,7 +669,7 @@ fn main() {
     );
 
     println!(
-        "ultron_connectord started body={} endpoint={} logical={}x{} dxgi={} wasapi={} shm={} voice_plugin={} piper={} watcher={}",
+        "ultron_connectord started body={} endpoint={} logical={}x{} dxgi={} wasapi={} shm={} voice_plugin={} piper={} ear_sidecar={} ear_ep={} watcher={}",
         body_id,
         endpoint,
         lw,
@@ -638,6 +679,8 @@ fn main() {
         kernel_shm.is_some(),
         voice_plugin_url.is_some(),
         piper_attached,
+        ear_sidecar.is_some(),
+        ear_ep_str,
         os_watcher.is_some()
     );
 
@@ -695,6 +738,12 @@ fn main() {
                     match ev {
                         OsLifecycleEvent::PowerSuspend => {
                             let _ = handle_power_event(PowerRecoveryEvent::Suspend, &mut f, &mut id, now_unix_ms());
+                            ear_speech_buf.clear();
+                            ear_in_speech = false;
+                            ear_silence_chunks = 0;
+                            if let Some(ref mut sc) = ear_sidecar {
+                                let _ = sc.reset_vad();
+                            }
                         }
                         OsLifecycleEvent::PowerResume => {
                             let _ = handle_power_event(PowerRecoveryEvent::Resume, &mut f, &mut id, now_unix_ms());
@@ -1207,6 +1256,87 @@ fn main() {
                                     );
                                 }
                             }
+                            // Offline Silero VAD v6 + faster-whisper speech segmentation (strictly consent-gated).
+                            let mut drop_sidecar = false;
+                            if let Some(ref mut sc) = ear_sidecar {
+                                match sc.vad_speech_prob_le(&pcm, ear_sr) {
+                                    Ok(prob) => {
+                                        let allow_feed = !intra.mouth_speaking || vad_state != VadState::Silence;
+                                        if prob >= 0.50 && allow_feed {
+                                            let rem = ear_max_speech_bytes.saturating_sub(ear_speech_buf.len());
+                                            let take = pcm.len().min(rem) & !1;
+                                            if take > 0 {
+                                                ear_speech_buf.extend_from_slice(&pcm[..take]);
+                                            }
+                                            ear_in_speech = !ear_speech_buf.is_empty();
+                                            ear_silence_chunks = 0;
+                                        } else if ear_in_speech {
+                                            if prob < 0.35 {
+                                                ear_silence_chunks = ear_silence_chunks.saturating_add(1);
+                                            }
+                                            if ear_silence_chunks < 2 && ear_speech_buf.len() < ear_max_speech_bytes {
+                                                let rem = ear_max_speech_bytes.saturating_sub(ear_speech_buf.len());
+                                                let take = pcm.len().min(rem) & !1;
+                                                if take > 0 {
+                                                    ear_speech_buf.extend_from_slice(&pcm[..take]);
+                                                }
+                                            }
+                                        }
+                                        let should_flush = ear_in_speech
+                                            && (ear_silence_chunks >= 2 || ear_speech_buf.len() >= ear_max_speech_bytes);
+                                        if should_flush {
+                                            let seg = std::mem::take(&mut ear_speech_buf);
+                                            ear_in_speech = false;
+                                            ear_silence_chunks = 0;
+                                            let _ = sc.reset_vad();
+                                            match sc.transcribe_pcm_le(&seg, ear_sr) {
+                                                Ok(hyp) if !hyp.text.is_empty() => {
+                                                    match ear.build_language_inbound_json(&hyp, &intra) {
+                                                        Ok(lang_json) => {
+                                                            match transport.post_json("/language/inbound", &lang_json) {
+                                                                Ok(resp) => {
+                                                                    println!(
+                                                                        "ear_stt text={:?} conf={:?} status={}",
+                                                                        hyp.text, hyp.confidence, resp.status
+                                                                    );
+                                                                    if resp.status == 200 || resp.status == 202 {
+                                                                        ear_stt_sent += 1;
+                                                                    }
+                                                                }
+                                                                Err(e) => eprintln!("warning: ear_stt POST failed: {}", e),
+                                                            }
+                                                        }
+                                                        Err(e) => eprintln!("warning: ear_stt blocked: {}", e),
+                                                    }
+                                                }
+                                                Ok(_) => {}
+                                                Err(e) => {
+                                                    eprintln!("warning: ear_stt transcribe failed: {}", e);
+                                                    drop_sidecar = true;
+                                                }
+                                            }
+                                        }
+                                    }
+                                    Err(e) => {
+                                        eprintln!("warning: ear_vad failed (disabling sidecar): {}", e);
+                                        drop_sidecar = true;
+                                    }
+                                }
+                            }
+                            if drop_sidecar {
+                                ear_speech_buf.clear();
+                                ear_in_speech = false;
+                                ear_silence_chunks = 0;
+                                ear_sidecar = None;
+                            }
+                        } else if ear_in_speech || !ear_speech_buf.is_empty() {
+                            // Never retain buffered audio after consent revocation or privacy masking!
+                            ear_speech_buf.clear();
+                            ear_in_speech = false;
+                            ear_silence_chunks = 0;
+                            if let Some(ref mut sc) = ear_sidecar {
+                                let _ = sc.reset_vad();
+                            }
                         }
                         if vad_state == VadState::Speech && mouth.speaking_flag.load(Ordering::Acquire) {
                             mouth.trigger_barge_in();
@@ -1314,7 +1444,7 @@ fn main() {
         let _ = omem.save_atomic(&omem_path);
     }
     println!(
-        "ultron_connectord stopped cleanly screen_obs={} audio_obs={} outcomes={} dpi={:.2}x{:.2} skipped_static={} nonce={}",
-        sent_obs, audio_obs, outcomes_sent, dpi.scale_x, dpi.scale_y, saliency.skipped_duplicates, transport.current_nonce()
+        "ultron_connectord stopped cleanly screen_obs={} audio_obs={} ear_stt={} outcomes={} dpi={:.2}x{:.2} skipped_static={} nonce={}",
+        sent_obs, audio_obs, ear_stt_sent, outcomes_sent, dpi.scale_x, dpi.scale_y, saliency.skipped_duplicates, transport.current_nonce()
     );
 }

@@ -132,3 +132,102 @@ fn test_ear_honest_aec_alarm_bypass_stereo_and_privacy() {
     assert!(obsd.contains("consent_revoked"));
     assert!(ring_d.consume_frame("sid:viraj").unwrap().is_none());
 }
+
+#[test]
+fn test_real_offline_silero_vad_and_faster_whisper_roundtrip() {
+    use std::path::PathBuf;
+    use ultron_organ_ear::local_ml_sidecar::{EarMlSidecar, EarSidecarConfig};
+
+    let py = PathBuf::from(r"E:\Taliyo Tech\VirajVerse\Brain_Mind\.venv\Scripts\python.exe");
+    let script = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("sidecar").join("ear_ml_sidecar.py");
+    let vad = PathBuf::from(r"E:\ULTRON\models\ear\silero_vad\silero_vad_v6.onnx");
+    let whisper = PathBuf::from(r"E:\ULTRON\models\ear\faster-whisper-tiny");
+    let piper_exe = PathBuf::from(r"E:\ULTRON\models\piper\piper\piper.exe");
+    let piper_en = PathBuf::from(r"E:\ULTRON\models\piper\voices\en_US-lessac-medium.onnx");
+    if !(py.is_file() && script.is_file() && vad.is_file() && whisper.is_dir() && piper_exe.is_file() && piper_en.is_file()) {
+        return;
+    }
+
+    // Generate real offline English speech via Piper (zero speaker blast, zero internet!).
+    let tmp_wav = std::env::temp_dir().join(format!("ultron_ear_rt_{}.wav", std::process::id()));
+    let mut p = std::process::Command::new(&piper_exe)
+        .args(["--model", piper_en.to_str().unwrap(), "--output_file", tmp_wav.to_str().unwrap()])
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .unwrap();
+    {
+        use std::io::Write;
+        let mut sin = p.stdin.take().unwrap();
+        sin.write_all(b"Hello Viraj, the offline ear system is listening now.\n").unwrap();
+    }
+    assert!(p.wait().unwrap().success());
+    let wav_bytes = std::fs::read(&tmp_wav).unwrap();
+    let _ = std::fs::remove_file(&tmp_wav);
+    assert!(wav_bytes.len() > 20_000, "unexpected tiny wav: {}", wav_bytes.len());
+    // Standard 16-bit mono PCM WAV payload after 44-byte header (22050 Hz).
+    let speech_pcm = &wav_bytes[44..];
+
+    let mut sidecar = EarMlSidecar::spawn(&EarSidecarConfig {
+        python_exe: py,
+        script_path: script,
+        vad_model: vad,
+        whisper_model: whisper,
+        device: "auto".to_string(),
+        language_hint: Some("en".to_string()),
+    })
+    .expect("spawn EarMlSidecar");
+    assert!(sidecar.vad_ready, "Silero VAD failed to load");
+    assert!(sidecar.stt_ready, "faster-whisper failed to load");
+
+    // 1. Silence -> low Silero speech probability.
+    let silence = vec![0u8; 3200]; // 100 ms @ 16 kHz i16
+    let p_sil = sidecar.vad_speech_prob_le(&silence, 16_000).unwrap();
+    assert!(p_sil < 0.25, "expected silence < 0.25, got {}", p_sil);
+
+    // 2. Real speech -> high Silero speech probability.
+    sidecar.reset_vad().unwrap();
+    let p_sp = sidecar.vad_speech_prob_le(speech_pcm, 22_050).unwrap();
+    assert!(p_sp > 0.50, "expected real speech > 0.50, got {}", p_sp);
+
+    // 3. Real offline Whisper transcription -> honest Hypothesis!
+    let hyp = sidecar.transcribe_pcm_le(speech_pcm, 22_050).unwrap();
+    println!(
+        "VAD_SIL={:.4} VAD_SPEECH={:.4} WHISPER_EP={} CONF={:?} LANG={:?} TEXT='{}'",
+        p_sil, p_sp, sidecar.active_ep, hyp.confidence, hyp.language, hyp.text
+    );
+    let low = hyp.text.to_ascii_lowercase();
+    assert!(
+        low.contains("hello") && low.contains("listening"),
+        "unexpected transcript: '{}' (ep={})",
+        hyp.text,
+        sidecar.active_ep
+    );
+    if let Some(c) = hyp.confidence {
+        assert!((0.0..=1.0).contains(&c));
+    }
+    // Verify consent gating on `build_language_inbound_json`.
+    let denied_ear = EarOrgan::new(
+        OrganBridgeLink::new(
+            SenseIdentity::new("ear_priv", SenseOwner::SelfOwned, SenseContext::Office, None),
+            "ear", "sid:viraj", ConsentMatrix::default(), None, "CPU",
+        ),
+        "mic_ambient", 16_000, 512, None,
+    ).unwrap();
+    assert!(denied_ear.build_language_inbound_json(&hyp, &IntraBodySignals::default()).is_err());
+
+    let mut allow_c = ConsentMatrix::default();
+    allow_c.set(CapabilityKey::MicAmbient, ConsentDecision::Allow);
+    let ok_ear = EarOrgan::new(
+        OrganBridgeLink::new(
+            SenseIdentity::new("ear_ok", SenseOwner::SelfOwned, SenseContext::Office, None),
+            "ear", "sid:viraj", allow_c, None, "CPU",
+        ),
+        "mic_ambient", 16_000, 512, None,
+    ).unwrap();
+    let body = ok_ear.build_language_inbound_json(&hyp, &IntraBodySignals::default()).unwrap();
+    assert!(body.contains("\"is_external_claim\":true"));
+    // Payment context MUST block transcript emission even if MicAmbient is Allow!
+    assert!(ok_ear.build_language_inbound_json(&hyp, &IntraBodySignals { context: SenseContext::Payment, ..IntraBodySignals::default() }).is_err());
+}

@@ -1,0 +1,264 @@
+"""Isolated 100% offline Ear ML sidecar (Silero VAD v6 ONNX + faster-whisper).
+
+Protocol: newline-delimited JSON on stdin/stdout (no TCP port, no internet!).
+- Forces HF_HUB_OFFLINE=1 & TRANSFORMERS_OFFLINE=1 + local_files_only=True.
+- Never stores world/episodic memory and never executes commands.
+- Emits raw fallible speech probability (VAD) and TranscriptHypothesis (STT).
+"""
+
+import argparse
+import base64
+import ctypes
+import gc
+import json
+import math
+import os
+import sys
+
+os.environ["HF_HUB_OFFLINE"] = "1"
+os.environ["TRANSFORMERS_OFFLINE"] = "1"
+
+import numpy as np
+import onnxruntime as ort
+from faster_whisper import WhisperModel
+
+
+class SileroVadOnnx:
+    def __init__(self, model_path: str):
+        opts = ort.SessionOptions()
+        opts.intra_op_num_threads = 1
+        opts.inter_op_num_threads = 1
+        self.session = ort.InferenceSession(
+            model_path,
+            sess_options=opts,
+            providers=["CPUExecutionProvider"],
+        )
+        inputs = {i.name: i.shape for i in self.session.get_inputs()}
+        self.input_names = set(inputs.keys())
+        in_shape = inputs.get("input", [1, 512])
+        last_dim = in_shape[-1] if isinstance(in_shape, (list, tuple)) and in_shape else 512
+        self.expected_len = int(last_dim) if isinstance(last_dim, int) and last_dim > 0 else 512
+        self.win = 512
+        self.ctx_len = max(0, self.expected_len - self.win)
+        self.context = np.zeros(self.ctx_len, dtype=np.float32) if self.ctx_len > 0 else None
+
+        if "state" in self.input_names:
+            self.mode = "v5_state"
+            st_shape = inputs["state"]
+            self.state = np.zeros(tuple(int(d) if isinstance(d, int) else 1 for d in st_shape), dtype=np.float32)
+            self.sr_arr = np.array(16000, dtype=np.int64) if "sr" in self.input_names else None
+        else:
+            self.mode = "hc"
+            h_shape = inputs.get("h", [2, 1, 64])
+            c_shape = inputs.get("c", [2, 1, 64])
+            self.h = np.zeros(tuple(int(d) if isinstance(d, int) else 1 for d in h_shape), dtype=np.float32)
+            self.c = np.zeros(tuple(int(d) if isinstance(d, int) else 1 for d in c_shape), dtype=np.float32)
+            self.sr_arr = np.array(16000, dtype=np.int64) if "sr" in self.input_names else None
+
+    def reset(self):
+        if self.context is not None:
+            self.context.fill(0.0)
+        if self.mode == "v5_state":
+            self.state.fill(0.0)
+        else:
+            self.h.fill(0.0)
+            self.c.fill(0.0)
+
+    def prob_16k(self, pcm_f32: np.ndarray) -> float:
+        if pcm_f32.size == 0:
+            return 0.0
+        win = self.win
+        max_p = 0.0
+        for off in range(0, pcm_f32.size, win):
+            chunk = pcm_f32[off : off + win]
+            if chunk.size < win:
+                padded = np.zeros(win, dtype=np.float32)
+                padded[: chunk.size] = chunk
+                chunk = padded
+            if self.context is not None:
+                x = np.concatenate([self.context, chunk]).reshape(1, self.expected_len).astype(np.float32, copy=False)
+                self.context = chunk[-self.ctx_len :].copy()
+            else:
+                x = chunk.reshape(1, win).astype(np.float32, copy=False)
+            if self.mode == "v5_state":
+                feeds = {"input": x, "state": self.state}
+                if self.sr_arr is not None:
+                    feeds["sr"] = self.sr_arr
+                out, self.state = self.session.run(None, feeds)
+            else:
+                feeds = {"input": x, "h": self.h, "c": self.c}
+                if self.sr_arr is not None:
+                    feeds["sr"] = self.sr_arr
+                out, self.h, self.c = self.session.run(None, feeds)
+            p = float(np.asarray(out).reshape(-1)[0])
+            if math.isfinite(p) and p > max_p:
+                max_p = p
+        return max(0.0, min(1.0, max_p))
+
+
+def resample_to_16k(samples: np.ndarray, src_sr: int) -> np.ndarray:
+    if src_sr == 16000 or samples.size == 0:
+        return samples.astype(np.float32, copy=False)
+    ratio = 16000.0 / float(src_sr)
+    out_len = max(1, int(round(samples.size * ratio)))
+    xp = np.linspace(0.0, 1.0, num=samples.size, endpoint=False)
+    xnew = np.linspace(0.0, 1.0, num=out_len, endpoint=False)
+    return np.interp(xnew, xp, samples).astype(np.float32)
+
+
+def _cuda12_cublas_available() -> tuple[bool, str]:
+    if sys.platform == "win32":
+        try:
+            ctypes.WinDLL("cublas64_12.dll")
+            return True, ""
+        except OSError as exc:
+            return False, f"cublas64_12.dll unavailable: {exc}"
+    return True, ""
+
+
+def load_whisper(model_dir: str, prefer_device: str):
+    candidates = []
+    fallback_reasons = []
+    if prefer_device in ("auto", "cuda"):
+        ok, reason = _cuda12_cublas_available()
+        if ok:
+            candidates.extend([("cuda", "float16"), ("cuda", "int8_float16")])
+        else:
+            fallback_reasons.append(f"cuda skipped: {reason}")
+    candidates.append(("cpu", "int8"))
+    last_err = None
+    probe = np.zeros(3200, dtype=np.float32)
+    cuda_fatal = False
+    for dev, ct in candidates:
+        if dev == "cuda" and cuda_fatal:
+            continue
+        m = None
+        try:
+            m = WhisperModel(model_dir, device=dev, compute_type=ct, local_files_only=True)
+            # Execute a tiny probe transcribe so lazy CUDA errors trigger honest fallback immediately.
+            segs, _ = m.transcribe(probe, beam_size=1, vad_filter=False, condition_on_previous_text=False)
+            for _ in segs:
+                pass
+            return m, f"{dev}:{ct}", fallback_reasons
+        except Exception as exc:
+            last_err = exc
+            msg = str(exc)
+            fallback_reasons.append(f"{dev}:{ct}: {msg}")
+            if dev == "cuda":
+                low = msg.lower()
+                if any(k in low for k in ("cublas", "cudnn", "dll", "library", "cuda", "no kernel image")):
+                    # Avoid Windows ctranslate2 deadlock when opening a second CUDA context after a DLL/CUDA fault.
+                    cuda_fatal = True
+            if m is not None:
+                del m
+                gc.collect()
+    raise RuntimeError(f"failed to load offline whisper from {model_dir}: {last_err}")
+
+
+def emit(obj: dict):
+    sys.stdout.write(json.dumps(obj, ensure_ascii=False) + "\n")
+    sys.stdout.flush()
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--vad-model", required=True)
+    ap.add_argument("--whisper-model", required=True)
+    ap.add_argument("--device", default="auto", choices=["auto", "cuda", "cpu"])
+    args = ap.parse_args()
+
+    vad = SileroVadOnnx(args.vad_model)
+    whisper_model = None
+    active_ep = "cpu:onnx_vad_only"
+    whisper_err = None
+    ep_fallbacks = []
+    try:
+        whisper_model, active_ep, ep_fallbacks = load_whisper(args.whisper_model, args.device)
+    except Exception as exc:
+        whisper_err = str(exc)
+
+    emit(
+        {
+            "ok": True,
+            "ready": True,
+            "vad_ready": True,
+            "stt_ready": whisper_model is not None,
+            "active_ep": active_ep,
+            "ep_fallbacks": ep_fallbacks,
+            "stt_error": whisper_err,
+            "model_id": os.path.basename(os.path.normpath(args.whisper_model)),
+        }
+    )
+
+    for line in sys.stdin:
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            req = json.loads(line)
+            op = req.get("op")
+            if op == "shutdown":
+                emit({"ok": True, "bye": True})
+                break
+            if op == "reset_vad":
+                vad.reset()
+                emit({"ok": True})
+                continue
+            if op not in ("vad", "transcribe"):
+                emit({"ok": False, "error": f"unknown op '{op}'"})
+                continue
+            pcm_b64 = req.get("pcm_b64", "")
+            sr = int(req.get("sample_rate_hz", 16000))
+            if sr < 8000 or sr > 192000:
+                emit({"ok": False, "error": f"invalid sample_rate_hz {sr}"})
+                continue
+            raw = base64.b64decode(pcm_b64.encode("ascii"), validate=True)
+            if len(raw) % 2 != 0:
+                emit({"ok": False, "error": "odd PCM byte length"})
+                continue
+            pcm = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
+            pcm16 = resample_to_16k(pcm, sr)
+            if op == "vad":
+                prob = vad.prob_16k(pcm16)
+                emit({"ok": True, "speech_prob": prob})
+                continue
+            if whisper_model is None:
+                emit({"ok": False, "error": f"stt unavailable: {whisper_err}"})
+                continue
+            lang_hint = req.get("language") or None
+            segs, info = whisper_model.transcribe(
+                pcm16,
+                language=lang_hint,
+                beam_size=1,
+                vad_filter=False,
+                condition_on_previous_text=False,
+            )
+            texts = []
+            logprobs = []
+            for seg in segs:
+                t = (seg.text or "").strip()
+                if t:
+                    texts.append(t)
+                lp = getattr(seg, "avg_logprob", None)
+                if isinstance(lp, (int, float)) and math.isfinite(lp):
+                    logprobs.append(float(lp))
+            full_text = " ".join(texts).strip()
+            conf = None
+            if logprobs:
+                mean_lp = sum(logprobs) / len(logprobs)
+                conf = max(0.0, min(1.0, math.exp(mean_lp)))
+            emit(
+                {
+                    "ok": True,
+                    "text": full_text,
+                    "language": getattr(info, "language", None),
+                    "confidence": conf,
+                    "active_ep": active_ep,
+                }
+            )
+        except Exception as exc:
+            emit({"ok": False, "error": str(exc)})
+
+
+if __name__ == "__main__":
+    main()

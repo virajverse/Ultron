@@ -6,6 +6,7 @@
 
 pub mod cochlea;
 pub mod fft;
+pub mod local_ml_sidecar;
 pub mod spatial;
 pub mod stt;
 pub mod vad;
@@ -205,5 +206,39 @@ impl EarOrgan {
             is_crit,
         )?;
         Ok((Some(feat), vad_state, obs))
+    }
+
+    /// Formats a fallible `TranscriptHypothesis` for `POST /language/inbound` (strictly `is_external_claim: true`,
+    /// enforcing live `MicAmbient` consent and privacy masking BEFORE emitting any transcript text!).
+    pub fn build_language_inbound_json(
+        &self,
+        hyp: &crate::stt::TranscriptHypothesis,
+        intra: &IntraBodySignals,
+    ) -> Result<String, String> {
+        let coup = self.link.coupling_now(intra);
+        if coup.mask_screen_and_ocr {
+            return Err("transcript blocked by privacy_masked context".to_string());
+        }
+        match self
+            .link
+            .check_capture_consent_in_context(CapabilityKey::MicAmbient, intra.context, None)
+        {
+            PrivacyCheck::Permitted => {}
+            PrivacyCheck::Masked { reason, .. } | PrivacyCheck::Denied { reason } => {
+                return Err(format!("transcript blocked by consent/privacy: {}", reason));
+            }
+        }
+        let conf_json = hyp
+            .confidence
+            .filter(|c| c.is_finite())
+            .map(|c| json_num(c.clamp(0.0, 1.0)))
+            .unwrap_or_else(|| "null".to_string());
+        let src_obs = format!("ear_stt_{}_{}", self.link.identity.body_id, now_unix_ns());
+        Ok(format!(
+            "{{\"source_observation\":{},\"surface_text\":{},\"candidate_propositions\":[],\"ambiguity_markers\":[],\"encoding_confidence\":{},\"is_question\":false,\"is_external_claim\":true}}",
+            json_escape(&src_obs),
+            json_escape(&hyp.text),
+            conf_json,
+        ))
     }
 }
