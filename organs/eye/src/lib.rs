@@ -4,6 +4,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod local_vision_sidecar;
 pub mod optics;
 pub mod retina;
 pub mod teacher;
@@ -189,5 +190,70 @@ impl EyeOrgan {
             false,
         )?;
         Ok((Some(summary), obs))
+    }
+
+    /// Consent-gated Vision ML variant: NEVER invokes `teacher` on masked/denied/Payment/Bedroom
+    /// frames! Appends fallible `detections[]` only when capture is permitted and not occluded.
+    pub fn process_frame_with_teacher(
+        &mut self,
+        img: &RawImage<'_>,
+        capability: CapabilityKey,
+        active_window_title: Option<String>,
+        intra: &IntraBodySignals,
+        teacher: Option<&mut dyn crate::teacher::VisionTeacher>,
+    ) -> Result<(Option<RetinaSummary>, Vec<crate::teacher::VisionDetection>, String), String> {
+        let (sum_opt, obs) = self.process_frame(img, capability, active_window_title, intra)?;
+        let permitted = match sum_opt {
+            Some(ref s) => !s.is_occluded,
+            None => false,
+        };
+        if !permitted {
+            return Ok((sum_opt, Vec::new(), obs));
+        }
+        let Some(t) = teacher else {
+            return Ok((sum_opt, Vec::new(), obs));
+        };
+        let dets = t.detect(img)?;
+        if dets.is_empty() {
+            return Ok((sum_opt, dets, obs));
+        }
+        let det_json: Vec<String> = dets
+            .iter()
+            .map(|d| {
+                let c_json = d
+                    .confidence
+                    .filter(|c| c.is_finite())
+                    .map(|c| json_num(c.clamp(0.0, 1.0)))
+                    .unwrap_or_else(|| "null".to_string());
+                format!(
+                    "{{\"label\":{},\"confidence\":{},\"bbox_norm\":[{},{},{},{}]}}",
+                    json_escape(&d.label),
+                    c_json,
+                    json_num(d.bbox_norm[0]),
+                    json_num(d.bbox_norm[1]),
+                    json_num(d.bbox_norm[2]),
+                    json_num(d.bbox_norm[3]),
+                )
+            })
+            .collect();
+        // Inject `detections` cleanly into the observation's `features` JSON object.
+        let marker = "\"focus_peak_delta\":";
+        let enriched = if let Some(pos) = obs.find(marker) {
+            if let Some(end_rel) = obs[pos..].find('}') {
+                let end = pos + end_rel;
+                format!(
+                    "{},\"vision_ep\":{},\"detections\":[{}]{}",
+                    &obs[..end],
+                    json_escape(t.execution_provider()),
+                    det_json.join(","),
+                    &obs[end..]
+                )
+            } else {
+                obs
+            }
+        } else {
+            obs
+        };
+        Ok((sum_opt, dets, enriched))
     }
 }

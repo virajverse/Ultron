@@ -167,3 +167,62 @@ fn test_eye_privacy_blocks_shm_occlusion_stride_and_live_e2e() {
     assert_eq!(ev.status, 200);
     assert!(ev.body.contains("ObservationReceived") || ev.body.contains("events"));
 }
+
+#[test]
+fn test_eye_ml_sidecar_privacy_gate_and_real_yolov8_probe() {
+    use ultron_organ_eye::local_vision_sidecar::{EyeMlSidecar, EyeSidecarConfig};
+    use ultron_organ_eye::teacher::VisionTeacher;
+
+    let py = PathBuf::from(r"E:\Taliyo Tech\VirajVerse\Brain_Mind\.venv\Scripts\python.exe");
+    let script = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("sidecar").join("eye_ml_sidecar.py");
+    let model = PathBuf::from(r"E:\Taliyo Tech\VirajVerse\Brain_Mind\models\weights\vision\yolov8x.pt");
+    if !(py.is_file() && script.is_file() && model.is_file()) {
+        return;
+    }
+
+    let mut sidecar = EyeMlSidecar::spawn(&EyeSidecarConfig {
+        python_exe: py,
+        script_path: script,
+        model_path: model,
+        device: "auto".to_string(),
+        conf_threshold: 0.35,
+        imgsz: 320,
+    })
+    .expect("spawn EyeMlSidecar");
+    println!("EYE_VISION_EP={} MODEL={}", sidecar.active_ep, sidecar.model_id);
+    assert!(sidecar.execution_provider() == "CUDA" || sidecar.execution_provider() == "CPU");
+
+    // 1. Direct inference on padded BGRA image must succeed without crash or skew.
+    let stride = 64 * 4 + 16;
+    let mut bgra = vec![40u8; stride * 64];
+    for y in 10..54 {
+        for x in 10..54 {
+            let o = y * stride + x * 4;
+            bgra[o] = 180; bgra[o + 1] = 120; bgra[o + 2] = 60; bgra[o + 3] = 255;
+        }
+    }
+    let img = RawImage { width: 64, height: 64, row_pitch: Some(stride), format: PixelFormat::Bgra32, data: &bgra };
+    let dets = sidecar.detect(&img).expect("YOLO detect");
+    println!("EYE_DETS_COUNT={}", dets.len());
+
+    // 2. Payment / UPI context MUST NEVER invoke VisionTeacher!
+    let mut allow_c = ConsentMatrix::default();
+    allow_c.set(CapabilityKey::ScreenCapture, ConsentDecision::Allow);
+    let mut eye = EyeOrgan::new(
+        OrganBridgeLink::new(
+            SenseIdentity::new("eye_priv", SenseOwner::User("viraj".into()), SenseContext::Office, None),
+            "eye", "sid:viraj", allow_c, None, sidecar.execution_provider(),
+        ),
+        "screen_capture",
+    );
+    let (sum_upi, dets_upi, obs_upi) = eye.process_frame_with_teacher(
+        &img,
+        CapabilityKey::ScreenCapture,
+        Some("HDFC NetBanking Payment".into()),
+        &IntraBodySignals { context: SenseContext::Payment, ..IntraBodySignals::default() },
+        Some(&mut sidecar),
+    ).unwrap();
+    assert!(sum_upi.is_none());
+    assert!(dets_upi.is_empty());
+    assert!(obs_upi.contains("privacy_masked"));
+}

@@ -2152,6 +2152,7 @@ impl UltronRuntime {
         }
         self.record_faults(&out.faults);
         self.record_persisted_events(out.emitted_events.len());
+        self.enqueue_outbound(None, out.outbound_comm.clone());
         Ok(step_output_to_json(
             tick,
             &out,
@@ -2504,6 +2505,10 @@ impl UltronRuntime {
                     return Err((500, e.detail));
                 }
                 self.record_persisted_events(step_out.emitted_events.len());
+                self.enqueue_outbound(
+                    step_out.outbound_intents.iter().cloned(),
+                    step_out.outbound_comm.clone(),
+                );
                 let rejected: Vec<String> = dec_out
                     .rejected_alternatives
                     .iter()

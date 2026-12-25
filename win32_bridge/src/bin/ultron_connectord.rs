@@ -21,12 +21,16 @@ use std::time::{Duration, Instant};
 use ultron_connector::command_runner::{AbortPolicyMode, CommandRunner, ExecutableCommand};
 use ultron_connector::consent::{CapabilityKey, ConsentDecision, ConsentMatrix};
 use ultron_connector::coupling::IntraBodySignals;
+use ultron_connector::diagnostics::{LatencyPercentiles, OrganTelemetrySnapshot, write_rolling_report};
 use ultron_connector::discovery::{PowerRecoveryEvent, handle_power_event};
 use ultron_connector::json::{JsonVal, json_escape, parse_json};
 use ultron_connector::lifecycle::{HEARTBEAT_INTERVAL_MS, OrganFsm, OrganState};
+use ultron_connector::negotiation::{CapacityState, ThermalTier, effective_fps, negotiate_modality};
 use ultron_connector::organ_memory::{LinkHwStats, OrganHwPreset, OrganMemoryStore};
+use ultron_connector::plugin_host::{PluginChannelHealth, SidecarPlugin};
 use ultron_connector::registry::{BodyProfile, SenseContext, SenseIdentity, SenseOwner};
 use ultron_connector::sensory_bridge::SaliencyGate;
+use ultron_connector::tf_tree::{Pose3D, TfTree};
 use ultron_connector::time_sync::TimeSync;
 use ultron_connector::transport::{ConnectorTransport, HttpAuthConfig, HttpJsonV1Transport};
 use ultron_connector::wire::{MsgType, now_unix_ms, now_unix_ns};
@@ -35,6 +39,8 @@ use ultron_organ_ear::EarOrgan;
 use ultron_organ_ear::local_ml_sidecar::{EarMlSidecar, EarSidecarConfig};
 use ultron_organ_ear::vad::VadState;
 use ultron_organ_eye::EyeOrgan;
+use ultron_organ_eye::local_vision_sidecar::{EyeMlSidecar, EyeSidecarConfig};
+use ultron_organ_eye::teacher::VisionTeacher;
 use ultron_organ_manipulator::ManipulatorOrgan;
 use ultron_organ_manipulator::trajectory::{Point2D, WorkspaceBounds2D};
 use ultron_organ_mouth::edge_plugin::{EdgeTtsPluginConfig, HybridMouthSynth};
@@ -278,6 +284,15 @@ fn main() {
     let mut ear_whisper_model = PathBuf::from(r"E:\ULTRON\models\ear\faster-whisper-tiny");
     let mut ear_whisper_device = String::from("auto");
     let mut ear_whisper_lang: Option<String> = None;
+    let mut enable_eye_sidecar = false;
+    let mut eye_python_exe = PathBuf::from(r"E:\Taliyo Tech\VirajVerse\Brain_Mind\.venv\Scripts\python.exe");
+    let eye_script_path = PathBuf::from(r"E:\ULTRON\organs\eye\sidecar\eye_ml_sidecar.py");
+    let mut eye_model_path = PathBuf::from(
+        r"E:\Taliyo Tech\VirajVerse\Brain_Mind\models\weights\vision\yolov8x.pt",
+    );
+    let mut eye_device = String::from("auto");
+    let mut thermal_c: Option<f64> = None;
+    let mut plugin_specs: Vec<String> = Vec::new();
     let mut sample_interval_ms = 500u64;
 
     let mut i = 0;
@@ -300,6 +315,12 @@ fn main() {
             "--whisper-model" if i + 1 < args.len() => { ear_whisper_model = PathBuf::from(&args[i + 1]); i += 2; }
             "--whisper-device" if i + 1 < args.len() => { ear_whisper_device = args[i + 1].clone(); i += 2; }
             "--whisper-lang" if i + 1 < args.len() => { ear_whisper_lang = Some(args[i + 1].clone()); i += 2; }
+            "--eye-sidecar" => { enable_eye_sidecar = true; i += 1; }
+            "--eye-python" if i + 1 < args.len() => { eye_python_exe = PathBuf::from(&args[i + 1]); i += 2; }
+            "--eye-model" if i + 1 < args.len() => { eye_model_path = PathBuf::from(&args[i + 1]); i += 2; }
+            "--eye-device" if i + 1 < args.len() => { eye_device = args[i + 1].clone(); i += 2; }
+            "--thermal-c" if i + 1 < args.len() => { thermal_c = args[i + 1].parse::<f64>().ok(); i += 2; }
+            "--plugin" if i + 1 < args.len() => { plugin_specs.push(args[i + 1].clone()); i += 2; }
             "--allow-screen" => { allow_screen = true; i += 1; }
             "--allow-mic" => { allow_mic = true; i += 1; }
             "--allow-actuate" => { allow_actuate = true; i += 1; }
@@ -564,6 +585,148 @@ fn main() {
         OrganBridgeLink::new(base_id.clone(), "eye", "local", consent.clone(), None, "CPU"),
         "screen_capture",
     );
+    let mut eye_sidecar = if enable_eye_sidecar && dxgi.is_some() {
+        match EyeMlSidecar::spawn(&EyeSidecarConfig {
+            python_exe: eye_python_exe,
+            script_path: eye_script_path,
+            model_path: eye_model_path,
+            device: eye_device,
+            conf_threshold: 0.35,
+            imgsz: 640,
+        }) {
+            Ok(sc) => Some(sc),
+            Err(e) => {
+                eprintln!("warning: Eye ML sidecar failed to start (continuing DSP-only): {}", e);
+                None
+            }
+        }
+    } else {
+        None
+    };
+    let eye_ep_str = eye_sidecar
+        .as_ref()
+        .map(|s| s.active_ep.clone())
+        .unwrap_or_else(|| "none".to_string());
+    if let Some(ref sc) = eye_sidecar {
+        eye.link.active_ep = sc.execution_provider().to_string();
+    }
+
+    // Wire `negotiation` (`CapacityState`, modality honesty, thermal governor),
+    // `tf_tree` (synced with `/body/calibration`), `plugin_host`, and `diagnostics`!
+    let mut capacity = CapacityState::new(4096.0, 4096.0, 100.0, 16.0);
+    if dxgi.is_some() {
+        let _ = capacity.sensor_channels.try_reserve(1.0);
+    }
+    if wasapi.is_some() {
+        let _ = capacity.sensor_channels.try_reserve(1.0);
+    }
+    let avail_mods: Vec<&str> = {
+        let mut m = Vec::new();
+        if dxgi.is_some() { m.push("screen_capture"); }
+        if wasapi.is_some() { m.push("mic_ambient"); }
+        m
+    };
+    let depth_neg = negotiate_modality("depth_map", &avail_mods, false);
+    let thermal_tier = thermal_c.map(|t| ThermalTier::evaluate(t, &profile.thermal_limits_c));
+    let thermal_str = thermal_tier
+        .map(ThermalTier::as_str)
+        .unwrap_or("UNKNOWN")
+        .to_string();
+    let max_fps_base = (1000 / sample_interval_ms.max(50)).max(1) as u32;
+    let target_fps = match thermal_tier {
+        Some(tier) => effective_fps(max_fps_base, max_fps_base, tier, max_fps_base, max_fps_base),
+        None => max_fps_base,
+    };
+    let effective_interval_ms = if target_fps == 0 {
+        sample_interval_ms.max(1000)
+    } else {
+        (1000 / target_fps as u64).max(sample_interval_ms)
+    };
+
+    let mut tf_tree = TfTree::new();
+    let mut tf_edges_count = 1usize;
+    tf_tree.set_transform("world", &body_id, now_unix_ns(), Pose3D::IDENTITY);
+    let sync_tf_from_runtime = |tf: &mut TfTree, t: &HttpJsonV1Transport, count: &mut usize| {
+        if let Ok(resp) = t.get("/body/calibration", Duration::from_secs(2)) {
+            if resp.status == 200 {
+                if let Ok(v) = parse_json(&resp.body) {
+                    if let Some(arr) = v
+                        .as_obj()
+                        .and_then(|o| o.get("calibrations"))
+                        .and_then(JsonVal::as_arr)
+                    {
+                        for item in arr {
+                            let Some(o) = item.as_obj() else { continue; };
+                            let Some(child) = o.get("body_id").and_then(JsonVal::as_str) else { continue; };
+                            let parent = o
+                                .get("parent_frame")
+                                .and_then(JsonVal::as_str)
+                                .unwrap_or("world");
+                            let tr = o.get("translation").and_then(JsonVal::as_arr);
+                            let translation = match tr {
+                                Some(a) if a.len() == 3 => [
+                                    a[0].as_f64().unwrap_or(0.0),
+                                    a[1].as_f64().unwrap_or(0.0),
+                                    a[2].as_f64().unwrap_or(0.0),
+                                ],
+                                _ => [0.0, 0.0, 0.0],
+                            };
+                            let rotation = match o.get("rotation_rpy_deg").and_then(JsonVal::as_arr) {
+                                Some(a) if a.len() == 3 => {
+                                    let (hr, hp, hy) = (
+                                        a[0].as_f64().unwrap_or(0.0).to_radians() * 0.5,
+                                        a[1].as_f64().unwrap_or(0.0).to_radians() * 0.5,
+                                        a[2].as_f64().unwrap_or(0.0).to_radians() * 0.5,
+                                    );
+                                    let (sr, cr) = hr.sin_cos();
+                                    let (sp, cp) = hp.sin_cos();
+                                    let (sy, cy) = hy.sin_cos();
+                                    [
+                                        sr * cp * cy - cr * sp * sy,
+                                        cr * sp * cy + sr * cp * sy,
+                                        cr * cp * sy - sr * sp * cy,
+                                        cr * cp * cy + sr * sp * sy,
+                                    ]
+                                }
+                                _ => match o.get("rotation_quat").and_then(JsonVal::as_arr) {
+                                    Some(a) if a.len() == 4 => [
+                                        a[0].as_f64().unwrap_or(0.0),
+                                        a[1].as_f64().unwrap_or(0.0),
+                                        a[2].as_f64().unwrap_or(0.0),
+                                        a[3].as_f64().unwrap_or(1.0),
+                                    ],
+                                    _ => [0.0, 0.0, 0.0, 1.0],
+                                },
+                            };
+                            tf.set_transform(parent, child, now_unix_ns(), Pose3D { translation, rotation });
+                            *count += 1;
+                        }
+                    }
+                }
+            }
+        }
+    };
+    sync_tf_from_runtime(&mut tf_tree, transport.as_ref(), &mut tf_edges_count);
+
+    // Crash-isolated out-of-process `ULTF` sidecar plugins (`--plugin id:channel:program[:arg...]`).
+    let mut plugins: Vec<SidecarPlugin> = Vec::new();
+    let mut plugin_reported_down: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+    for spec in &plugin_specs {
+        let parts: Vec<&str> = spec.split(':').collect();
+        if parts.len() >= 3 {
+            let pid = parts[0];
+            let ch = parts[1];
+            let prog = parts[2];
+            let pargs: Vec<&str> = parts[3..].to_vec();
+            let _ = capacity.sensor_channels.try_reserve(1.0);
+            plugins.push(SidecarPlugin::spawn(pid, ch, prog, &pargs));
+        } else {
+            eprintln!("warning: ignoring malformed --plugin spec '{}' (expected id:channel:program[:args])", spec);
+        }
+    }
+    let mut rtt_percentiles = LatencyPercentiles::default();
+    let mut diag_seq = 0u64;
+    let diag_dir = data_dir.join("diagnostics");
     let ear_sr = wasapi.as_ref().map(|w| w.info.sample_rate_hz).unwrap_or(16_000);
     let mut ear = EarOrgan::new(
         OrganBridgeLink::new(base_id.clone(), "ear", "local", consent.clone(), None, "CPU"),
@@ -669,7 +832,7 @@ fn main() {
     );
 
     println!(
-        "ultron_connectord started body={} endpoint={} logical={}x{} dxgi={} wasapi={} shm={} voice_plugin={} piper={} ear_sidecar={} ear_ep={} watcher={}",
+        "ultron_connectord started body={} endpoint={} logical={}x{} dxgi={} wasapi={} shm={} voice_plugin={} piper={} ear_sidecar={} ear_ep={} eye_sidecar={} eye_ep={} plugins={} tf_edges={} thermal={} target_fps={} depth_supported={} watcher={}",
         body_id,
         endpoint,
         lw,
@@ -681,6 +844,13 @@ fn main() {
         piper_attached,
         ear_sidecar.is_some(),
         ear_ep_str,
+        eye_sidecar.is_some(),
+        eye_ep_str,
+        plugins.len(),
+        tf_edges_count,
+        thermal_str,
+        target_fps,
+        depth_neg.supported,
         os_watcher.is_some()
     );
 
@@ -773,6 +943,7 @@ fn main() {
                 ch_json.join(",")
             );
             let _ = transport.send_capability(&recap_body);
+            sync_tf_from_runtime(&mut tf_tree, transport.as_ref(), &mut tf_edges_count);
         }
 
         // Synchronize live `SenseIdentity`, `ConsentMatrix`, and `TimeSync` into all 4 organs (zero stale forks!).
@@ -915,8 +1086,11 @@ fn main() {
                         continue;
                     };
 
-                    if effect == "set_online_tts" {
-                        let parsed = match text.as_deref() {
+                    if effect == "set_online_tts" || effect.starts_with("set_online_tts=") {
+                        let raw_val = effect
+                            .strip_prefix("set_online_tts=")
+                            .or(text.as_deref());
+                        let parsed = match raw_val {
                             Some(s) if s.eq_ignore_ascii_case("true") || s == "1" => Ok(true),
                             Some(s) if s.eq_ignore_ascii_case("false") || s == "0" => Ok(false),
                             _ => Err("invalid_online_tts_bool"),
@@ -1362,17 +1536,25 @@ fn main() {
             }
         }
 
-        // 4. Real DXGI Desktop Duplication -> `EyeOrgan` (updates live `DpiScale`!).
+        // 4. Real DXGI Desktop Duplication -> `EyeOrgan` (consent-gated `VisionTeacher` + live `DpiScale`!).
         if let Some(ref mut dup) = dxgi {
+            if thermal_tier == Some(ThermalTier::Critical) {
+                // Critical thermal governor halts screen capture (`fps_cap == 0`).
+            } else {
             match dup.capture_frame(100) {
                 Ok(DxgiCaptureOutcome::Frame(frame)) => {
                     dpi = DpiScale::from_dimensions(lw, lh, frame.width, frame.height);
-                    if let Ok((sum_opt, obs_json)) = eye.process_frame(
+                    let teacher_opt = eye_sidecar
+                        .as_mut()
+                        .map(|s| s as &mut dyn VisionTeacher);
+                    let eye_res = eye.process_frame_with_teacher(
                         &frame.as_raw_image(),
                         CapabilityKey::ScreenCapture,
                         active_title,
                         &intra,
-                    ) {
+                        teacher_opt,
+                    );
+                    if let Ok((sum_opt, _dets, obs_json)) = eye_res {
                         let is_absent = obs_json.contains("\"absent_signal\"");
                         let should_send = match sum_opt {
                             None => {
@@ -1413,12 +1595,89 @@ fn main() {
                     eprintln!("DXGI error: {}", e);
                 }
             }
+            }
         }
+
+        // 5. Crash-isolated `plugin_host` polling (`ULTF` framed sidecars).
+        for plug in &mut plugins {
+            if matches!(plug.health, PluginChannelHealth::Unavailable(_)) {
+                if plugin_reported_down.insert(plug.plugin_id.clone()) {
+                    let abs = ear.link.build_absent_observation(
+                        "plugin_channel",
+                        &plug.channel_name,
+                        CapabilityKey::ScreenCapture,
+                        "Unavailable",
+                        "sidecar_plugin_unavailable",
+                        "plugin_host",
+                        now_unix_ns(),
+                        false,
+                    );
+                    let _ = ear.link.send_observation(transport.as_ref(), &abs);
+                }
+                continue;
+            }
+            if let Some(frame) = plug.read_next_frame() {
+                let obs = ear.link.build_observation(
+                    "plugin_frame",
+                    &plug.channel_name,
+                    CapabilityKey::ScreenCapture,
+                    None,
+                    now_unix_ns(),
+                    None,
+                    ultron_connector::registry::TriggerWhy::PeriodicDiff,
+                    "plugin_host",
+                    format!("{{\"payload_bytes\":{},\"seq\":{}}}", frame.payload.len(), frame.header.body_seq),
+                    false,
+                );
+                if let Ok(j) = obs {
+                    let _ = ear.link.send_observation(transport.as_ref(), &j);
+                }
+            } else if matches!(plug.health, PluginChannelHealth::Unavailable(_)) {
+                if plugin_reported_down.insert(plug.plugin_id.clone()) {
+                    let abs = ear.link.build_absent_observation(
+                        "plugin_channel",
+                        &plug.channel_name,
+                        CapabilityKey::ScreenCapture,
+                        "Unavailable",
+                        "sidecar_plugin_fault",
+                        "plugin_host",
+                        now_unix_ns(),
+                        false,
+                    );
+                    let _ = ear.link.send_observation(transport.as_ref(), &abs);
+                }
+            }
+        }
+
         loop_counter = loop_counter.saturating_add(1);
+        if let Ok(ts) = ts_shared.lock() {
+            rtt_percentiles.record(ts.last_rtt_ms);
+        }
         if loop_counter % 5 == 0 {
             persist_nonce(transport.current_nonce());
         }
-        thread::sleep(Duration::from_millis(sample_interval_ms));
+        if loop_counter % 10 == 0 {
+            diag_seq = diag_seq.saturating_add(1);
+            let elapsed_s = start_instant.elapsed().as_secs_f64().max(0.001);
+            let (p50, _p95, _p99) = rtt_percentiles.summary();
+            let snap = OrganTelemetrySnapshot {
+                organ_id: body_id.clone(),
+                focus_region: None,
+                ignored_count: saliency.skipped_duplicates,
+                noise_floor_db: None,
+                fatigue_score: 0.0,
+                actual_fps: (sent_obs as f64) / elapsed_s,
+                target_fps: target_fps as f64,
+                calibration_drift: None,
+                thermal_tier: thermal_str.clone(),
+                rtt_ms: p50,
+                dropped_frames: 0,
+                active_ep: if eye_sidecar.is_some() { eye_ep_str.clone() } else { ear_ep_str.clone() },
+                fsm_state: "Streaming".to_string(),
+            };
+            let _ = write_rolling_report(&diag_dir, "connector", diag_seq, &snap.to_json());
+        }
+        thread::sleep(Duration::from_millis(effective_interval_ms));
     }
 
     stop.store(true, Ordering::Release);
@@ -1428,8 +1687,30 @@ fn main() {
         w.stop();
     }
     persist_nonce(transport.current_nonce());
+    for plug in &mut plugins {
+        plug.kill_and_reap();
+    }
     if let Ok(ts) = ts_shared.lock() {
         let med = ts.median_rtt_ms();
+        diag_seq = diag_seq.saturating_add(1);
+        let elapsed_s = start_instant.elapsed().as_secs_f64().max(0.001);
+        let (p50, _p95, _p99) = rtt_percentiles.summary();
+        let snap = OrganTelemetrySnapshot {
+            organ_id: body_id.clone(),
+            focus_region: None,
+            ignored_count: saliency.skipped_duplicates,
+            noise_floor_db: None,
+            fatigue_score: 0.0,
+            actual_fps: (sent_obs as f64) / elapsed_s,
+            target_fps: target_fps as f64,
+            calibration_drift: None,
+            thermal_tier: thermal_str.clone(),
+            rtt_ms: p50,
+            dropped_frames: 0,
+            active_ep: if eye_sidecar.is_some() { eye_ep_str.clone() } else { ear_ep_str.clone() },
+            fsm_state: "Stopped".to_string(),
+        };
+        let _ = write_rolling_report(&diag_dir, "connector", diag_seq, &snap.to_json());
         omem.put(
             &body_id,
             "connector",
