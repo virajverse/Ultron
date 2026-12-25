@@ -466,6 +466,8 @@ impl SpatialWorldIndex {
     }
 
     pub fn hash_into(&self, h: &mut Sha256) {
+        h.update_f64(self.voxel_size);
+        h.update_f64(self.max_speed_per_tick);
         h.update_u64(self.poses.len() as u64);
         for (id, p) in &self.poses {
             h.update_str(id.as_str());
@@ -517,21 +519,53 @@ impl SpatialWorldIndex {
     pub(crate) fn read_state(
         d: &mut ultron_contracts::BinDecoder<'_>,
     ) -> Result<Self, ultron_contracts::PortError> {
-        let mut idx = Self::new(d.read_f64()?, d.read_f64()?);
+        let voxel_size = d.read_finite_f64()?;
+        let max_speed_per_tick = d.read_finite_f64()?;
+        if voxel_size <= 0.0 || max_speed_per_tick <= 0.0 {
+            return Err(ultron_contracts::PortError {
+                adapter: "ultron-core".into(),
+                detail: "spatial index parameters must be positive and finite".into(),
+            });
+        }
+        let mut idx = Self::new(voxel_size, max_speed_per_tick);
         let poses = d.read_map(
             |de| Ok(EntityId::new(de.read_str()?)),
             |de| {
                 Ok(SpatialPose {
                     entity_id: EntityId::new(de.read_str()?),
-                    position: Vec3::from_array([de.read_f64()?, de.read_f64()?, de.read_f64()?]),
-                    velocity: Vec3::from_array([de.read_f64()?, de.read_f64()?, de.read_f64()?]),
-                    half_extents: Vec3::from_array([de.read_f64()?, de.read_f64()?, de.read_f64()?]),
+                    position: Vec3::from_array([
+                        de.read_finite_f64()?,
+                        de.read_finite_f64()?,
+                        de.read_finite_f64()?,
+                    ]),
+                    velocity: Vec3::from_array([
+                        de.read_finite_f64()?,
+                        de.read_finite_f64()?,
+                        de.read_finite_f64()?,
+                    ]),
+                    half_extents: Vec3::from_array([
+                        de.read_finite_f64()?,
+                        de.read_finite_f64()?,
+                        de.read_finite_f64()?,
+                    ]),
                     observed_tick: MonotonicTick(de.read_u64()?),
                     teleport_detected: de.read_bool()?,
                 })
             },
         )?;
+        if poses.len() > MAX_SPATIAL_ENTITIES {
+            return Err(ultron_contracts::PortError {
+                adapter: "ultron-core".into(),
+                detail: "spatial poses exceed MAX_SPATIAL_ENTITIES".into(),
+            });
+        }
         for (eid, pose) in poses {
+            if pose.half_extents.x < 0.0 || pose.half_extents.y < 0.0 || pose.half_extents.z < 0.0 {
+                return Err(ultron_contracts::PortError {
+                    adapter: "ultron-core".into(),
+                    detail: "negative spatial half_extents".into(),
+                });
+            }
             idx.insert_voxel(&eid, pose.position);
             idx.poses.insert(eid, pose);
         }

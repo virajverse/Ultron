@@ -126,7 +126,7 @@ fn mk_obs(id: &str, body: &str, entity: &str, tick: u64, flag: bool, x: f64) -> 
 }
 
 #[test]
-fn test_crc32c_standard_vector_and_all_39_kernel_event_variants_round_trip() {
+fn test_crc32c_standard_vector_and_all_43_kernel_event_variants_round_trip() {
     assert_eq!(crc32c(b"123456789"), 0xE306_9283);
 
     let mut fm = FeatureMap::new();

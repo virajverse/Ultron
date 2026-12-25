@@ -369,13 +369,28 @@ impl EpisodicMemory {
             })
         })?;
         let summaries = d.read_vec(|de| {
+            let summary_id = de.read_str()?;
+            let covered_episodes = de.read_vec(|d2| Ok(EpisodeId::new(d2.read_str()?)))?;
+            let preserved_failure_ids = de.read_vec(|d2| Ok(EpisodeId::new(d2.read_str()?)))?;
+            if preserved_failure_ids.len() > MAX_PRESERVED_FAILURES {
+                return Err(ultron_contracts::PortError {
+                    adapter: "ultron-core".into(),
+                    detail: "summary preserved_failure_ids exceeds MAX_PRESERVED_FAILURES".into(),
+                });
+            }
             Ok(CompressedSummary {
-                summary_id: de.read_str()?,
-                covered_episodes: de.read_vec(|d2| Ok(EpisodeId::new(d2.read_str()?)))?,
-                preserved_failure_ids: de.read_vec(|d2| Ok(EpisodeId::new(d2.read_str()?)))?,
+                summary_id,
+                covered_episodes,
+                preserved_failure_ids,
                 summary_note: de.read_str()?,
             })
         })?;
+        if summaries.len() > MAX_RETAINED_SUMMARIES {
+            return Err(ultron_contracts::PortError {
+                adapter: "ultron-core".into(),
+                detail: "memory summaries exceed MAX_RETAINED_SUMMARIES".into(),
+            });
+        }
         Ok(Self {
             episodes,
             summaries,

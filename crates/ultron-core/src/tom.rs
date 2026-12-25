@@ -355,7 +355,13 @@ impl TheoryOfMind {
                 };
                 let last_interaction_tick = de.read_opt(|d2| Ok(MonotonicTick(d2.read_u64()?)))?;
                 let interaction_count = de.read_u64()?;
-                let avg_gap_ticks = de.read_f64()?;
+                let avg_gap_ticks = de.read_finite_f64()?;
+                if avg_gap_ticks < 0.0 {
+                    return Err(ultron_contracts::PortError {
+                        adapter: "ultron-core".to_string(),
+                        detail: "negative avg_gap_ticks in TheoryOfMind".to_string(),
+                    });
+                }
                 let beliefs = de.read_map(
                     |d2| d2.read_str(),
                     |d2| {
@@ -367,6 +373,12 @@ impl TheoryOfMind {
                         })
                     },
                 )?;
+                if beliefs.len() > MAX_BELIEFS_PER_AGENT {
+                    return Err(ultron_contracts::PortError {
+                        adapter: "ultron-core".to_string(),
+                        detail: "agent beliefs exceed MAX_BELIEFS_PER_AGENT".to_string(),
+                    });
+                }
                 Ok(AgentModel {
                     agent_id,
                     engagement,
@@ -377,6 +389,12 @@ impl TheoryOfMind {
                 })
             },
         )?;
+        if agents.len() > MAX_AGENTS {
+            return Err(ultron_contracts::PortError {
+                adapter: "ultron-core".to_string(),
+                detail: "TheoryOfMind agents exceed MAX_AGENTS".to_string(),
+            });
+        }
         Ok(Self { agents })
     }
 }

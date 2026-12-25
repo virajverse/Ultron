@@ -296,11 +296,21 @@ impl WalStore {
         }
     }
 
+    pub fn wal_version(&self) -> u32 {
+        self.wal_version
+    }
+
     /// Appends a batch of contiguous events with a single durable `sync_data()`.
-    /// Validates all events upfront and rolls back file length on write failure.
+    /// Fails closed if `self.wal_version != FORMAT_VERSION` to prevent silent v1/v2 frame mixing.
     pub fn append_batch(&mut self, events: &[StampedEvent]) -> Result<(), PortError> {
         if events.is_empty() {
             return Ok(());
+        }
+        if self.wal_version != FORMAT_VERSION {
+            return Err(wal_err(format!(
+                "refusing to append v{} frames to legacy v{} WAL; compact/migrate to v{} first",
+                FORMAT_VERSION, self.wal_version, FORMAT_VERSION
+            )));
         }
         let mut expected_next = self.base_seq.map(|_| self.last_seq.next());
         let mut frames = Vec::with_capacity(events.len());
@@ -456,13 +466,20 @@ impl WalStore {
             .write(true)
             .open(&tmp_path)
             .map_err(|e| wal_err(format!("create temp WAL failed: {}", e)))?;
-        tmp.write_all(&build_wal_header())
-            .map_err(|e| wal_err(format!("write temp WAL header failed: {}", e)))?;
-        tmp.flush()
-            .map_err(|e| wal_err(format!("flush temp WAL failed: {}", e)))?;
-        tmp.sync_all()
-            .map_err(|e| wal_err(format!("sync temp WAL failed: {}", e)))?;
+        let write_res: Result<(), PortError> = (|| {
+            tmp.write_all(&build_wal_header())
+                .map_err(|e| wal_err(format!("write temp WAL header failed: {}", e)))?;
+            tmp.flush()
+                .map_err(|e| wal_err(format!("flush temp WAL failed: {}", e)))?;
+            tmp.sync_all()
+                .map_err(|e| wal_err(format!("sync temp WAL failed: {}", e)))?;
+            Ok(())
+        })();
         drop(tmp);
+        if let Err(e) = write_res {
+            let _ = std::fs::remove_file(&tmp_path);
+            return Err(e);
+        }
 
         // Close existing file handle before atomic rename (required on Windows NTFS).
         drop(self.file.take());
@@ -476,19 +493,62 @@ impl WalStore {
                 rename_err
             )));
         }
-        let reopened = OpenOptions::new()
-            .read(true)
-            .write(true)
-            .open(&self.path)
-            .map_err(|e| wal_err(format!("reopen compacted WAL failed: {}", e)))?;
-        self.file = Some(reopened);
+        // Reset in-memory cursor immediately after rename succeeds so reopen errors never leave stale state.
         self.base_seq = None;
         self.wal_version = FORMAT_VERSION;
         self.last_seq = CausalSeq::ZERO;
         self.next_write_offset = WAL_HEADER_LEN as u64;
         self.offsets.clear();
         self.recovery = RecoveryReport::default();
+        sync_parent_dir(&self.path);
+        let reopened = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(&self.path)
+            .map_err(|e| wal_err(format!("reopen compacted WAL failed: {}", e)))?;
+        self.file = Some(reopened);
         Ok(())
+    }
+}
+
+pub(crate) fn copy_file_synced(src: &Path, dst: &Path) -> Result<(), PortError> {
+    let mut inp = File::open(src)
+        .map_err(|e| wal_err(format!("open archive source '{}' failed: {}", src.display(), e)))?;
+    let mut out = OpenOptions::new()
+        .create(true)
+        .truncate(true)
+        .write(true)
+        .open(dst)
+        .map_err(|e| wal_err(format!("create archive temp '{}' failed: {}", dst.display(), e)))?;
+    let res: Result<(), PortError> = (|| {
+        std::io::copy(&mut inp, &mut out)
+            .map_err(|e| wal_err(format!("copy archive WAL failed: {}", e)))?;
+        out.flush()
+            .map_err(|e| wal_err(format!("flush archive WAL failed: {}", e)))?;
+        out.sync_all()
+            .map_err(|e| wal_err(format!("sync archive WAL failed: {}", e)))?;
+        Ok(())
+    })();
+    drop(out);
+    if let Err(e) = res {
+        let _ = std::fs::remove_file(dst);
+        return Err(e);
+    }
+    Ok(())
+}
+
+pub(crate) fn sync_parent_dir(path: &Path) {
+    #[cfg(unix)]
+    {
+        if let Some(parent) = path.parent() {
+            if let Ok(dir) = File::open(parent) {
+                let _ = dir.sync_all();
+            }
+        }
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = path;
     }
 }
 

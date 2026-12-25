@@ -4,7 +4,6 @@
 use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::format;
 use alloc::string::{String, ToString};
-use alloc::vec;
 use alloc::vec::Vec;
 
 use crate::epistemics::{EpistemicStatus, Reliability, ReliabilityOrUnknown};
@@ -70,7 +69,7 @@ impl BinEncoder {
     }
 
     pub fn write_bytes(&mut self, bytes: &[u8]) -> Result<(), PortError> {
-        if bytes.len() > MAX_WIRE_LEN {
+        if bytes.len() > MAX_WIRE_LEN || self.buf.len().saturating_add(bytes.len()).saturating_add(4) > MAX_WIRE_LEN {
             return Err(werr("byte slice exceeds MAX_WIRE_LEN"));
         }
         self.write_u32(bytes.len() as u32);
@@ -329,6 +328,14 @@ impl<'a> BinDecoder<'a> {
         ])))
     }
 
+    pub fn read_finite_f64(&mut self) -> Result<f64, PortError> {
+        let v = self.read_f64()?;
+        if !v.is_finite() {
+            return Err(werr("non-finite f64 in wire buffer"));
+        }
+        Ok(v)
+    }
+
     pub fn read_bytes(&mut self) -> Result<Vec<u8>, PortError> {
         let len = self.read_u32()? as usize;
         Ok(self.read_raw_bytes(len)?.to_vec())
@@ -382,7 +389,9 @@ impl<'a> BinDecoder<'a> {
         for _ in 0..len {
             let k = fk(self)?;
             let v = fv(self)?;
-            out.insert(k, v);
+            if out.insert(k, v).is_some() {
+                return Err(werr("duplicate key in wire map"));
+            }
         }
         Ok(out)
     }
@@ -397,7 +406,9 @@ impl<'a> BinDecoder<'a> {
         }
         let mut out = BTreeSet::new();
         for _ in 0..len {
-            out.insert(f(self)?);
+            if !out.insert(f(self)?) {
+                return Err(werr("duplicate item in wire set"));
+            }
         }
         Ok(out)
     }
@@ -499,9 +510,5 @@ impl<'a> BinDecoder<'a> {
         let mut out = [0u8; N];
         out.copy_from_slice(slice);
         Ok(out)
-    }
-
-    pub fn skip_zeros(count: usize) -> Vec<u8> {
-        vec![0u8; count]
     }
 }

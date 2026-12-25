@@ -1452,8 +1452,20 @@ impl SingleWorld {
                 let status = de.read_status()?;
                 let confidence = de.read_rel()?;
                 let base_confidence = de.read_rel()?;
-                let log_odds = de.read_f64()?;
+                let log_odds = de.read_finite_f64()?;
+                if !(-MAX_LOG_ODDS..=MAX_LOG_ODDS).contains(&log_odds) {
+                    return Err(ultron_contracts::PortError {
+                        adapter: "ultron-core".into(),
+                        detail: "entity log_odds out of bounds".into(),
+                    });
+                }
                 let source_ids = de.read_vec(|d2| d2.read_str())?;
+                if source_ids.len() > MAX_TRACKED_SOURCES {
+                    return Err(ultron_contracts::PortError {
+                        adapter: "ultron-core".into(),
+                        detail: "entity source_ids exceeds MAX_TRACKED_SOURCES".into(),
+                    });
+                }
                 let source_overflow_bloom = [
                     de.read_u64()?,
                     de.read_u64()?,
@@ -1462,7 +1474,13 @@ impl SingleWorld {
                 ];
                 let provenance = ProvenanceId::new(de.read_str()?);
                 let last_observed_tick = MonotonicTick(de.read_u64()?);
-                let staleness_rate_per_tick = de.read_f64()?;
+                let staleness_rate_per_tick = de.read_finite_f64()?;
+                if staleness_rate_per_tick < 0.0 {
+                    return Err(ultron_contracts::PortError {
+                        adapter: "ultron-core".into(),
+                        detail: "negative staleness_rate_per_tick".into(),
+                    });
+                }
                 let evidence_count = de.read_u32()?;
                 Ok(WorldEntity {
                     id,
@@ -1571,6 +1589,12 @@ impl SingleWorld {
         let superseded_archive = d.read_vec(|de| {
             Ok((de.read_str()?, de.read_str()?, MonotonicTick(de.read_u64()?)))
         })?;
+        if superseded_archive.len() > MAX_SUPERSEDED_ARCHIVE {
+            return Err(ultron_contracts::PortError {
+                adapter: "ultron-core".into(),
+                detail: "superseded_archive exceeds MAX_SUPERSEDED_ARCHIVE".into(),
+            });
+        }
         Ok(Self {
             current_seq,
             current_tick,

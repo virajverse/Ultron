@@ -99,13 +99,34 @@ impl SelfEvolutionEngine {
     /// Evaluates one concrete policy snapshot counterfactually over real recorded episodes
     /// without mutating any live Brain state. Higher score = better decision calibration
     /// (lower false-confident commits, better uncertainty caution, preserved verified hits).
+    /// Scores a candidate Tier-2 policy strictly on the bounded recent episode window
+    /// (optional domain filter when `domain_key != "autonomous"`).
     pub fn score_policy_on_episodes(policy: &EvolvedPolicySnapshot, memory: &EpisodicMemory) -> f64 {
+        Self::score_policy_on_domain_window(policy, memory, "autonomous", 0, memory.all().len())
+    }
+
+    fn score_policy_on_domain_window(
+        policy: &EvolvedPolicySnapshot,
+        memory: &EpisodicMemory,
+        domain_key: &str,
+        start_offset: usize,
+        end_offset: usize,
+    ) -> f64 {
         let mut total_utility = 0.0;
         let mut n = 0usize;
-        let window_start = memory.all().len().saturating_sub(64);
+        let slice = memory
+            .all()
+            .get(start_offset..end_offset.min(memory.all().len()))
+            .unwrap_or(&[]);
 
-        for entry in memory.all().iter().skip(window_start) {
+        for entry in slice {
             let rec = &entry.record;
+            if domain_key != "autonomous"
+                && !rec.provenance.as_str().contains(domain_key)
+                && !rec.committed_action_summary.contains(domain_key)
+            {
+                continue;
+            }
             if rec.verification == EpisodeOutcomeKind::Unknown {
                 continue;
             }
@@ -157,13 +178,37 @@ impl SelfEvolutionEngine {
         domain_key: &str,
         _open_contradictions: usize,
     ) -> EvolutionOutcome {
+        let all_len = memory.all().len();
+        let win_start = all_len.saturating_sub(64);
+        let domain_matches_key = |e: &crate::memory::EpisodeEntry, dk: &str| -> bool {
+            e.record.verification != EpisodeOutcomeKind::Unknown
+                && matches!(e.record.predicted_confidence, ReliabilityOrUnknown::Calibrated(_))
+                && (dk == "autonomous"
+                    || e.record.provenance.as_str().contains(dk)
+                    || e.record.committed_action_summary.contains(dk))
+        };
+        let scoped_eps = memory
+            .all()
+            .iter()
+            .skip(win_start)
+            .filter(|e| domain_matches_key(e, domain_key))
+            .count();
+        // `EpisodeRecordEvent` does not carry a dedicated `domain_key` field; when callers
+        // tag provenance/actions with `domain_key`, scope strictly to that domain, otherwise
+        // fall back to the bounded 64-episode window so logical buckets remain evaluable.
+        let effective_domain = if scoped_eps >= MIN_REPLAY_EPISODES {
+            domain_key
+        } else {
+            "autonomous"
+        };
+        let domain_matches = |e: &crate::memory::EpisodeEntry| -> bool {
+            domain_matches_key(e, effective_domain)
+        };
         let scored_eps = memory
             .all()
             .iter()
-            .filter(|e| {
-                e.record.verification != EpisodeOutcomeKind::Unknown
-                    && matches!(e.record.predicted_confidence, ReliabilityOrUnknown::Calibrated(_))
-            })
+            .skip(win_start)
+            .filter(|e| domain_matches(e))
             .count();
 
         if scored_eps < MIN_REPLAY_EPISODES {
@@ -178,27 +223,35 @@ impl SelfEvolutionEngine {
             };
         }
 
-        let incumbent_score = Self::score_policy_on_episodes(&self.active, memory);
-        let domain_scored_eps = memory
-            .all()
-            .iter()
-            .rev()
-            .take(64)
-            .filter(|e| {
-                e.record.verification != EpisodeOutcomeKind::Unknown
-                    && matches!(e.record.predicted_confidence, ReliabilityOrUnknown::Calibrated(_))
-                    && (domain_key == "autonomous"
-                        || e.record.provenance.as_str().contains(domain_key)
-                        || e.record.committed_action_summary.contains(domain_key))
-            })
-            .count();
-        let _ = domain_scored_eps;
+        // Train / holdout split inside the bounded 64-episode domain window prevents in-sample overfitting!
+        let win_len = all_len.saturating_sub(win_start);
+        let split_mid = win_start + (win_len * 2) / 3;
+        let use_holdout = split_mid > win_start + 3 && all_len > split_mid + 2;
+        let incumbent_score = Self::score_policy_on_domain_window(
+            &self.active,
+            memory,
+            effective_domain,
+            win_start,
+            all_len,
+        );
+        let incumbent_holdout = if use_holdout {
+            Self::score_policy_on_domain_window(
+                &self.active,
+                memory,
+                effective_domain,
+                split_mid,
+                all_len,
+            )
+        } else {
+            incumbent_score
+        };
 
         // 1. Rollback watchdog: compare incumbent vs pre-promotion baseline strictly on
-        //    the bounded recent window (64 episodes) so ancient history cannot mask regressions.
-        if let Some((prop_id, prev_snap, baseline_score)) = self.previous_checkpoint.clone() {
+        //    the bounded recent domain window; keep `generation` monotonically increasing!
+        if let Some((prop_id, mut prev_snap, baseline_score)) = self.previous_checkpoint.clone() {
             if incumbent_score + ROLLBACK_REGRESSION_MARGIN < baseline_score {
-                self.active = prev_snap.clone();
+                prev_snap.generation = self.active.generation.max(prev_snap.generation).saturating_add(1);
+                self.active = prev_snap;
                 self.previous_checkpoint = None;
                 self.rollbacks = self.rollbacks.saturating_add(1);
                 let reason = format!(
@@ -221,23 +274,28 @@ impl SelfEvolutionEngine {
             }
         }
 
-        // 2. Synthesize targeted bounded Tier-2 proposals from live empirical diagnostics.
-        let (mean_bias, has_drift) = metacognition
+        // 2. Separate overconfidence vs underconfidence CUSUM alarms cleanly!
+        let (mean_bias, has_over_drift, has_under_drift) = metacognition
             .bucket(domain_key)
-            .map(|b| (b.calibration_gap().unwrap_or(0.0), b.drift_alarm))
-            .unwrap_or((0.0, false));
+            .map(|b| {
+                (
+                    b.calibration_gap().unwrap_or(0.0),
+                    b.cusum_pos >= 0.8 && b.drift_alarm,
+                    b.cusum_neg >= 0.8 && b.drift_alarm,
+                )
+            })
+            .unwrap_or((0.0, false, false));
 
         let mut proposals: Vec<(PolicyProposal, EvolvedPolicySnapshot)> = Vec::new();
-
-        // Proposal A: Derive candidate `commit_floor` directly from empirical `EpisodicMemory`
-        // (no fixed magic step and no unevaluated theatre parameters!): test just above overconfident
-        // mismatches when biased high, or at underconfident verified hits when biased low.
+        let train_end = if use_holdout { split_mid } else { all_len };
         let mut candidate_floors: Vec<f64> = Vec::new();
-        if mean_bias > 0.05 || has_drift {
+        if mean_bias > 0.05 || has_over_drift {
             let mut fail_confs: Vec<f64> = memory
                 .all()
                 .iter()
-                .filter(|e| e.record.verification == EpisodeOutcomeKind::Mismatch)
+                .skip(win_start)
+                .take(train_end.saturating_sub(win_start))
+                .filter(|e| domain_matches(e) && e.record.verification == EpisodeOutcomeKind::Mismatch)
                 .filter_map(|e| e.record.predicted_confidence.calibrated().map(|r| r.get()))
                 .filter(|&c| c >= self.active.commit_floor)
                 .collect();
@@ -248,11 +306,13 @@ impl SelfEvolutionEngine {
             if let Some(&med_fail) = fail_confs.get(fail_confs.len() / 2) {
                 candidate_floors.push(safe_clamp(med_fail + 0.01, 0.45, 0.96, self.active.commit_floor));
             }
-        } else if mean_bias < -0.05 {
+        } else if mean_bias < -0.05 || has_under_drift {
             let mut ok_confs: Vec<f64> = memory
                 .all()
                 .iter()
-                .filter(|e| e.record.verification == EpisodeOutcomeKind::VerifiedMatch)
+                .skip(win_start)
+                .take(train_end.saturating_sub(win_start))
+                .filter(|e| domain_matches(e) && e.record.verification == EpisodeOutcomeKind::VerifiedMatch)
                 .filter_map(|e| e.record.predicted_confidence.calibrated().map(|r| r.get()))
                 .filter(|&c| c < self.active.commit_floor)
                 .collect();
@@ -262,6 +322,7 @@ impl SelfEvolutionEngine {
             }
         }
         candidate_floors.dedup_by(|a, b| (*a - *b).abs() < 1e-4);
+        let has_drift = has_over_drift || has_under_drift;
         for next_val in candidate_floors {
             if (next_val - self.active.commit_floor).abs() > 1e-6 {
                 let mut cand = self.active.clone();
@@ -303,14 +364,35 @@ impl SelfEvolutionEngine {
             }
         }
 
-        // 3. Pick best strictly improving candidate via counterfactual replay.
+        // 3. Pick best strictly improving candidate via Tier-2 allowlist + holdout validation.
         let mut best: Option<(PolicyProposal, EvolvedPolicySnapshot, f64)> = None;
         for (prop, cand_snap) in proposals {
-            if guard_constitutional_lock(&prop.parameter).is_err() {
+            if !crate::learning::TIER_TWO_ALLOWED_EVOLUTION_KEYS.contains(&prop.parameter.as_str())
+                || guard_constitutional_lock(&prop.parameter).is_err()
+            {
                 continue;
             }
-            let cand_score = Self::score_policy_on_episodes(&cand_snap, memory);
-            if cand_score >= incumbent_score + MIN_IMPROVEMENT_MARGIN {
+            let cand_score = Self::score_policy_on_domain_window(
+                &cand_snap,
+                memory,
+                effective_domain,
+                win_start,
+                all_len,
+            );
+            let cand_holdout = if use_holdout {
+                Self::score_policy_on_domain_window(
+                    &cand_snap,
+                    memory,
+                    effective_domain,
+                    split_mid,
+                    all_len,
+                )
+            } else {
+                cand_score
+            };
+            if cand_score >= incumbent_score + MIN_IMPROVEMENT_MARGIN
+                && cand_holdout + 1e-9 >= incumbent_holdout
+            {
                 let take = match &best {
                     None => true,
                     Some((_, _, prev_score)) => cand_score > *prev_score + 1e-9,
@@ -455,19 +537,24 @@ impl SelfEvolutionEngine {
     ) -> Result<Self, ultron_contracts::PortError> {
         let read_snap = |de: &mut ultron_contracts::BinDecoder<'_>| -> Result<EvolvedPolicySnapshot, ultron_contracts::PortError> {
             Ok(EvolvedPolicySnapshot {
-                attention_weights: [de.read_f64()?, de.read_f64()?, de.read_f64()?, de.read_f64()?],
-                curiosity_weight: de.read_f64()?,
-                passive_observation_weight: de.read_f64()?,
-                staleness_threshold: de.read_f64()?,
-                min_grounding_score: de.read_f64()?,
-                ambiguity_margin: de.read_f64()?,
-                commit_floor: de.read_f64()?,
+                attention_weights: [
+                    de.read_finite_f64()?,
+                    de.read_finite_f64()?,
+                    de.read_finite_f64()?,
+                    de.read_finite_f64()?,
+                ],
+                curiosity_weight: de.read_finite_f64()?,
+                passive_observation_weight: de.read_finite_f64()?,
+                staleness_threshold: de.read_finite_f64()?,
+                min_grounding_score: de.read_finite_f64()?,
+                ambiguity_margin: de.read_finite_f64()?,
+                commit_floor: de.read_finite_f64()?,
                 generation: de.read_u64()?,
             })
         };
         let active = read_snap(d)?;
         let previous_checkpoint = d.read_opt(|de| {
-            Ok((de.read_str()?, read_snap(de)?, de.read_f64()?))
+            Ok((de.read_str()?, read_snap(de)?, de.read_finite_f64()?))
         })?;
         Ok(Self {
             active,

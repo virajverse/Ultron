@@ -45,10 +45,14 @@ use crate::experiments::{
     select_most_informative_experiment,
 };
 use crate::goals::{GoalSystem, ResourceClaim};
-use crate::knowledge::{KnowledgeBase, KnowledgePrinciple, derive_quadratic_features};
+use crate::knowledge::{
+    KnowledgeBase, KnowledgePrinciple, derive_quadratic_features_with_priority,
+};
 use crate::language::{build_outbound_spec, prepare_inbound_for_mind};
 use crate::learning::{evaluate_prediction_error, guard_constitutional_lock};
-use crate::lexicon::{LexiconEngine, LexiconLookup, tokenize_surface};
+use crate::lexicon::{
+    LexiconEngine, LexiconLookup, format_feature_target_key, tokenize_surface,
+};
 use crate::maintenance::{ConsolidationReport, maybe_consolidate_with_history};
 use crate::math_depth::{
     ClaimEvidence, check_continuous_confounding, discover_causal_dag, fit_ode_euler,
@@ -88,6 +92,7 @@ pub struct StepOutput {
 #[derive(Clone, Debug, PartialEq)]
 pub struct PlanExecutionCursor {
     pub plan: MultiStepPlan,
+    pub goal_predicates: Vec<FeaturePredicate>,
     pub next_step_idx: usize,
     pub last_dispatched_intent_id: Option<IntentId>,
     pub verified_steps_executed: Vec<String>,
@@ -294,6 +299,7 @@ impl BrainKernel {
             en.write_feature_map(&c.plan.final_features)?;
             en.write_rel(c.plan.joint_confidence);
             en.write_bool(c.plan.goal_reached);
+            en.write_vec(&c.goal_predicates, |e2, p| e2.write_feature_predicate(p))?;
             en.write_usize(c.next_step_idx);
             en.write_opt(&c.last_dispatched_intent_id, |e2, id| e2.write_str(id.as_str()))?;
             en.write_vec(&c.verified_steps_executed, |e2, s| e2.write_str(s))
@@ -335,7 +341,13 @@ impl BrainKernel {
         let episode_counter = d.read_u64()?;
         let hypothesis_counter = d.read_u64()?;
         let consolidation_counter = d.read_u64()?;
-        let error_accumulator = d.read_f64()?;
+        let error_accumulator = d.read_finite_f64()?;
+        if error_accumulator < 0.0 {
+            return Err(ultron_contracts::PortError {
+                adapter: "ultron-core".into(),
+                detail: "negative error_accumulator in snapshot".into(),
+            });
+        }
         let last_awareness_mode = match d.read_u8()? {
             0 => AwarenessMode::ActiveInteractive,
             1 => AwarenessMode::FocusedDeliberation,
@@ -355,11 +367,23 @@ impl BrainKernel {
             d.read_map(|de| Ok(EntityId::new(de.read_str()?)), |de| de.read_feature_map())?;
         let numeric_history = d.read_vec(|de| {
             let t = MonotonicTick(de.read_u64()?);
-            let m = de.read_map(|d2| d2.read_str(), |d2| d2.read_f64())?;
+            let m = de.read_map(|d2| d2.read_str(), |d2| d2.read_finite_f64())?;
             Ok((t, m))
         })?;
+        if numeric_history.len() > MAX_CONT_HISTORY {
+            return Err(ultron_contracts::PortError {
+                adapter: "ultron-core".into(),
+                detail: "numeric_history exceeds MAX_CONT_HISTORY".into(),
+            });
+        }
         let promoted_consolidation_pairs =
             d.read_set(|de| Ok((de.read_str()?, de.read_str()?)))?;
+        if promoted_consolidation_pairs.len() > 512 {
+            return Err(ultron_contracts::PortError {
+                adapter: "ultron-core".into(),
+                detail: "promoted_consolidation_pairs exceeds cap 512".into(),
+            });
+        }
         let active_plan_cursor = d.read_opt(|de| {
             let steps = de.read_vec(|d2| {
                 Ok(crate::prediction::PlanStep {
@@ -372,7 +396,14 @@ impl BrainKernel {
             let final_features = de.read_feature_map()?;
             let joint_confidence = de.read_rel()?;
             let goal_reached = de.read_bool()?;
+            let goal_predicates = de.read_vec(|d2| d2.read_feature_predicate())?;
             let next_step_idx = de.read_usize()?;
+            if next_step_idx > steps.len() {
+                return Err(ultron_contracts::PortError {
+                    adapter: "ultron-core".into(),
+                    detail: "active_plan_cursor.next_step_idx exceeds plan steps".into(),
+                });
+            }
             let last_dispatched_intent_id =
                 de.read_opt(|d2| Ok(IntentId::new(d2.read_str()?)))?;
             let verified_steps_executed = de.read_vec(|d2| d2.read_str())?;
@@ -383,6 +414,7 @@ impl BrainKernel {
                     joint_confidence,
                     goal_reached,
                 },
+                goal_predicates,
                 next_step_idx,
                 last_dispatched_intent_id,
                 verified_steps_executed,
@@ -409,7 +441,7 @@ impl BrainKernel {
         d.ensure_eof()?;
 
         let safety_thr = priors.safety_bypass_threshold;
-        Ok(Self {
+        let mut kernel = Self {
             priors,
             self_locus,
             identity,
@@ -444,7 +476,10 @@ impl BrainKernel {
             hypothesis_counter,
             consolidation_counter,
             error_accumulator,
-        })
+        };
+        // Apply restored Tier-2 evolved policy into live subsystems (C3).
+        kernel.apply_evolved_policy();
+        Ok(kernel)
     }
 
     /// Public replay helper for applying post-snapshot WAL tail events strictly in sequence.
@@ -607,11 +642,8 @@ impl BrainKernel {
         reason: String,
     ) -> Result<Vec<StampedEvent>, KernelError> {
         let (_pending, ev) = self.decision.cancel_intent(intent_id, reason)?;
-        let mut out = alloc::vec![self.stamp(tick, ev)];
-        if let Some(sev) = self.abort_active_plan_for_intent(intent_id) {
-            out.push(self.stamp(tick, sev));
-        }
-        Ok(out)
+        self.clear_active_plan_if_intent(intent_id);
+        Ok(alloc::vec![self.stamp(tick, ev)])
     }
 
     pub fn preempt_intent(
@@ -621,35 +653,21 @@ impl BrainKernel {
         preempted_by: String,
     ) -> Result<Vec<StampedEvent>, KernelError> {
         let (_pending, ev) = self.decision.preempt_intent(intent_id, preempted_by)?;
-        let mut out = alloc::vec![self.stamp(tick, ev)];
-        if let Some(sev) = self.abort_active_plan_for_intent(intent_id) {
-            out.push(self.stamp(tick, sev));
-        }
-        Ok(out)
+        self.clear_active_plan_if_intent(intent_id);
+        Ok(alloc::vec![self.stamp(tick, ev)])
     }
 
-    fn abort_active_plan_for_intent(&mut self, intent_id: &IntentId) -> Option<KernelEvent> {
+    /// Clears `active_plan_cursor` on external cancel/preempt/expiry WITHOUT falsifying
+    /// empirical `MacroSkill` failure counts (Reality never refuted the skill! — H5/C1).
+    fn clear_active_plan_if_intent(&mut self, intent_id: &IntentId) {
         let matches = self
             .active_plan_cursor
             .as_ref()
             .and_then(|c| c.last_dispatched_intent_id.as_ref())
             == Some(intent_id);
-        if !matches {
-            return None;
+        if matches {
+            self.active_plan_cursor = None;
         }
-        let cursor = self.active_plan_cursor.take()?;
-        let matching_skill_id = self
-            .skills
-            .all()
-            .find(|s| {
-                s.steps.len() == cursor.plan.steps.len()
-                    && s.steps
-                        .iter()
-                        .zip(cursor.plan.steps.iter())
-                        .all(|(a, b)| a == &b.action)
-            })
-            .map(|s| s.id.clone())?;
-        self.skills.record_outcome(&matching_skill_id, false)
     }
 
     /// Explicitly teaches or reinforces grounded embodied word bindings (zero hardcoded dicts!).
@@ -1137,6 +1155,9 @@ impl BrainKernel {
 
         // 0. Advance intent expiry and entity staleness decay ONCE per tick (never N times per batch!).
         for exp_ev in self.decision.expire_overdue(tick) {
+            if let KernelEvent::IntentExpired { ref intent_id, .. } = exp_ev {
+                self.clear_active_plan_if_intent(intent_id);
+            }
             emitted.push(self.stamp(tick, exp_ev));
         }
         let decay_events = self.world.apply_staleness_decay(
@@ -1152,8 +1173,8 @@ impl BrainKernel {
         let mut cur_features = prev_features.clone();
         let mut entered_safe_hold = false;
         let mut had_ok_obs = false;
-        let mut cooccur_tokens: Vec<String> = Vec::new();
-        let mut cooccur_targets: Vec<String> = Vec::new();
+        let mut cooccur_by_window: BTreeMap<(String, u64), (Vec<String>, Vec<String>)> =
+            BTreeMap::new();
         for (idx, obs) in inbound_observations.iter().enumerate() {
             let is_high_stakes = high_stakes_flags.get(idx).copied().unwrap_or(false);
             let out = self.ingest_observation_inner(tick, obs, false, is_high_stakes)?;
@@ -1173,70 +1194,77 @@ impl BrainKernel {
             if obs.channel_health == ChannelHealth::Ok && !quarantined_body {
                 had_ok_obs = true;
             }
-            if !quarantined_body {
+            // Gate ALL lexicon co-occurrence ingestion strictly on `ChannelHealth::Ok` and
+            // group per `(body_id, capture_clock)` window (H4, M9).
+            if !quarantined_body && obs.channel_health == ChannelHealth::Ok {
+                let win_key = (
+                    obs.body_identity.as_str().to_string(),
+                    obs.monotonic_capture_clock.0,
+                );
                 match &obs.raw_difference_payload {
                     SignalPayload::StructuredFeatures { entity_hint, features } => {
-                        if obs.channel_health == ChannelHealth::Ok {
-                            let ent_buf = entity_hint
-                                .as_ref()
-                                .map(|eid| self.last_entity_features.entry(eid.clone()).or_default());
-                            if let Some(eid) = entity_hint {
-                                let ent_tgt = format!("ent:{}", eid.as_str());
-                                if !cooccur_targets.contains(&ent_tgt) {
-                                    cooccur_targets.push(ent_tgt);
-                                }
+                        let (_, win_targets) = cooccur_by_window.entry(win_key).or_default();
+                        let ent_buf = entity_hint
+                            .as_ref()
+                            .map(|eid| self.last_entity_features.entry(eid.clone()).or_default());
+                        if let Some(eid) = entity_hint {
+                            let ent_tgt = format!("ent:{}", eid.as_str());
+                            if win_targets.len() < 16 && !win_targets.contains(&ent_tgt) {
+                                win_targets.push(ent_tgt);
                             }
-                            let mut ent_updates = Vec::new();
-                            for (k, ev) in features {
-                                if let Ok(fv) = ev.as_known() {
-                                    if !matches!(fv, ultron_contracts::FeatureValue::Num(n) if !n.is_finite())
-                                    {
-                                        cur_features.insert(k.clone(), fv.clone());
-                                        ent_updates.push((k.clone(), fv.clone()));
-                                        let ftgt = format!("feat:{}={}", k, fv.canonical_string());
-                                        if cooccur_targets.len() < 16 && !cooccur_targets.contains(&ftgt) {
-                                            cooccur_targets.push(ftgt);
-                                        }
+                        }
+                        let mut ent_updates = Vec::new();
+                        for (k, ev) in features {
+                            if let Ok(fv) = ev.as_known() {
+                                if !matches!(fv, ultron_contracts::FeatureValue::Num(n) if !n.is_finite())
+                                {
+                                    cur_features.insert(k.clone(), fv.clone());
+                                    ent_updates.push((k.clone(), fv.clone()));
+                                    let ftgt = format_feature_target_key(k, fv);
+                                    if win_targets.len() < 16 && !win_targets.contains(&ftgt) {
+                                        win_targets.push(ftgt);
                                     }
                                 }
                             }
-                            if let Some(map) = ent_buf {
-                                for (k, fv) in ent_updates {
-                                    map.insert(k, fv);
-                                }
+                        }
+                        if let Some(map) = ent_buf {
+                            for (k, fv) in ent_updates {
+                                map.insert(k, fv);
                             }
-                            // Surface knowledge-boundary warning only for previously encountered unfamiliar channels.
-                            if let Some(topic_rec) = self.metacognition.topic(&obs.modality_channel) {
-                                if topic_rec.encounters >= 2
-                                    && !self.is_within_knowledge_boundary(&obs.modality_channel, 2, 0.35)
-                                {
-                                    let f = HealthFault {
-                                        subsystem: "metacognition:boundary".to_string(),
-                                        severity: FaultSeverity::Warning,
-                                        code: "OUTSIDE_KNOWLEDGE_BOUNDARY".to_string(),
-                                        detail: format!(
-                                            "channel '{}' familiarity={:.2} below threshold",
-                                            obs.modality_channel, topic_rec.familiarity_ema
-                                        ),
-                                        tick,
-                                    };
-                                    faults.push(f.clone());
-                                    emitted.push(self.stamp(tick, KernelEvent::FaultRecorded(f)));
-                                }
+                        }
+                        // Surface knowledge-boundary warning only for previously encountered unfamiliar channels.
+                        if let Some(topic_rec) = self.metacognition.topic(&obs.modality_channel) {
+                            if topic_rec.encounters >= 2
+                                && !self.is_within_knowledge_boundary(&obs.modality_channel, 2, 0.35)
+                            {
+                                let f = HealthFault {
+                                    subsystem: "metacognition:boundary".to_string(),
+                                    severity: FaultSeverity::Warning,
+                                    code: "OUTSIDE_KNOWLEDGE_BOUNDARY".to_string(),
+                                    detail: format!(
+                                        "channel '{}' familiarity={:.2} below threshold",
+                                        obs.modality_channel, topic_rec.familiarity_ema
+                                    ),
+                                    tick,
+                                };
+                                faults.push(f.clone());
+                                emitted.push(self.stamp(tick, KernelEvent::FaultRecorded(f)));
                             }
                         }
                     }
                     SignalPayload::SurfaceTokens(toks) => {
+                        let (win_tokens, _) = cooccur_by_window.entry(win_key).or_default();
                         for t in toks {
-                            if cooccur_tokens.len() < 16 {
-                                cooccur_tokens.push(t.clone());
+                            if win_tokens.len() < 16 {
+                                win_tokens.push(t.clone());
                             }
                         }
                     }
                     SignalPayload::TransducedText { surface_text, .. } => {
+                        let (win_tokens, _) = cooccur_by_window.entry(win_key).or_default();
                         for t in tokenize_surface(surface_text) {
-                            if cooccur_tokens.len() < 16 && !cooccur_tokens.contains(&t) {
-                                cooccur_tokens.push(t);
+                            if win_tokens.len() < 16 && !win_tokens.contains(&t) {
+                                win_tokens.push(t);
                             }
                         }
                     }
@@ -1244,10 +1272,13 @@ impl BrainKernel {
                 }
             }
         }
-        // Zero-LLM embodied word grounding: learn co-occurring tokens <-> active World targets!
-        if !cooccur_tokens.is_empty() && !cooccur_targets.is_empty() {
-            if let Some(lev) = self.lexicon.observe_event(&cooccur_tokens, &cooccur_targets, false) {
-                emitted.push(self.stamp(tick, lev));
+        // Zero-LLM embodied word grounding: learn co-occurring tokens <-> active World targets
+        // strictly within the same `(body_id, capture_clock)` healthy observation window!
+        for (_win, (win_tokens, win_targets)) in cooccur_by_window {
+            if !win_tokens.is_empty() && !win_targets.is_empty() {
+                if let Some(lev) = self.lexicon.observe_event(&win_tokens, &win_targets, false) {
+                    emitted.push(self.stamp(tick, lev));
+                }
             }
         }
 
@@ -1278,16 +1309,45 @@ impl BrainKernel {
                 _ => None,
             })
             .collect();
-        if raw_nums.len() >= 2 {
-            augmented_features = derive_quadratic_features(&augmented_features);
-        }
         if !inbound_observations.is_empty() && !raw_nums.is_empty() {
             if self.numeric_history.len() >= MAX_CONT_HISTORY {
                 self.numeric_history.remove(0);
             }
-            self.numeric_history.push((tick, raw_nums));
+            self.numeric_history.push((tick, raw_nums.clone()));
             self.numeric_history_total = self.numeric_history_total.saturating_add(1);
             self.run_continuous_discovery(tick, &mut emitted, &mut faults)?;
+        }
+        if raw_nums.len() >= 2 {
+            // Rank numeric keys by rolling variance across `numeric_history` so constant
+            // alphabetical distractors never starve active quadratic axes (M3).
+            let mut var_keys: Vec<(String, f64)> = raw_nums
+                .keys()
+                .map(|k| {
+                    let mut n = 0usize;
+                    let mut mean = 0.0;
+                    let mut m2 = 0.0;
+                    for (_, row) in &self.numeric_history {
+                        if let Some(&v) = row.get(k) {
+                            if v.is_finite() {
+                                n += 1;
+                                let d = v - mean;
+                                mean += d / (n as f64);
+                                m2 += d * (v - mean);
+                            }
+                        }
+                    }
+                    let var = if n > 1 { m2 / ((n - 1) as f64) } else { 0.0 };
+                    (k.clone(), var)
+                })
+                .collect();
+            var_keys.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+            let prio: Vec<String> = var_keys
+                .into_iter()
+                .filter(|(_, v)| *v > 1e-12)
+                .take(4)
+                .map(|(k, _)| k)
+                .collect();
+            augmented_features = derive_quadratic_features_with_priority(&augmented_features, &prio);
         }
 
         // 3. Settle outcome reports strictly by intent_id using auto-computed delta!
@@ -1379,29 +1439,33 @@ impl BrainKernel {
                         }
                     };
                     let pred_opt = pending.predicted_outcome.as_deref();
-                    let learn_evs = self.record_causal_experience_with_intent(
-                        tick,
-                        "autonomous",
-                        &pending.intent.desired_effect,
-                        pending.context_features.clone(),
-                        pred_opt,
-                        obs_owned.as_deref(),
-                        rep_effects,
-                        pending.predicted_confidence,
-                        ch,
-                        true,
-                        ProvenanceId::new(rep.intent_id.as_str()),
-                        Some(pending.intent.intent_id.clone()),
-                    );
+                    let obs_is_no_change = obs_owned.as_deref() == Some("NO_CHANGE");
+                    let (learn_evs, eval_verification) = self
+                        .record_causal_experience_with_intent_eval(
+                            tick,
+                            "autonomous",
+                            &pending.intent.desired_effect,
+                            pending.context_features.clone(),
+                            pred_opt,
+                            obs_owned.as_deref(),
+                            rep_effects,
+                            pending.predicted_confidence,
+                            ch,
+                            true,
+                            ProvenanceId::new(rep.intent_id.as_str()),
+                            Some(pending.intent.intent_id.clone()),
+                        );
                     emitted.extend(learn_evs);
 
-                    // Closed multi-step plan cursor update: advance ONLY on verified step success,
-                    // abort & downgrade matching MacroSkill immediately on failure/cancel/preempt!
+                    // Closed multi-step plan cursor update: advance ONLY on verified step match
+                    // with observable change; abort on mismatch, NoChange, or execution failure (C1).
                     if let Some(sev) = self.update_active_plan_cursor_on_outcome(
                         &pending.intent.intent_id,
                         &pending.intent.desired_effect,
                         rep.execution_status,
                         ch,
+                        eval_verification,
+                        obs_is_no_change,
                     ) {
                         emitted.push(self.stamp(tick, sev));
                     }
@@ -1628,21 +1692,51 @@ impl BrainKernel {
         //    plan cursor + hierarchical planner + stochastic MCTS/UCT + Lindley active experiments!
         let (candidates, planned_plan, mcts_preferred) =
             self.generate_autonomous_candidates_with_full_plan(&augmented_features, goal_predicates);
+        // Clear stale active plan cursor if active goal predicates changed mid-plan (C1).
+        if let Some(cursor) = &self.active_plan_cursor {
+            let same_goal = cursor.goal_predicates.len() == goal_predicates.len()
+                && cursor
+                    .goal_predicates
+                    .iter()
+                    .zip(goal_predicates.iter())
+                    .all(|(a, b)| a.canonical_string() == b.canonical_string());
+            if !same_goal {
+                self.active_plan_cursor = None;
+            }
+        }
         let mut cursor_step_action: Option<String> = None;
         if let Some(cursor) = &self.active_plan_cursor {
             if cursor.next_step_idx < cursor.plan.steps.len() {
                 let next_step = &cursor.plan.steps[cursor.next_step_idx];
                 // If an earlier step is still in-flight, don't advance blindly.
                 if cursor.last_dispatched_intent_id.is_none() {
-                    let pre_ok = self
+                    // Check the planned rule or macro-skill specifically; never treat empty
+                    // knowledge as satisfied (`UNKNOWN != precondition held` — H6).
+                    let pre_ok = if let Some(pr) = self
                         .knowledge
-                        .active_principles_for_action(&next_step.action)
-                        .iter()
-                        .any(|p| p.matches_features(&augmented_features))
-                        || self
-                            .knowledge
+                        .get(&ultron_contracts::PrincipleId::new(next_step.principle_id.as_str()))
+                    {
+                        !matches!(
+                            pr.status,
+                            EpistemicStatus::Contradicted | EpistemicStatus::Superseded
+                        ) && pr.outcome_polarity == ultron_contracts::OutcomePolarity::StateChange
+                            && pr.matches_features(&augmented_features)
+                    } else if let Some(sk) = self.skills.get(&next_step.principle_id) {
+                        matches!(sk.status, EpistemicStatus::Verified | EpistemicStatus::Observed)
+                            && sk.matches_features(&augmented_features)
+                    } else {
+                        self.knowledge
                             .active_principles_for_action(&next_step.action)
-                            .is_empty();
+                            .iter()
+                            .any(|p| {
+                                !matches!(
+                                    p.status,
+                                    EpistemicStatus::Contradicted | EpistemicStatus::Superseded
+                                ) && p.outcome_polarity
+                                    == ultron_contracts::OutcomePolarity::StateChange
+                                    && p.matches_features(&augmented_features)
+                            })
+                    };
                     if pre_ok {
                         cursor_step_action = Some(next_step.action.clone());
                     } else if let Some(sev) = self.abort_current_plan_and_fail_skill() {
@@ -1663,6 +1757,7 @@ impl BrainKernel {
                 if plan.steps.len() >= 2 && plan.goal_reached {
                     self.active_plan_cursor = Some(PlanExecutionCursor {
                         plan,
+                        goal_predicates: goal_predicates.to_vec(),
                         next_step_idx: 0,
                         last_dispatched_intent_id: None,
                         verified_steps_executed: Vec::new(),
@@ -1703,6 +1798,13 @@ impl BrainKernel {
             }
             if outbound_comm.is_none() {
                 outbound_comm = dec_step.outbound_comm;
+            }
+        }
+        // Clear dangling cursor when decision chose `wait`, `SafeHold`, or a different action
+        // instead of dispatching the cursor's next step (M8).
+        if let Some(cursor) = &self.active_plan_cursor {
+            if cursor.last_dispatched_intent_id.is_none() {
+                self.active_plan_cursor = None;
             }
         }
 
@@ -2624,29 +2726,58 @@ impl BrainKernel {
             }
             SignalPayload::TransducedText { surface_text, .. } => {
                 let snap = self.world.snapshot();
-                let m = construct_meaning_with_lexicon(
-                    obs.observation_id.clone(),
-                    surface_text,
-                    None,
-                    None,
-                    &focus_entities,
-                    &snap,
-                    &active_goals,
-                    Some(&self.lexicon),
-                    obs.measurement_confidence,
-                    self.priors.min_grounding_score,
-                    self.priors.ambiguity_margin,
-                );
-                if m.needs_clarification {
-                    outbound_comm = Some(build_outbound_spec(
-                        OutboundCommKind::ClarifyAmbiguity,
-                        Vec::new(),
-                        m.ambiguity_reasons.clone(),
-                        Vec::new(),
-                        Some(format!("Clarify meaning of '{}'", surface_text)),
-                    ));
+                let toks = tokenize_surface(surface_text);
+                if toks.is_empty() {
+                    let m = construct_meaning_with_lexicon(
+                        obs.observation_id.clone(),
+                        surface_text,
+                        None,
+                        None,
+                        &focus_entities,
+                        &snap,
+                        &active_goals,
+                        Some(&self.lexicon),
+                        obs.measurement_confidence,
+                        self.priors.min_grounding_score,
+                        self.priors.ambiguity_margin,
+                    );
+                    if m.needs_clarification {
+                        outbound_comm = Some(build_outbound_spec(
+                            OutboundCommKind::ClarifyAmbiguity,
+                            Vec::new(),
+                            m.ambiguity_reasons.clone(),
+                            Vec::new(),
+                            Some(format!("Clarify meaning of '{}'", surface_text)),
+                        ));
+                    }
+                    meanings.push(m);
+                } else {
+                    for tok in toks {
+                        let m = construct_meaning_with_lexicon(
+                            obs.observation_id.clone(),
+                            &tok,
+                            None,
+                            None,
+                            &focus_entities,
+                            &snap,
+                            &active_goals,
+                            Some(&self.lexicon),
+                            obs.measurement_confidence,
+                            self.priors.min_grounding_score,
+                            self.priors.ambiguity_margin,
+                        );
+                        if m.needs_clarification && outbound_comm.is_none() {
+                            outbound_comm = Some(build_outbound_spec(
+                                OutboundCommKind::ClarifyAmbiguity,
+                                Vec::new(),
+                                m.ambiguity_reasons.clone(),
+                                Vec::new(),
+                                Some(format!("Clarify meaning of '{}'", tok)),
+                            ));
+                        }
+                        meanings.push(m);
+                    }
                 }
-                meanings.push(m);
             }
             SignalPayload::AbsentSignal { reason } => {
                 let fault = HealthFault {
@@ -3285,6 +3416,39 @@ impl BrainKernel {
         provenance: ProvenanceId,
         linked_intent_id: Option<IntentId>,
     ) -> Vec<StampedEvent> {
+        self.record_causal_experience_with_intent_eval(
+            tick,
+            domain_key,
+            action,
+            observed_features,
+            predicted_outcome,
+            observed_outcome,
+            effect_deltas,
+            stated_confidence,
+            channel_health,
+            is_intervention,
+            provenance,
+            linked_intent_id,
+        )
+        .0
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn record_causal_experience_with_intent_eval(
+        &mut self,
+        tick: MonotonicTick,
+        domain_key: &str,
+        action: &str,
+        observed_features: FeatureMap,
+        predicted_outcome: Option<&str>,
+        observed_outcome: Option<&str>,
+        effect_deltas: Vec<FeatureEffect>,
+        stated_confidence: ReliabilityOrUnknown,
+        channel_health: ChannelHealth,
+        is_intervention: bool,
+        provenance: ProvenanceId,
+        linked_intent_id: Option<IntentId>,
+    ) -> (Vec<StampedEvent>, EpisodeOutcomeKind) {
         let mut emitted = Vec::new();
         let pred_str = predicted_outcome.unwrap_or("");
         let eval = evaluate_prediction_error(
@@ -3365,7 +3529,7 @@ impl BrainKernel {
             let bump = eval.error_magnitude.calibrated().map(|r| r.get()).unwrap_or(0.5);
             self.error_accumulator = (self.error_accumulator + bump).min(5.0);
         }
-        emitted
+        (emitted, eval.verification)
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -3498,6 +3662,8 @@ impl BrainKernel {
         action: &str,
         status: ExecutionStatus,
         channel_health: ChannelHealth,
+        verification: EpisodeOutcomeKind,
+        is_no_change: bool,
     ) -> Option<KernelEvent> {
         let matches = self
             .active_plan_cursor
@@ -3508,7 +3674,11 @@ impl BrainKernel {
             return None;
         }
         match status {
-            ExecutionStatus::ObservedEffect if channel_health == ChannelHealth::Ok => {
+            ExecutionStatus::ObservedEffect
+                if channel_health == ChannelHealth::Ok
+                    && verification == EpisodeOutcomeKind::VerifiedMatch
+                    && !is_no_change =>
+            {
                 if let Some(cursor) = &mut self.active_plan_cursor {
                     cursor.verified_steps_executed.push(action.to_string());
                     cursor.next_step_idx = cursor.next_step_idx.saturating_add(1);
@@ -3516,16 +3686,43 @@ impl BrainKernel {
                 }
                 None
             }
+            ExecutionStatus::ObservedEffect
+                if channel_health == ChannelHealth::Ok
+                    && verification == EpisodeOutcomeKind::Partial
+                    && !is_no_change =>
+            {
+                // Advance only when unpredicted observation produced a real delta on an
+                // exploratory step (no conflicting prediction); never advance on Mismatch/NoChange.
+                let had_pred = self
+                    .active_plan_cursor
+                    .as_ref()
+                    .and_then(|c| c.plan.steps.get(c.next_step_idx))
+                    .is_some_and(|s| !s.expected_effect.trim().is_empty());
+                if !had_pred {
+                    if let Some(cursor) = &mut self.active_plan_cursor {
+                        cursor.verified_steps_executed.push(action.to_string());
+                        cursor.next_step_idx = cursor.next_step_idx.saturating_add(1);
+                        cursor.last_dispatched_intent_id = None;
+                    }
+                    None
+                } else {
+                    self.abort_current_plan_and_fail_skill()
+                }
+            }
             ExecutionStatus::Failed
             | ExecutionStatus::Timeout
             | ExecutionStatus::RejectedPrecondition
             | ExecutionStatus::LocalReflexOverride
-            | ExecutionStatus::Cancelled
-            | ExecutionStatus::Preempted => self.abort_current_plan_and_fail_skill(),
-            _ => {
-                if let Some(cursor) = &mut self.active_plan_cursor {
-                    cursor.last_dispatched_intent_id = None;
-                }
+            | ExecutionStatus::ObservedEffect
+            | ExecutionStatus::NoObservableChange => self.abort_current_plan_and_fail_skill(),
+            ExecutionStatus::Cancelled | ExecutionStatus::Preempted => {
+                self.active_plan_cursor = None;
+                None
+            }
+            ExecutionStatus::Unknown => {
+                // Unknown sensor feedback leaves reality unconfirmed; clear active plan without
+                // penalizing the macro-skill (no contradiction was observed).
+                self.active_plan_cursor = None;
                 None
             }
         }

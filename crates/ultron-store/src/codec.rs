@@ -1352,6 +1352,19 @@ impl<'a> Decoder<'a> {
                 };
                 let drift_alarm = self.read_bool()?;
                 let threshold_adjustment = self.read_f64()?;
+                for (name, val) in [
+                    ("cumulative_stated_confidence", cumulative_stated_confidence),
+                    ("cumulative_verified_success", cumulative_verified_success),
+                    ("cumulative_brier", cumulative_brier),
+                    ("cusum_pos", cusum_pos),
+                    ("cusum_neg", cusum_neg),
+                    ("ema_gap", ema_gap),
+                    ("threshold_adjustment", threshold_adjustment),
+                ] {
+                    if !val.is_finite() {
+                        return Err(err(format!("non-finite {} in CalibrationUpdated", name)));
+                    }
+                }
                 Ok(KernelEvent::CalibrationUpdated(CalibrationBucketEvent {
                     domain_key,
                     predictions_count,
@@ -1372,24 +1385,52 @@ impl<'a> Decoder<'a> {
                 intent_id: IntentId::new(self.read_str()?),
                 expired_at_tick: MonotonicTick(self.read_u64()?),
             }),
-            39 => Ok(KernelEvent::IntentProgressUpdated {
-                intent_id: IntentId::new(self.read_str()?),
-                progress: self.read_f64()?,
-                note: self.read_str()?,
-            }),
-            40 => Ok(KernelEvent::IntentCancelled {
-                intent_id: IntentId::new(self.read_str()?),
-                reason: self.read_str()?,
-            }),
-            41 => Ok(KernelEvent::IntentPreempted {
-                intent_id: IntentId::new(self.read_str()?),
-                preempted_by: self.read_str()?,
-            }),
-            42 => Ok(KernelEvent::LexiconObserved {
-                tokens: self.read_vec(|d| d.read_str())?,
-                target_keys: self.read_vec(|d| d.read_str())?,
-                is_explicit_teach: self.read_bool()?,
-            }),
+            39 => {
+                if self.format_version < 2 {
+                    return Err(err("tag 39 (IntentProgressUpdated) invalid in format v1"));
+                }
+                let intent_id = IntentId::new(self.read_str()?);
+                let progress = self.read_f64()?;
+                if !progress.is_finite() || !(0.0..=1.0).contains(&progress) {
+                    return Err(err(format!(
+                        "invalid IntentProgressUpdated progress {}",
+                        progress
+                    )));
+                }
+                Ok(KernelEvent::IntentProgressUpdated {
+                    intent_id,
+                    progress,
+                    note: self.read_str()?,
+                })
+            }
+            40 => {
+                if self.format_version < 2 {
+                    return Err(err("tag 40 (IntentCancelled) invalid in format v1"));
+                }
+                Ok(KernelEvent::IntentCancelled {
+                    intent_id: IntentId::new(self.read_str()?),
+                    reason: self.read_str()?,
+                })
+            }
+            41 => {
+                if self.format_version < 2 {
+                    return Err(err("tag 41 (IntentPreempted) invalid in format v1"));
+                }
+                Ok(KernelEvent::IntentPreempted {
+                    intent_id: IntentId::new(self.read_str()?),
+                    preempted_by: self.read_str()?,
+                })
+            }
+            42 => {
+                if self.format_version < 2 {
+                    return Err(err("tag 42 (LexiconObserved) invalid in format v1"));
+                }
+                Ok(KernelEvent::LexiconObserved {
+                    tokens: self.read_vec(|d| d.read_str())?,
+                    target_keys: self.read_vec(|d| d.read_str())?,
+                    is_explicit_teach: self.read_bool()?,
+                })
+            }
             19 => Ok(KernelEvent::ConsolidationCompleted {
                 episodes_reviewed: self.read_usize()?,
                 principles_promoted: self.read_usize()?,

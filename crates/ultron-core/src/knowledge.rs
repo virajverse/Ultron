@@ -22,6 +22,7 @@ use ultron_contracts::{
 };
 
 const MAX_SAMPLES_PER_ACTION: usize = 288;
+const MAX_FLIP_CONTEXTS: usize = 256;
 const INTERVENTION_WEIGHT: f64 = 1.0;
 const DRIFT_RECENT_WINDOW: usize = 6;
 const DRIFT_FLIP_MIN_MISMATCHES: usize = 3;
@@ -193,6 +194,7 @@ pub struct KnowledgeBase {
     samples_by_action: BTreeMap<String, Vec<CausalSampleEvent>>,
     regime_epoch: BTreeMap<String, u64>,
     samples_since_flip: BTreeMap<String, usize>,
+    flip_context_preds: BTreeMap<String, Vec<FeaturePredicate>>,
     passive_observation_weight: f64,
     max_rule_depth: usize,
     rules_split_count: usize,
@@ -206,6 +208,7 @@ impl Default for KnowledgeBase {
             samples_by_action: BTreeMap::new(),
             regime_epoch: BTreeMap::new(),
             samples_since_flip: BTreeMap::new(),
+            flip_context_preds: BTreeMap::new(),
             passive_observation_weight: 0.35,
             max_rule_depth: 3,
             rules_split_count: 0,
@@ -467,32 +470,16 @@ impl KnowledgeBase {
             .map(|p| (p.id.clone(), p.expected_effect.clone(), p.successes))
             .collect();
 
-        let buf = self.samples_by_action.entry(action.clone()).or_default();
-        buf.push(sample);
-        if buf.len() > MAX_SAMPLES_PER_ACTION {
-            let drain = buf.len() - MAX_SAMPLES_PER_ACTION;
-            buf.drain(0..drain);
-        }
-        let since_flip_val = {
-            let since_flip = self
-                .samples_since_flip
-                .entry(action.clone())
-                .or_insert(DRIFT_FLIP_MIN_MISMATCHES);
-            *since_flip = since_flip.saturating_add(1);
-            *since_flip
-        };
-        let ctx_prefix = format!("{}|", action);
-        let ctx_keys: Vec<String> = self
-            .samples_since_flip
-            .keys()
-            .filter(|k| k.starts_with(&ctx_prefix))
-            .cloned()
-            .collect();
-        for ck in ctx_keys {
-            if let Some(cnt) = self.samples_since_flip.get_mut(&ck) {
-                *cnt = cnt.saturating_add(1);
+        let buf_len = {
+            let buf = self.samples_by_action.entry(action.clone()).or_default();
+            buf.push(sample.clone());
+            if buf.len() > MAX_SAMPLES_PER_ACTION {
+                let drain = buf.len() - MAX_SAMPLES_PER_ACTION;
+                buf.drain(0..drain);
             }
-        }
+            buf.len()
+        };
+        let since_flip_val = self.advance_flip_counters(&sample.action, &sample.features);
 
         // Detect non-stationary mid-run rule flip scoped strictly to the violating rule's context,
         // and gated per `(action, context_sig)` so a flip in one context NEVER suppresses
@@ -514,17 +501,22 @@ impl KnowledgeBase {
                 if ctx_since < DRIFT_FLIP_MIN_MISMATCHES {
                     continue;
                 }
-                let recent_mismatches = buf
-                    .iter()
-                    .rev()
-                    .filter(|s| {
-                        rule_preds
-                            .iter()
-                            .all(|pr| pr.evaluate(&s.features) == Some(true))
+                let recent_mismatches = self
+                    .samples_by_action
+                    .get(&action)
+                    .map(|b| {
+                        b.iter()
+                            .rev()
+                            .filter(|s| {
+                                rule_preds
+                                    .iter()
+                                    .all(|pr| pr.evaluate(&s.features) == Some(true))
+                            })
+                            .take(DRIFT_RECENT_WINDOW)
+                            .filter(|s| s.outcome_label != *expected_eff)
+                            .count()
                     })
-                    .take(DRIFT_RECENT_WINDOW)
-                    .filter(|s| s.outcome_label != *expected_eff)
-                    .count();
+                    .unwrap_or(0);
                 if recent_mismatches >= DRIFT_FLIP_MIN_MISMATCHES {
                     flip_preds = Some(rule_preds);
                     break;
@@ -533,7 +525,6 @@ impl KnowledgeBase {
         }
 
         if let Some(ctx_preds) = flip_preds {
-            let buf_len = buf.len();
             let next_epoch = self.regime_epoch(&action).saturating_add(1);
             let keep_recent = DRIFT_RECENT_WINDOW.min(buf_len);
             self.apply_regime_flip(&action, next_epoch, 0.10, keep_recent, &ctx_preds);
@@ -551,6 +542,34 @@ impl KnowledgeBase {
         emitted
     }
 
+    fn advance_flip_counters(&mut self, action: &str, features: &FeatureMap) -> usize {
+        let base_key = flip_context_key(action, &[]);
+        let since_flip_val = {
+            let since_flip = self
+                .samples_since_flip
+                .entry(base_key.clone())
+                .or_insert(DRIFT_FLIP_MIN_MISMATCHES);
+            *since_flip = since_flip.saturating_add(1);
+            *since_flip
+        };
+        let ctx_prefix = format!("{}:{}|", action.len(), action);
+        let matching_ctx_keys: Vec<String> = self
+            .flip_context_preds
+            .iter()
+            .filter(|(ck, preds)| {
+                ck.starts_with(&ctx_prefix)
+                    && preds.iter().all(|pr| pr.evaluate(features) == Some(true))
+            })
+            .map(|(ck, _)| ck.clone())
+            .collect();
+        for ck in matching_ctx_keys {
+            if let Some(cnt) = self.samples_since_flip.get_mut(&ck) {
+                *cnt = cnt.saturating_add(1);
+            }
+        }
+        since_flip_val
+    }
+
     fn apply_regime_flip(
         &mut self,
         action: &str,
@@ -561,9 +580,23 @@ impl KnowledgeBase {
     ) {
         self.regime_epoch.insert(action.to_string(), regime_epoch);
         let ctx_key = flip_context_key(action, context_predicates);
-        self.samples_since_flip.insert(ctx_key, 0);
-        if context_predicates.is_empty() {
-            self.samples_since_flip.insert(action.to_string(), 0);
+        if !self.samples_since_flip.contains_key(&ctx_key)
+            && self.samples_since_flip.len() >= MAX_FLIP_CONTEXTS
+        {
+            if let Some(evict_key) = self
+                .samples_since_flip
+                .iter()
+                .max_by(|a, b| a.1.cmp(b.1).then_with(|| a.0.cmp(b.0)))
+                .map(|(k, _)| k.clone())
+            {
+                self.samples_since_flip.remove(&evict_key);
+                self.flip_context_preds.remove(&evict_key);
+            }
+        }
+        self.samples_since_flip.insert(ctx_key.clone(), 0);
+        if !context_predicates.is_empty() {
+            self.flip_context_preds
+                .insert(ctx_key, context_predicates.to_vec());
         }
         if let Some(buf) = self.samples_by_action.get_mut(action) {
             let len = buf.len();
@@ -816,23 +849,7 @@ impl KnowledgeBase {
                     let drain = buf.len() - MAX_SAMPLES_PER_ACTION;
                     buf.drain(0..drain);
                 }
-                let since_flip = self
-                    .samples_since_flip
-                    .entry(sample.action.clone())
-                    .or_insert(DRIFT_FLIP_MIN_MISMATCHES);
-                *since_flip = since_flip.saturating_add(1);
-                let ctx_prefix = format!("{}|", sample.action);
-                let ctx_keys: Vec<String> = self
-                    .samples_since_flip
-                    .keys()
-                    .filter(|k| k.starts_with(&ctx_prefix))
-                    .cloned()
-                    .collect();
-                for ck in ctx_keys {
-                    if let Some(cnt) = self.samples_since_flip.get_mut(&ck) {
-                        *cnt = cnt.saturating_add(1);
-                    }
-                }
+                let _ = self.advance_flip_counters(&sample.action, &sample.features);
             }
             KernelEvent::CausalRegimeFlipped {
                 action,
@@ -914,6 +931,14 @@ impl KnowledgeBase {
         for (act, cnt) in &self.samples_since_flip {
             h.update_str(act);
             h.update_u64(*cnt as u64);
+        }
+        h.update_u64(self.flip_context_preds.len() as u64);
+        for (ck, preds) in &self.flip_context_preds {
+            h.update_str(ck);
+            h.update_u64(preds.len() as u64);
+            for p in preds {
+                h.update_str(&p.canonical_string());
+            }
         }
         h.update_u64(self.principles.len() as u64);
         for (id, p) in &self.principles {
@@ -1123,7 +1148,7 @@ fn find_best_split(
         }
     }
 
-    let f_count = keys.len().max(1) as f64;
+    let f_count = keys.iter().filter(|k| !k.starts_with("quad:")).count().max(1) as f64;
     let f_penalty_bits = ultron_contracts::safe_ln(f_count).unwrap_or(0.0) / ultron_contracts::LN_2;
     let mut best: Option<(FeaturePredicate, f64)> = None;
 
@@ -1226,22 +1251,22 @@ fn find_best_split(
                 (nf * 100.0) as u64,
             );
             let total_w = pt + nt + pf + nf;
-            let adjusted_ig = ig - (f_penalty_bits * 0.25) / total_w.max(1.0);
-            if mdl_bic_gain_bits(adjusted_ig.max(0.0), total_w, 1) > 0.0 {
+            let net_bits = mdl_bic_gain_bits(ig, total_w, 1) - 0.25 * f_penalty_bits;
+            if net_bits > 0.0 {
                 let pos_rate_t = pt / (pt + nt);
                 let pos_rate_f = pf / (pf + nf);
                 // Prefer the branch predicate whose TRUE side actually enriches `target`.
                 if pos_rate_t > pos_rate_f {
                     let take = match &best {
                         None => true,
-                        Some((bp, big)) => {
-                            ig > *big + 1e-6
-                                || ((ig - *big).abs() <= 1e-6
+                        Some((bp, bnet)) => {
+                            net_bits > *bnet + 1e-6
+                                || ((net_bits - *bnet).abs() <= 1e-6
                                     && pred.canonical_string() < bp.canonical_string())
                         }
                     };
                     if take {
-                        best = Some((pred, ig));
+                        best = Some((pred, net_bits));
                     }
                 }
             }
@@ -1273,6 +1298,8 @@ fn find_best_split_or_pair(
             keys.insert(k.clone());
         }
     }
+    let f_count = keys.iter().filter(|k| !k.starts_with("quad:")).count().max(1) as f64;
+    let f_penalty_bits = ultron_contracts::safe_ln(f_count).unwrap_or(0.0) / ultron_contracts::LN_2;
     let mut atoms: Vec<FeaturePredicate> = Vec::new();
     for key in keys {
         if already_used.iter().any(|p| p.key() == key) {
@@ -1353,16 +1380,17 @@ fn find_best_split_or_pair(
                 (nf * 100.0) as u64,
             );
             let total_w = pt + nt + pf + nf;
-            if mdl_bic_gain_bits(ig, total_w, 2) > 0.0 {
+            let net_bits = mdl_bic_gain_bits(ig, total_w, 2) - 0.25 * 2.0 * f_penalty_bits;
+            if net_bits > 0.0 {
                 let pos_rate_t = pt / (pt + nt);
                 let pos_rate_f = pf / (pf + nf);
                 if pos_rate_t > pos_rate_f {
                     let take = match &best_pair {
                         None => true,
-                        Some((_, big)) => ig > *big + 1e-6,
+                        Some((_, bnet)) => net_bits > *bnet + 1e-6,
                     };
                     if take {
-                        best_pair = Some(((atoms[i].clone(), atoms[j].clone()), ig));
+                        best_pair = Some(((atoms[i].clone(), atoms[j].clone()), net_bits));
                     }
                 }
             }
@@ -1422,16 +1450,17 @@ fn find_best_split_or_pair(
                     (nf * 100.0) as u64,
                 );
                 let total_w = pt + nt + pf + nf;
-                if mdl_bic_gain_bits(ig, total_w, 3) > 0.0 {
+                let net_bits = mdl_bic_gain_bits(ig, total_w, 3) - 0.25 * 3.0 * f_penalty_bits;
+                if net_bits > 0.0 {
                     let pos_rate_t = pt / (pt + nt);
                     let pos_rate_f = pf / (pf + nf);
                     if pos_rate_t > pos_rate_f {
                         let take = match &best_triple {
                             None => true,
-                            Some((_, big)) => ig > *big + 1e-6,
+                            Some((_, bnet)) => net_bits > *bnet + 1e-6,
                         };
                         if take {
-                            best_triple = Some(((atoms[i].clone(), atoms[j].clone(), atoms[k].clone()), ig));
+                            best_triple = Some(((atoms[i].clone(), atoms[j].clone(), atoms[k].clone()), net_bits));
                         }
                     }
                 }
@@ -1503,13 +1532,14 @@ fn find_best_split_or_pair(
                         (nf * 100.0) as u64,
                     );
                     let total_w = pt + nt + pf + nf;
-                    if mdl_bic_gain_bits(ig, total_w, 4) > 0.0 {
+                    let net_bits = mdl_bic_gain_bits(ig, total_w, 4) - 0.25 * 4.0 * f_penalty_bits;
+                    if net_bits > 0.0 {
                         let pos_rate_t = pt / (pt + nt);
                         let pos_rate_f = pf / (pf + nf);
                         if pos_rate_t > pos_rate_f {
                             let take = match &best_quad {
                                 None => true,
-                                Some((_, big)) => ig > *big + 1e-6,
+                                Some((_, bnet)) => net_bits > *bnet + 1e-6,
                             };
                             if take {
                                 best_quad = Some((
@@ -1519,7 +1549,7 @@ fn find_best_split_or_pair(
                                         atoms[k].clone(),
                                         atoms[l].clone(),
                                     ),
-                                    ig,
+                                    net_bits,
                                 ));
                             }
                         }
@@ -1533,17 +1563,36 @@ fn find_best_split_or_pair(
 
 /// Derives bounded radial/quadratic numeric features (`k^2` and `a*b`, `a^2+b^2`)
 /// so standard midpoint splitting can automatically separate circular/diagonal boundaries!
+/// Prioritizes non-zero / larger-magnitude coordinates (or explicit `priority_keys` from
+/// rolling variance in `BrainKernel`) so alphabetical distractors never starve active axes.
 pub fn derive_quadratic_features(raw: &FeatureMap) -> FeatureMap {
+    derive_quadratic_features_with_priority(raw, &[])
+}
+
+pub fn derive_quadratic_features_with_priority(
+    raw: &FeatureMap,
+    priority_keys: &[String],
+) -> FeatureMap {
     let mut out = raw.clone();
-    let nums: Vec<(String, f64)> = raw
+    let mut candidates: Vec<(String, f64, bool)> = raw
         .iter()
         .filter_map(|(k, v)| match v {
             FeatureValue::Num(n) if n.is_finite() && !k.starts_with("quad:") => {
-                Some((k.clone(), *n))
+                let prio = priority_keys.iter().any(|p| p == k);
+                Some((k.clone(), *n, prio))
             }
             _ => None,
         })
+        .collect();
+    candidates.sort_by(|a, b| {
+        b.2.cmp(&a.2)
+            .then_with(|| b.1.abs().total_cmp(&a.1.abs()))
+            .then_with(|| a.0.cmp(&b.0))
+    });
+    let nums: Vec<(String, f64)> = candidates
+        .into_iter()
         .take(4)
+        .map(|(k, v, _)| (k, v))
         .collect();
     for i in 0..nums.len() {
         let sq = nums[i].1 * nums[i].1;
@@ -1551,19 +1600,20 @@ pub fn derive_quadratic_features(raw: &FeatureMap) -> FeatureMap {
             out.insert(format!("quad:{}^2", nums[i].0), FeatureValue::Num(sq));
         }
         for j in (i + 1)..nums.len() {
-            let prod = nums[i].1 * nums[j].1;
+            // Canonical alphabetical pair ordering so `quad:a*b` / `quad:r2(a,b)` never flip
+            // names when relative magnitudes change!
+            let ((k1, v1), (k2, v2)) = if nums[i].0 <= nums[j].0 {
+                (&nums[i], &nums[j])
+            } else {
+                (&nums[j], &nums[i])
+            };
+            let prod = v1 * v2;
             if prod.is_finite() {
-                out.insert(
-                    format!("quad:{}*{}", nums[i].0, nums[j].0),
-                    FeatureValue::Num(prod),
-                );
+                out.insert(format!("quad:{}*{}", k1, k2), FeatureValue::Num(prod));
             }
-            let r2 = nums[i].1 * nums[i].1 + nums[j].1 * nums[j].1;
+            let r2 = v1 * v1 + v2 * v2;
             if r2.is_finite() {
-                out.insert(
-                    format!("quad:r2({},{})", nums[i].0, nums[j].0),
-                    FeatureValue::Num(r2),
-                );
+                out.insert(format!("quad:r2({},{})", k1, k2), FeatureValue::Num(r2));
             }
         }
     }
@@ -1587,6 +1637,11 @@ impl KnowledgeBase {
             en.write_usize(v);
             Ok(())
         })?;
+        e.write_map(
+            &self.flip_context_preds,
+            |en, k| en.write_str(k),
+            |en, vec| en.write_vec(vec, |e2, p| e2.write_feature_predicate(p)),
+        )?;
         e.write_map(
             &self.principles,
             |en, id| en.write_str(id.as_str()),
@@ -1638,12 +1693,30 @@ impl KnowledgeBase {
     pub(crate) fn read_state(
         d: &mut ultron_contracts::BinDecoder<'_>,
     ) -> Result<Self, ultron_contracts::PortError> {
-        let passive_observation_weight = d.read_f64()?;
+        let passive_observation_weight = d.read_finite_f64()?;
         let max_rule_depth = d.read_usize()?;
+        if !(0.01..=1.0).contains(&passive_observation_weight) || max_rule_depth == 0 {
+            return Err(ultron_contracts::PortError {
+                adapter: "ultron-core".into(),
+                detail: "invalid knowledge base priors in snapshot".into(),
+            });
+        }
         let rules_split_count = d.read_usize()?;
         let rules_merged_count = d.read_usize()?;
         let regime_epoch = d.read_map(|de| de.read_str(), |de| de.read_u64())?;
         let samples_since_flip = d.read_map(|de| de.read_str(), |de| de.read_usize())?;
+        let flip_context_preds = d.read_map(
+            |de| de.read_str(),
+            |de| de.read_vec(|d2| d2.read_feature_predicate()),
+        )?;
+        if samples_since_flip.len() > MAX_FLIP_CONTEXTS
+            || flip_context_preds.len() > MAX_FLIP_CONTEXTS
+        {
+            return Err(ultron_contracts::PortError {
+                adapter: "ultron-core".into(),
+                detail: "flip context map exceeds MAX_FLIP_CONTEXTS".into(),
+            });
+        }
         let principles = d.read_map(
             |de| Ok(PrincipleId::new(de.read_str()?)),
             |de| {
@@ -1683,7 +1756,7 @@ impl KnowledgeBase {
                     confidence: de.read_rel()?,
                     successes: de.read_u32()?,
                     contradictions: de.read_u32()?,
-                    drift_score: de.read_f64()?,
+                    drift_score: de.read_finite_f64()?,
                     counterexample_episodes: de
                         .read_vec(|d2| Ok(EpisodeId::new(d2.read_str()?)))?,
                     source_episodes: de.read_vec(|d2| Ok(EpisodeId::new(d2.read_str()?)))?,
@@ -1702,16 +1775,35 @@ impl KnowledgeBase {
                         outcome_label: d2.read_str()?,
                         effect_deltas: d2.read_vec(|d3| d3.read_feature_effect())?,
                         is_intervention: d2.read_bool()?,
-                        weight: d2.read_f64()?,
+                        weight: {
+                            let w = d2.read_finite_f64()?;
+                            if w < 0.0 {
+                                return Err(ultron_contracts::PortError {
+                                    adapter: "ultron-core".into(),
+                                    detail: "negative causal sample weight".into(),
+                                });
+                            }
+                            w
+                        },
                     })
                 })
             },
         )?;
+        if samples_by_action
+            .values()
+            .any(|v| v.len() > MAX_SAMPLES_PER_ACTION)
+        {
+            return Err(ultron_contracts::PortError {
+                adapter: "ultron-core".into(),
+                detail: "samples_by_action exceeds MAX_SAMPLES_PER_ACTION".into(),
+            });
+        }
         Ok(Self {
             principles,
             samples_by_action,
             regime_epoch,
             samples_since_flip,
+            flip_context_preds,
             passive_observation_weight,
             max_rule_depth,
             rules_split_count,
@@ -1722,11 +1814,11 @@ impl KnowledgeBase {
 
 fn flip_context_key(action: &str, preds: &[FeaturePredicate]) -> String {
     if preds.is_empty() {
-        return action.to_string();
+        return format!("{}:{}", action.len(), action);
     }
     let mut parts: Vec<String> = preds.iter().map(|p| p.canonical_string()).collect();
     parts.sort();
-    format!("{}|{}", action, parts.join("&"))
+    format!("{}:{}|{}", action.len(), action, parts.join("&"))
 }
 
 fn principle_to_event(p: &KnowledgePrinciple) -> KernelEvent {

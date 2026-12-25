@@ -151,9 +151,9 @@ impl CausalGraph {
         g
     }
 
-    /// Projects active entities & relations of a `WorldSnapshot` into a `CausalGraph`.
-    /// When `align_with_principles` is true, causal relation endpoints align to `Action` /
-    /// `Outcome` roles so `from_world` can be structurally matched against `from_principle`.
+    /// Projects active grounded relations of a `WorldSnapshot` into a `CausalGraph`.
+    /// Skips `Superseded`, `Contradicted`, and `Stale` relations; keeps one node per `id`
+    /// so multi-hop chains (`A -> E -> F`) remain connected!
     pub fn from_world(world: &WorldSnapshot) -> Self {
         Self::from_world_with_options(world, false)
     }
@@ -165,21 +165,32 @@ impl CausalGraph {
     fn from_world_with_options(world: &WorldSnapshot, align_with_principles: bool) -> Self {
         let mut g = Self::default();
         for rel in world.relations.values() {
-            if matches!(rel.status, EpistemicStatus::Superseded) {
+            if matches!(
+                rel.status,
+                EpistemicStatus::Superseded | EpistemicStatus::Contradicted | EpistemicStatus::Stale
+            ) {
                 continue;
             }
             let (src_role, dst_role, edge_role) = if align_with_principles && rel.is_causal {
-                (NodeRole::Action, NodeRole::FeatureBool, EdgeRole::FlipsBoolTrue)
+                (NodeRole::Action, NodeRole::Outcome, EdgeRole::Causes)
             } else if rel.is_causal {
                 (NodeRole::Entity, NodeRole::Entity, EdgeRole::CausalRelation)
             } else {
                 (NodeRole::Entity, NodeRole::Entity, EdgeRole::StructuralRelation)
             };
-            let Some(u) = g.add_node(rel.from_entity.as_str().to_string(), src_role) else {
-                break;
+            let u = if let Some(pos) = g.nodes.iter().position(|n| n.id == rel.from_entity.as_str()) {
+                pos
+            } else if let Some(pos) = g.add_node(rel.from_entity.as_str().to_string(), src_role) {
+                pos
+            } else {
+                continue;
             };
-            let Some(v) = g.add_node(rel.to_entity.as_str().to_string(), dst_role) else {
-                break;
+            let v = if let Some(pos) = g.nodes.iter().position(|n| n.id == rel.to_entity.as_str()) {
+                pos
+            } else if let Some(pos) = g.add_node(rel.to_entity.as_str().to_string(), dst_role) {
+                pos
+            } else {
+                continue;
             };
             g.add_edge(u, v, edge_role);
         }

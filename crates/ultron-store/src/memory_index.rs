@@ -1,11 +1,12 @@
 //! Disk-backed pure-Rust binary inverted token index (`memory_index.bin`, `ULTRIDX1`).
 //!
-//! - Zero external crates, zero `#![allow(unsafe_code)]`, atomic write+sync+rename.
-//! - Indexes episodes (both successes AND failures/mismatches/unknowns!), compressed
-//!   summaries, entities, causal principles, contradictions, and health faults.
-//! - Unbiased retrieval: NEVER filters out failures or contradictions; returns typed
-//!   `kind` + `outcome_status` + `seq` (pointing to archived WAL segment if needed).
-//! - Survives cold restarts cleanly without retaining old raw WAL events in RAM.
+//! - Zero external crates, `#![forbid(unsafe_code)]`, atomic write+sync+rename.
+//! - Indexes episodes (both successes AND failures/mismatches/unknowns!), summaries,
+//!   entities (all features), principles, contradictions, retractions, goal transitions,
+//!   intent cancels/preempts, and health faults.
+//! - Unbiased retrieval: reserves guaranteed result slots for matching failures/contradictions/
+//!   faults so newer routine successes NEVER drown out counterexamples (`docs/03 §2.2`).
+//! - Never silently erases failure/contradiction/fault docs or summaries preserving failures.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, File, OpenOptions};
@@ -22,9 +23,11 @@ use crate::crc::crc32c;
 const INDEX_MAGIC: &[u8; 8] = b"ULTRIDX1";
 const INDEX_VERSION: u32 = 1;
 const INDEX_HEADER_LEN: usize = 20; // magic(8) + ver(4) + payload_len(4) + crc32c(4)
+pub const MAX_INDEX_BYTES: usize = 128 * 1024 * 1024;
 const MAX_INDEX_DOCS: usize = 200_000;
 const MAX_INDEX_TOKENS: usize = 32_768;
 const MAX_SNIPPET_BYTES: usize = 240;
+const EVICT_BATCH_SIZE: usize = 256;
 
 fn idx_err(detail: impl Into<String>) -> PortError {
     PortError {
@@ -57,6 +60,16 @@ impl MemoryDocKind {
         }
     }
 
+    pub fn is_protected(self, outcome_status: &str) -> bool {
+        match self {
+            MemoryDocKind::EpisodeFailure
+            | MemoryDocKind::Contradiction
+            | MemoryDocKind::Fault => true,
+            MemoryDocKind::EpisodeSummary => !outcome_status.contains("failures=0"),
+            _ => false,
+        }
+    }
+
     fn from_u8(v: u8) -> Result<Self, PortError> {
         match v {
             0 => Ok(MemoryDocKind::EpisodeOk),
@@ -84,6 +97,8 @@ pub struct IndexedMemoryDoc {
 #[derive(Clone, Debug, Default)]
 pub struct MemorySearchIndex {
     last_indexed_seq: u64,
+    gap_detected: bool,
+    saturated_protected: bool,
     docs: Vec<IndexedMemoryDoc>,
     postings: BTreeMap<String, Vec<u32>>,
 }
@@ -105,7 +120,16 @@ impl MemorySearchIndex {
         self.last_indexed_seq
     }
 
-    /// Loads `memory_index.bin` if present, verifying magic, version, length, and CRC-32C.
+    pub fn gap_detected(&self) -> bool {
+        self.gap_detected
+    }
+
+    pub fn is_saturated_protected(&self) -> bool {
+        self.saturated_protected
+    }
+
+    /// Loads `memory_index.bin` if present, verifying magic, version, size cap, CRC-32C,
+    /// doc/token caps, and postings referential integrity.
     pub fn load_or_empty(path: impl AsRef<Path>) -> Result<Self, PortError> {
         let p = path.as_ref();
         if !p.exists() {
@@ -131,6 +155,12 @@ impl MemorySearchIndex {
             return Err(idx_err(format!("unsupported memory index version {}", ver)));
         }
         let payload_len = u32::from_le_bytes([hdr[12], hdr[13], hdr[14], hdr[15]]) as usize;
+        if payload_len > MAX_INDEX_BYTES {
+            return Err(idx_err(format!(
+                "memory index payload {} exceeds MAX_INDEX_BYTES ({})",
+                payload_len, MAX_INDEX_BYTES
+            )));
+        }
         let stored_crc = u32::from_le_bytes([hdr[16], hdr[17], hdr[18], hdr[19]]);
         if file_len != (INDEX_HEADER_LEN as u64) + (payload_len as u64) {
             return Err(idx_err("memory index length mismatch"));
@@ -158,13 +188,54 @@ impl MemorySearchIndex {
                 snippet: de.read_str()?,
             })
         })?;
-        let postings = d.read_map(
-            |de| de.read_str(),
-            |de| de.read_vec(|d2| d2.read_u32()),
-        )?;
+        if docs.len() > MAX_INDEX_DOCS {
+            return Err(idx_err(format!(
+                "memory index doc count {} exceeds MAX_INDEX_DOCS ({})",
+                docs.len(),
+                MAX_INDEX_DOCS
+            )));
+        }
+        for doc in &docs {
+            if doc.seq.0 > last_indexed_seq {
+                return Err(idx_err(format!(
+                    "memory index doc seq {} exceeds last_indexed_seq {}",
+                    doc.seq.0, last_indexed_seq
+                )));
+            }
+        }
+        let postings = d.read_map(|de| de.read_str(), |de| de.read_vec(|d2| d2.read_u32()))?;
+        if postings.len() > MAX_INDEX_TOKENS {
+            return Err(idx_err(format!(
+                "memory index token count {} exceeds MAX_INDEX_TOKENS ({})",
+                postings.len(),
+                MAX_INDEX_TOKENS
+            )));
+        }
+        for (tok, ids) in &postings {
+            let mut prev: Option<u32> = None;
+            for &id in ids {
+                if (id as usize) >= docs.len() {
+                    return Err(idx_err(format!(
+                        "posting '{}' references out-of-bounds doc_id {}",
+                        tok, id
+                    )));
+                }
+                if let Some(p) = prev {
+                    if id <= p {
+                        return Err(idx_err(format!(
+                            "posting '{}' has duplicate or unsorted doc_id {}",
+                            tok, id
+                        )));
+                    }
+                }
+                prev = Some(id);
+            }
+        }
         d.ensure_eof()?;
         Ok(Self {
             last_indexed_seq,
+            gap_detected: false,
+            saturated_protected: false,
             docs,
             postings,
         })
@@ -186,14 +257,16 @@ impl MemorySearchIndex {
         e.write_map(
             &self.postings,
             |en, k| en.write_str(k),
-            |en, ids| en.write_vec(ids, |e2, &id| {
-                e2.write_u32(id);
-                Ok(())
-            }),
+            |en, ids| {
+                en.write_vec(ids, |e2, &id| {
+                    e2.write_u32(id);
+                    Ok(())
+                })
+            },
         )?;
         let payload = e.finish();
-        if payload.len() > u32::MAX as usize {
-            return Err(idx_err("memory index payload exceeds u32 max"));
+        if payload.len() > MAX_INDEX_BYTES || payload.len() > u32::MAX as usize {
+            return Err(idx_err("memory index payload exceeds MAX_INDEX_BYTES"));
         }
         let crc = crc32c(&payload);
         let mut hdr = [0u8; INDEX_HEADER_LEN];
@@ -209,39 +282,56 @@ impl MemorySearchIndex {
             .write(true)
             .open(&tmp)
             .map_err(|e| idx_err(format!("create temp index failed: {}", e)))?;
-        f.write_all(&hdr)
-            .map_err(|e| idx_err(format!("write index header failed: {}", e)))?;
-        f.write_all(&payload)
-            .map_err(|e| idx_err(format!("write index payload failed: {}", e)))?;
-        f.flush()
-            .map_err(|e| idx_err(format!("flush temp index failed: {}", e)))?;
-        f.sync_all()
-            .map_err(|e| idx_err(format!("sync temp index failed: {}", e)))?;
+        let write_res: Result<(), PortError> = (|| {
+            f.write_all(&hdr)
+                .map_err(|e| idx_err(format!("write index header failed: {}", e)))?;
+            f.write_all(&payload)
+                .map_err(|e| idx_err(format!("write index payload failed: {}", e)))?;
+            f.flush()
+                .map_err(|e| idx_err(format!("flush temp index failed: {}", e)))?;
+            f.sync_all()
+                .map_err(|e| idx_err(format!("sync temp index failed: {}", e)))?;
+            Ok(())
+        })();
         drop(f);
+        if let Err(e) = write_res {
+            let _ = fs::remove_file(&tmp);
+            return Err(e);
+        }
         fs::rename(&tmp, p).map_err(|e| {
             let _ = fs::remove_file(&tmp);
             idx_err(format!("rename index failed: {}", e))
         })?;
+        crate::wal::sync_parent_dir(p);
         Ok(())
     }
 
-    /// Indexes one batch of stamped kernel events idempotently (skips `seq <= last_indexed_seq`).
+    /// Indexes one batch of stamped kernel events idempotently (flags gaps instead of hiding them).
     pub fn index_events(&mut self, events: &[StampedEvent]) -> usize {
         let mut added = 0usize;
         for ev in events {
             if ev.seq.0 <= self.last_indexed_seq {
                 continue;
             }
+            if ev.seq.0 > self.last_indexed_seq.saturating_add(1) {
+                self.gap_detected = true;
+            }
             self.last_indexed_seq = ev.seq.0;
             if let Some((kind, ref_id, status, raw_text)) = extract_indexable(ev) {
-                if self.docs.len() >= MAX_INDEX_DOCS {
-                    self.evict_oldest_non_failure();
+                if self.docs.len() >= MAX_INDEX_DOCS && !self.evict_batch_non_protected() {
+                    // All retained slots are protected failure/contradiction/fault docs: refuse silent drop!
+                    self.saturated_protected = true;
+                    continue;
                 }
                 let doc_id = self.docs.len() as u32;
+                // Tokenize FULL raw text BEFORE truncating the display snippet so late failure/detail
+                // fields remain searchable!
+                let full_for_tokens = format!("{} {} {} {}", ref_id, status, kind.as_str(), raw_text);
+                let tokens = tokenize(&full_for_tokens);
                 let snippet = truncate_utf8(&raw_text, MAX_SNIPPET_BYTES);
-                let tokens = tokenize(&format!("{} {} {} {}", ref_id, status, kind.as_str(), snippet));
                 for tok in tokens {
-                    if !self.postings.contains_key(&tok) && self.postings.len() >= MAX_INDEX_TOKENS {
+                    if !self.postings.contains_key(&tok) && self.postings.len() >= MAX_INDEX_TOKENS
+                    {
                         continue;
                     }
                     let list = self.postings.entry(tok).or_default();
@@ -263,19 +353,18 @@ impl MemorySearchIndex {
         added
     }
 
-    /// Unbiased full-text token search returning BOTH matching successes AND failures,
-    /// ranked by distinct matched query tokens, then recency (`seq` descending).
+    /// Unbiased full-text token search (`docs/03 §2.2`):
+    /// - Returns empty `Vec` if a non-empty query yields zero searchable tokens.
+    /// - Reserves at least `cap / 3` (min 1 when `cap >= 2`) slots for matching protected
+    ///   failure/contradiction/fault records so newer routine successes NEVER drown them out!
     pub fn search(&self, query: &str, limit: usize) -> Vec<IndexedMemoryDoc> {
         let cap = limit.clamp(1, 200);
+        if query.trim().is_empty() {
+            return self.docs.iter().rev().take(cap).cloned().collect();
+        }
         let q_tokens = tokenize(query);
         if q_tokens.is_empty() {
-            return self
-                .docs
-                .iter()
-                .rev()
-                .take(cap)
-                .cloned()
-                .collect();
+            return Vec::new();
         }
         let mut scores: BTreeMap<u32, usize> = BTreeMap::new();
         for tok in q_tokens {
@@ -287,49 +376,97 @@ impl MemorySearchIndex {
         }
         let mut ranked: Vec<(u32, usize)> = scores.into_iter().collect();
         ranked.sort_by(|a, b| {
-            b.1.cmp(&a.1)
-                .then_with(|| {
-                    let sa = self.docs.get(a.0 as usize).map(|d| d.seq.0).unwrap_or(0);
-                    let sb = self.docs.get(b.0 as usize).map(|d| d.seq.0).unwrap_or(0);
-                    sb.cmp(&sa)
-                })
-        });
-        ranked
-            .into_iter()
-            .take(cap)
-            .filter_map(|(id, _)| self.docs.get(id as usize).cloned())
-            .collect()
-    }
-
-    fn evict_oldest_non_failure(&mut self) {
-        let drop_idx = self
-            .docs
-            .iter()
-            .position(|d| {
-                !matches!(
-                    d.kind,
-                    MemoryDocKind::EpisodeFailure | MemoryDocKind::Contradiction | MemoryDocKind::Fault
-                )
+            b.1.cmp(&a.1).then_with(|| {
+                let sa = self.docs.get(a.0 as usize).map(|d| d.seq.0).unwrap_or(0);
+                let sb = self.docs.get(b.0 as usize).map(|d| d.seq.0).unwrap_or(0);
+                sb.cmp(&sa)
             })
-            .unwrap_or(0);
-        if self.docs.is_empty() {
-            return;
-        }
-        self.docs.remove(drop_idx);
-        let mut rebuilt: BTreeMap<String, Vec<u32>> = BTreeMap::new();
-        for (idx, doc) in self.docs.iter().enumerate() {
-            let tokens = tokenize(&format!(
-                "{} {} {} {}",
-                doc.ref_id,
-                doc.outcome_status,
-                doc.kind.as_str(),
-                doc.snippet
-            ));
-            for tok in tokens {
-                rebuilt.entry(tok).or_default().push(idx as u32);
+        });
+
+        let failure_quota = if cap >= 2 { (cap / 3).max(1) } else { 0 };
+        let mut protected_hits = Vec::new();
+        let mut other_hits = Vec::new();
+        for (id, _) in ranked {
+            if let Some(doc) = self.docs.get(id as usize) {
+                if doc.kind.is_protected(&doc.outcome_status) {
+                    protected_hits.push(doc.clone());
+                } else {
+                    other_hits.push(doc.clone());
+                }
             }
         }
+        let mut out = Vec::with_capacity(cap);
+        let take_prot = protected_hits.len().min(failure_quota);
+        let take_other = other_hits.len().min(cap.saturating_sub(take_prot));
+        out.extend(protected_hits.iter().take(take_prot).cloned());
+        out.extend(other_hits.iter().take(take_other).cloned());
+        if out.len() < cap {
+            let need = cap - out.len();
+            out.extend(protected_hits.into_iter().skip(take_prot).take(need));
+        }
+        if out.len() < cap {
+            let need = cap - out.len();
+            out.extend(other_hits.into_iter().skip(take_other).take(need));
+        }
+        out
+    }
+
+    /// Evicts up to `EVICT_BATCH_SIZE` oldest NON-protected docs and rebuilds postings
+    /// strictly honoring `MAX_INDEX_TOKENS` (prioritizing protected records' tokens).
+    /// Returns `false` if zero non-protected docs exist (refuses silent failure erasure).
+    fn evict_batch_non_protected(&mut self) -> bool {
+        let mut removed = 0usize;
+        self.docs.retain(|d| {
+            if removed < EVICT_BATCH_SIZE && !d.kind.is_protected(&d.outcome_status) {
+                removed += 1;
+                false
+            } else {
+                true
+            }
+        });
+        if removed == 0 {
+            return false;
+        }
+        let mut rebuilt: BTreeMap<String, Vec<u32>> = BTreeMap::new();
+        // Pass 1: index protected failure/contradiction/fault docs first.
+        for (idx, doc) in self.docs.iter().enumerate() {
+            if !doc.kind.is_protected(&doc.outcome_status) {
+                continue;
+            }
+            insert_postings_bounded(&mut rebuilt, doc, idx as u32);
+        }
+        // Pass 2: index non-protected docs inside remaining MAX_INDEX_TOKENS budget.
+        for (idx, doc) in self.docs.iter().enumerate() {
+            if doc.kind.is_protected(&doc.outcome_status) {
+                continue;
+            }
+            insert_postings_bounded(&mut rebuilt, doc, idx as u32);
+        }
         self.postings = rebuilt;
+        true
+    }
+}
+
+fn insert_postings_bounded(
+    postings: &mut BTreeMap<String, Vec<u32>>,
+    doc: &IndexedMemoryDoc,
+    doc_id: u32,
+) {
+    let tokens = tokenize(&format!(
+        "{} {} {} {}",
+        doc.ref_id,
+        doc.outcome_status,
+        doc.kind.as_str(),
+        doc.snippet
+    ));
+    for tok in tokens {
+        if !postings.contains_key(&tok) && postings.len() >= MAX_INDEX_TOKENS {
+            continue;
+        }
+        let list = postings.entry(tok).or_default();
+        if list.last().copied() != Some(doc_id) {
+            list.push(doc_id);
+        }
     }
 }
 
@@ -343,11 +480,11 @@ fn extract_indexable(ev: &StampedEvent) -> Option<(MemoryDocKind, String, String
             };
             let status = format!("{:?}", r.verification);
             let txt = format!(
-                "action={} pred={} obs={} attr={:?}",
+                "obs={} attr={:?} action={} pred={}",
+                r.observed_outcome_summary,
+                r.attribution,
                 r.committed_action_summary,
                 r.prediction_summary,
-                r.observed_outcome_summary,
-                r.attribution
             );
             Some((kind, r.episode_id.as_str().to_string(), status, txt))
         }
@@ -360,14 +497,17 @@ fn extract_indexable(ev: &StampedEvent) -> Option<(MemoryDocKind, String, String
         } => Some((
             MemoryDocKind::EpisodeSummary,
             summary_id.clone(),
-            format!("covered={} failures={}", covered_episodes.len(), preserved_failure_ids.len()),
+            format!(
+                "covered={} failures={}",
+                covered_episodes.len(),
+                preserved_failure_ids.len()
+            ),
             summary_note.clone(),
         )),
         KernelEvent::WorldEntityUpserted(w) if !w.is_decay_update => {
             let feats: Vec<String> = w
                 .features
                 .iter()
-                .take(8)
                 .map(|(k, v)| format!("{}={}", k, v.canonical_string()))
                 .collect();
             Some((
@@ -386,43 +526,115 @@ fn extract_indexable(ev: &StampedEvent) -> Option<(MemoryDocKind, String, String
                 p.cause_or_action, p.expected_effect, p.mechanism
             ),
         )),
+        KernelEvent::PrincipleSuperseded {
+            old_principle_id,
+            new_principle_id,
+            counterexample_episode,
+        } => Some((
+            MemoryDocKind::Principle,
+            old_principle_id.as_str().to_string(),
+            "Superseded".to_string(),
+            format!(
+                "replaced_by={} counterexample={}",
+                new_principle_id.as_str(),
+                counterexample_episode.as_str()
+            ),
+        )),
         KernelEvent::ContradictionOpened(c) => Some((
             MemoryDocKind::Contradiction,
             c.contradiction_id.clone(),
             if c.high_stakes_paused { "paused" } else { "open" }.to_string(),
             format!(
-                "target={} existing={} incoming={}",
-                c.target_key, c.existing_claim, c.incoming_claim
+                "target={} incoming={} existing={}",
+                c.target_key, c.incoming_claim, c.existing_claim
             ),
+        )),
+        KernelEvent::ContradictionResolved {
+            contradiction_id,
+            winning_key,
+            superseded_key,
+            rationale,
+            ..
+        } => Some((
+            MemoryDocKind::Contradiction,
+            contradiction_id.clone(),
+            "resolved".to_string(),
+            format!(
+                "winner={} superseded={} rationale={}",
+                winning_key, superseded_key, rationale
+            ),
+        )),
+        KernelEvent::GoalTransitioned {
+            goal_id,
+            state,
+            summary,
+            rationale,
+            ..
+        } => Some((
+            MemoryDocKind::Principle,
+            goal_id.as_str().to_string(),
+            format!("{:?}", state),
+            format!("goal={} rationale={}", summary, rationale),
+        )),
+        KernelEvent::BeliefRetracted {
+            entity_id,
+            root_premise,
+            reason,
+        } => Some((
+            MemoryDocKind::Fault,
+            entity_id.as_str().to_string(),
+            "Retracted".to_string(),
+            format!("premise={} reason={}", root_premise.as_str(), reason),
+        )),
+        KernelEvent::IntentCancelled { intent_id, reason } => Some((
+            MemoryDocKind::Fault,
+            intent_id.as_str().to_string(),
+            "Cancelled".to_string(),
+            format!("reason={}", reason),
+        )),
+        KernelEvent::IntentPreempted {
+            intent_id,
+            preempted_by,
+        } => Some((
+            MemoryDocKind::Fault,
+            intent_id.as_str().to_string(),
+            "Preempted".to_string(),
+            format!("by={}", preempted_by),
         )),
         KernelEvent::FaultRecorded(f) => Some((
             MemoryDocKind::Fault,
             f.code.clone(),
             format!("{:?}", f.severity),
-            format!("sub={} {}", f.subsystem, f.detail),
+            format!("detail={} sub={}", f.detail, f.subsystem),
         )),
         _ => None,
     }
 }
 
 fn tokenize(text: &str) -> Vec<String> {
-    let mut set = BTreeSet::new();
+    let mut out = Vec::new();
+    let mut seen = BTreeSet::new();
     let mut cur = String::new();
     for ch in text.chars() {
-        if ch.is_ascii_alphanumeric() || ch == '_' || ch == '-' {
-            cur.push(ch.to_ascii_lowercase());
+        if ch.is_alphanumeric() || ch == '_' || ch == '-' {
+            for lc in ch.to_lowercase() {
+                cur.push(lc);
+            }
         } else if !cur.is_empty() {
-            if cur.len() >= 2 {
-                set.insert(std::mem::take(&mut cur));
+            if cur.chars().count() >= 2 && seen.insert(cur.clone()) {
+                out.push(std::mem::take(&mut cur));
+                if out.len() >= 96 {
+                    return out;
+                }
             } else {
                 cur.clear();
             }
         }
     }
-    if cur.len() >= 2 {
-        set.insert(cur);
+    if cur.chars().count() >= 2 && seen.insert(cur.clone()) {
+        out.push(cur);
     }
-    set.into_iter().take(48).collect()
+    out
 }
 
 fn truncate_utf8(s: &str, max_bytes: usize) -> String {

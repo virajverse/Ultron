@@ -62,6 +62,22 @@ pub struct MultiStepPlan {
     pub goal_reached: bool,
 }
 
+fn is_derived_feature_key(k: &str) -> bool {
+    k.starts_with("latent:") || k.starts_with("quad:")
+}
+
+fn features_equal_base(a: &FeatureMap, b: &FeatureMap) -> bool {
+    let mut ai = a.iter().filter(|(k, _)| !is_derived_feature_key(k));
+    let mut bi = b.iter().filter(|(k, _)| !is_derived_feature_key(k));
+    loop {
+        match (ai.next(), bi.next()) {
+            (None, None) => return true,
+            (Some(x), Some(y)) if x == y => continue,
+            _ => return false,
+        }
+    }
+}
+
 fn hash_features(features: &FeatureMap) -> u64 {
     let mut h = Fnv1a64::new();
     for (k, v) in features {
@@ -167,19 +183,23 @@ pub fn rollout_candidate_with_goal(
         Vec::new()
     };
 
-    let matched: Vec<_> = if !feature_matches.is_empty() {
+    let raw_matches: Vec<_> = if !feature_matches.is_empty() {
         feature_matches
     } else {
         knowledge.match_applicable(&candidate.action_name, &candidate.context_tags)
-    }
-    .into_iter()
-    .filter(|p| {
-        !matches!(
-            p.status,
-            EpistemicStatus::Superseded | EpistemicStatus::Contradicted
-        )
-    })
-    .collect();
+    };
+    let had_contradicted_match = raw_matches
+        .iter()
+        .any(|p| p.status == EpistemicStatus::Contradicted);
+    let matched: Vec<_> = raw_matches
+        .into_iter()
+        .filter(|p| {
+            !matches!(
+                p.status,
+                EpistemicStatus::Superseded | EpistemicStatus::Contradicted
+            )
+        })
+        .collect();
 
     if let Some(best) = matched.first() {
         let decayed = best
@@ -196,14 +216,8 @@ pub fn rollout_candidate_with_goal(
                 crate::autolearn::diff_features(&candidate.observed_features, &after).is_no_change
             };
         // Strictly typed polarity (zero `"NO_CHANGE"` or `"cr:"` string coupling!).
-        let is_invalid = matches!(
-            best.status,
-            EpistemicStatus::Contradicted | EpistemicStatus::Superseded
-        );
         let is_noop_rule = best.outcome_polarity == OutcomePolarity::NoChange || already_holds;
-        let progress = if is_invalid {
-            0.0
-        } else if is_goal_plan_step {
+        let progress = if is_goal_plan_step {
             decayed.get()
         } else if is_noop_rule || goal_plan_active {
             0.0
@@ -216,22 +230,20 @@ pub fn rollout_candidate_with_goal(
         // no-op (`1/1 -> 2/3`) NEVER looks 100% certain and deadlocks exploration!
         // Horizon/epistemic decay relaxes probability TOWARD maximum entropy (`0.5`),
         // never toward `0.01`.
-        let info_gain = if is_invalid {
-            binary_entropy(0.5)
-        } else {
+        let info_gain = {
             let n_obs = (best.successes.saturating_add(best.contradictions)) as f64;
             let p_laplace = ((best.successes as f64) + 1.0) / (n_obs + 2.0);
             let base_c = best.confidence.get().max(1e-6);
             let retention = safe_clamp(decayed.get() / base_c, 0.0, 1.0, 0.0);
             let p_eff = safe_clamp(0.5 + (p_laplace - 0.5) * retention, 0.01, 0.99, 0.5);
             let h_post = binary_entropy(p_eff);
-            // Unverified/untested context bonus: if this exact feature state was never sampled
-            // with this action, retain full exploratory entropy.
+            // Strip derived `latent:*`/`quad:*` keys so churn in derived features doesn't
+            // spuriously reset exploratory entropy to 1.0.
             let state_seen = candidate.observed_features.is_empty()
                 || knowledge
                     .samples_for_action(&candidate.action_name)
                     .iter()
-                    .any(|s| s.features == candidate.observed_features);
+                    .any(|s| features_equal_base(&s.features, &candidate.observed_features));
             if state_seen { h_post } else { binary_entropy(0.5) }
         };
         PredictedTrajectory {
@@ -245,6 +257,19 @@ pub fn rollout_candidate_with_goal(
             missing_preconditions: missing,
             expected_info_gain: info_gain,
             expected_goal_progress: progress,
+        }
+    } else if had_contradicted_match {
+        // Distinguish actively contradicted mechanisms from never-observed actions:
+        // zero goal progress, maximum epistemic uncertainty (`H(0.5)` = 1.0 bit).
+        PredictedTrajectory {
+            action_name: candidate.action_name.clone(),
+            projection: UncertaintyHorizon::BeyondHorizonUnknown {
+                depth: candidate.horizon_depth,
+            },
+            preconditions_satisfied: missing.is_empty(),
+            missing_preconditions: missing,
+            expected_info_gain: binary_entropy(0.5),
+            expected_goal_progress: 0.0,
         }
     } else if candidate.is_epistemic_probe {
         let probe_conf = Reliability::new(0.50).unwrap_or(Reliability::ZERO);
@@ -382,14 +407,17 @@ fn plan_beam_internal(
                     if !sk.steps.iter().all(|s| available_actions.iter().any(|a| a == s)) {
                         continue;
                     }
-                    // Skip a macro whose leading step is currently a known NO_CHANGE in this state
-                    // (prevents infinite re-planning loops after rule splits / mid-run flips!).
+                    // Skip a macro whose leading step is currently `Contradicted` or a known
+                    // `NO_CHANGE` in this state (prevents re-planning loops after rule flips!).
                     if let Some(first_act) = sk.steps.first() {
                         if let Some(lead) = knowledge
                             .match_by_features(first_act, &node.final_features)
                             .into_iter()
                             .find(|r| r.status != EpistemicStatus::Superseded)
                         {
+                            if lead.status == EpistemicStatus::Contradicted {
+                                continue;
+                            }
                             let already_holds = !lead.effects.is_empty() && {
                                 let mut after = node.final_features.clone();
                                 for ef in &lead.effects {

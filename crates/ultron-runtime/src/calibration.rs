@@ -9,10 +9,13 @@
 //!   unified World frame before `BrainKernel` sees them.
 
 use std::collections::BTreeMap;
+use std::fs::{self, OpenOptions};
+use std::io::Write;
+use std::path::Path;
 
 use ultron_contracts::{ObservationEnvelope, SignalPayload};
 
-use crate::json::{json_escape, json_num};
+use crate::json::{JsonVal, json_escape, json_num, parse_json};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct RigidTransform3D {
@@ -76,11 +79,17 @@ impl RigidTransform3D {
         ]
     }
 
+    /// Transforms an axis-aligned local bounding box FULL extents `[ex, ey, ez]` through
+    /// the rotation & uniform scale: `e'_i = sum_j |R[i][j]| * (s * ext[j])` (H6).
     pub fn apply_extents(&self, ext: [f64; 3]) -> [f64; 3] {
+        let sx = (ext[0] * self.scale).abs();
+        let sy = (ext[1] * self.scale).abs();
+        let sz = (ext[2] * self.scale).abs();
+        let r = &self.rotation;
         [
-            (ext[0] * self.scale).abs(),
-            (ext[1] * self.scale).abs(),
-            (ext[2] * self.scale).abs(),
+            r[0][0].abs() * sx + r[0][1].abs() * sy + r[0][2].abs() * sz,
+            r[1][0].abs() * sx + r[1][1].abs() * sy + r[1][2].abs() * sz,
+            r[2][0].abs() * sx + r[2][1].abs() * sy + r[2][2].abs() * sz,
         ]
     }
 
@@ -153,6 +162,28 @@ pub fn solve_from_correspondences(
     if src_var <= 1e-12 {
         return Err("degenerate source correspondences (zero spread)".to_string());
     }
+    if pairs.len() < 3 {
+        return Err("at least 3 non-collinear correspondence pairs required for 3D rotation".to_string());
+    }
+    if estimate_scale && dst_var <= 1e-12 {
+        return Err("degenerate destination correspondences (zero spread) for scale estimation".to_string());
+    }
+    // Verify centered source vectors span at least a 2D plane (non-collinear) via cross products (M1).
+    let s0 = [pairs[0].0[0] - cs[0], pairs[0].0[1] - cs[1], pairs[0].0[2] - cs[2]];
+    let mut max_cross_sq = 0.0f64;
+    for (s, _) in &pairs[1..] {
+        let si = [s[0] - cs[0], s[1] - cs[1], s[2] - cs[2]];
+        let cx = s0[1] * si[2] - s0[2] * si[1];
+        let cy = s0[2] * si[0] - s0[0] * si[2];
+        let cz = s0[0] * si[1] - s0[1] * si[0];
+        let sq = cx * cx + cy * cy + cz * cz;
+        if sq > max_cross_sq {
+            max_cross_sq = sq;
+        }
+    }
+    if max_cross_sq <= 1e-12 * src_var * src_var {
+        return Err("degenerate collinear source correspondences".to_string());
+    }
 
     let sxx = m[0][0];
     let sxy = m[0][1];
@@ -174,7 +205,7 @@ pub fn solve_from_correspondences(
     let q = dominant_eigenvector_4x4(n_mat);
     let rotation = quat_to_matrix(q);
 
-    let scale = if estimate_scale && dst_var > 1e-12 {
+    let scale = if estimate_scale {
         let mut numer = 0.0f64;
         for (s, d) in pairs {
             let sc = [s[0] - cs[0], s[1] - cs[1], s[2] - cs[2]];
@@ -186,7 +217,10 @@ pub fn solve_from_correspondences(
             ];
             numer += rs[0] * dc[0] + rs[1] * dc[1] + rs[2] * dc[2];
         }
-        (numer / src_var).max(1e-6)
+        if !numer.is_finite() || numer <= 0.0 {
+            return Err("degenerate or reflected correspondence set yields non-positive scale".to_string());
+        }
+        numer / src_var
     } else {
         1.0
     };
@@ -248,7 +282,8 @@ impl BodyCalibrationRegistry {
         self.transforms.is_empty()
     }
 
-    /// Transforms `SignalPayload::Geometry` into the unified World coordinate frame in place.
+    /// Transforms `SignalPayload::Geometry` (2D or 3D) into the unified World coordinate frame
+    /// in place, including rotated AABB extents. Returns `true` strictly when coordinates moved (H6).
     pub fn transform_observation(&self, obs: &mut ObservationEnvelope) -> bool {
         let Some(tf) = self.transforms.get(obs.body_identity.as_str()) else {
             return false;
@@ -259,13 +294,26 @@ impl BodyCalibrationRegistry {
             ..
         } = &mut obs.raw_difference_payload
         {
-            if coordinates.len() >= 3 {
+            if coordinates.len() < 2 {
+                return false;
+            }
+            if coordinates.len() == 2 {
+                let mapped = tf.apply_point([coordinates[0], coordinates[1], 0.0]);
+                coordinates[0] = mapped[0];
+                coordinates[1] = mapped[1];
+                coordinates.push(mapped[2]);
+            } else {
                 let mapped = tf.apply_point([coordinates[0], coordinates[1], coordinates[2]]);
                 coordinates[0] = mapped[0];
                 coordinates[1] = mapped[1];
                 coordinates[2] = mapped[2];
             }
-            if extents.len() >= 3 {
+            if extents.len() == 2 {
+                let mapped_ext = tf.apply_extents([extents[0], extents[1], 0.0]);
+                extents[0] = mapped_ext[0];
+                extents[1] = mapped_ext[1];
+                extents.push(mapped_ext[2]);
+            } else if extents.len() >= 3 {
                 let mapped_ext = tf.apply_extents([extents[0], extents[1], extents[2]]);
                 extents[0] = mapped_ext[0];
                 extents[1] = mapped_ext[1];
@@ -274,6 +322,79 @@ impl BodyCalibrationRegistry {
             return true;
         }
         false
+    }
+
+    /// Loads persisted body calibrations atomically from `calibrations.json` (H6).
+    pub fn load_from_path(&mut self, path: &Path) -> Result<usize, String> {
+        if !path.exists() {
+            return Ok(0);
+        }
+        let text = fs::read_to_string(path)
+            .map_err(|e| format!("failed to read calibrations '{}': {}", path.display(), e))?;
+        let val = parse_json(&text)?;
+        let Some(arr) = val
+            .as_obj()
+            .and_then(|o| o.get("calibrations"))
+            .and_then(JsonVal::as_arr)
+        else {
+            return Err("calibrations.json missing 'calibrations' array".to_string());
+        };
+        let mut loaded = 0usize;
+        for item in arr {
+            let Some(obj) = item.as_obj() else { continue };
+            let Some(bid) = obj.get("body_id").and_then(JsonVal::as_str) else { continue };
+            let read_v3 = |k: &str| -> Result<[f64; 3], String> {
+                let a = obj
+                    .get(k)
+                    .and_then(JsonVal::as_arr)
+                    .ok_or_else(|| format!("calibration '{}' missing '{}'", bid, k))?;
+                if a.len() != 3 {
+                    return Err(format!("calibration '{}' '{}' must have 3 elements", bid, k));
+                }
+                Ok([
+                    a[0].as_f64().ok_or("non-numeric")?,
+                    a[1].as_f64().ok_or("non-numeric")?,
+                    a[2].as_f64().ok_or("non-numeric")?,
+                ])
+            };
+            let tr = read_v3("translation")?;
+            let rpy = read_v3("rotation_rpy_deg")?;
+            let scale = obj.get("scale").and_then(JsonVal::as_f64).unwrap_or(1.0);
+            let mut tf = RigidTransform3D::from_rpy_translation(tr, rpy, scale)?;
+            if let Some(rmse) = obj.get("residual_rmse").and_then(JsonVal::as_f64) {
+                if rmse.is_finite() && rmse >= 0.0 {
+                    tf.residual_rmse = rmse;
+                }
+            }
+            self.transforms.insert(bid.to_string(), tf);
+            loaded += 1;
+        }
+        Ok(loaded)
+    }
+
+    pub fn save_to_path(&self, path: &Path) -> Result<(), String> {
+        let tmp = path.with_extension(format!("{}.tmp", std::process::id()));
+        let content = self.list_json();
+        let mut f = OpenOptions::new()
+            .create(true)
+            .truncate(true)
+            .write(true)
+            .open(&tmp)
+            .map_err(|e| format!("create temp calibrations failed: {}", e))?;
+        if let Err(e) = f
+            .write_all(content.as_bytes())
+            .and_then(|_| f.flush())
+            .and_then(|_| f.sync_all())
+        {
+            drop(f);
+            let _ = fs::remove_file(&tmp);
+            return Err(format!("write temp calibrations failed: {}", e));
+        }
+        drop(f);
+        fs::rename(&tmp, path).map_err(|e| {
+            let _ = fs::remove_file(&tmp);
+            format!("rename calibrations failed: {}", e)
+        })
     }
 
     pub fn list_json(&self) -> String {

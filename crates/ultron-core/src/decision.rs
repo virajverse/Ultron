@@ -607,6 +607,7 @@ impl DecisionEngine {
             if let Some(o) = &p.predicted_outcome {
                 h.update_str(o);
             }
+            h.update_str(&p.intent.predicted_outcome_summary);
             h.update_str(&p.predicted_outcome_summary);
             match p.predicted_confidence {
                 ReliabilityOrUnknown::Unknown => h.update_u64(0),
@@ -765,7 +766,16 @@ impl DecisionEngine {
         )?;
         let intent_progress = d.read_map(
             |de| Ok(IntentId::new(de.read_str()?)),
-            |de| Ok((de.read_f64()?, de.read_str()?)),
+            |de| {
+                let p = de.read_finite_f64()?;
+                if !(0.0..=1.0).contains(&p) {
+                    return Err(ultron_contracts::PortError {
+                        adapter: "ultron-core".into(),
+                        detail: "intent_progress out of [0,1] bounds".into(),
+                    });
+                }
+                Ok((p, de.read_str()?))
+            },
         )?;
         Ok(Self {
             decision_counter,

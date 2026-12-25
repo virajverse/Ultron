@@ -59,6 +59,19 @@ pub fn save_materialized_snapshot_atomic(
     brain: &BrainKernel,
     created_at_seq: CausalSeq,
 ) -> Result<VerifiedSnapshot, PortError> {
+    if !priors.epistemic_honesty_baseline || !priors.tier_one_safety_and_integrity_locked {
+        return Err(snap_err(
+            "refusing to save snapshot with weakened Tier-1 InnatePriors lock flags",
+        ));
+    }
+    if brain.next_seq() != created_at_seq.next() {
+        return Err(snap_err(format!(
+            "brain next_seq {} does not match created_at_seq {} (expected {})",
+            brain.next_seq().0,
+            created_at_seq.0,
+            created_at_seq.next().0
+        )));
+    }
     let expected_digest = brain.state_digest_hex();
     let state_bytes = brain.export_state_bytes()?;
     let restored = BrainKernel::restore_from_state_bytes(&state_bytes, priors.clone())
@@ -294,15 +307,22 @@ fn write_verified_file(
         .write(true)
         .open(&tmp_path)
         .map_err(|e| snap_err(format!("create temp snapshot failed: {}", e)))?;
-    tmp.write_all(&hdr)
-        .map_err(|e| snap_err(format!("write snapshot header failed: {}", e)))?;
-    tmp.write_all(payload)
-        .map_err(|e| snap_err(format!("write snapshot payload failed: {}", e)))?;
-    tmp.flush()
-        .map_err(|e| snap_err(format!("flush temp snapshot failed: {}", e)))?;
-    tmp.sync_all()
-        .map_err(|e| snap_err(format!("sync temp snapshot failed: {}", e)))?;
+    let write_res: Result<(), PortError> = (|| {
+        tmp.write_all(&hdr)
+            .map_err(|e| snap_err(format!("write snapshot header failed: {}", e)))?;
+        tmp.write_all(payload)
+            .map_err(|e| snap_err(format!("write snapshot payload failed: {}", e)))?;
+        tmp.flush()
+            .map_err(|e| snap_err(format!("flush temp snapshot failed: {}", e)))?;
+        tmp.sync_all()
+            .map_err(|e| snap_err(format!("sync temp snapshot failed: {}", e)))?;
+        Ok(())
+    })();
     drop(tmp);
+    if let Err(e) = write_res {
+        let _ = fs::remove_file(&tmp_path);
+        return Err(e);
+    }
 
     fs::rename(&tmp_path, path).map_err(|e| {
         let _ = fs::remove_file(&tmp_path);
@@ -312,7 +332,9 @@ fn write_verified_file(
             path.display(),
             e
         ))
-    })
+    })?;
+    crate::wal::sync_parent_dir(path);
+    Ok(())
 }
 
 fn temp_snapshot_path(path: &Path) -> PathBuf {

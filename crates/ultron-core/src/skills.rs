@@ -148,13 +148,23 @@ impl MacroSkillLibrary {
         let mut produced_effects: BTreeMap<String, FeatureEffect> = BTreeMap::new();
         let mut entry_preds: Vec<FeaturePredicate> = Vec::new();
         let mut step_effects: Vec<Vec<FeatureEffect>> = Vec::new();
+        let mut prev_skill_id: Option<String> = None;
 
         for step in &plan.steps {
+            // Skip consecutive duplicate `MacroSkill` IDs emitted when `plan_beam_internal`
+            // expands one multi-step macro-skill into `k` primitive `PlanStep`s (C2).
+            if prev_skill_id.as_deref() == Some(step.principle_id.as_str())
+                && self.skills.contains_key(&step.principle_id)
+            {
+                continue;
+            }
             let (preds, effs): (Vec<FeaturePredicate>, Vec<FeatureEffect>) = if let Some(pr) =
                 knowledge.all().find(|p| p.id.as_str() == step.principle_id)
             {
+                prev_skill_id = None;
                 (pr.predicates.clone(), pr.effects.clone())
             } else if let Some(sk) = self.skills.get(&step.principle_id) {
+                prev_skill_id = Some(step.principle_id.clone());
                 (sk.entry_predicates.clone(), sk.net_effects.clone())
             } else {
                 return None;
@@ -414,6 +424,12 @@ impl MacroSkillLibrary {
                 })
             },
         )?;
+        if skills.len() > MAX_SKILLS || seq_to_id.len() > MAX_SKILLS {
+            return Err(ultron_contracts::PortError {
+                adapter: "ultron-core".into(),
+                detail: "macro skill library exceeds MAX_SKILLS".into(),
+            });
+        }
         Ok(Self {
             skills,
             seq_to_id,

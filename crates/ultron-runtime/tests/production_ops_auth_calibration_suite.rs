@@ -96,17 +96,38 @@ fn test_per_body_hmac_auth_spoof_rejection_and_nonce_replay() {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let addr = listener.local_addr().unwrap();
     let rt = UltronRuntime::open_or_genesis(&dir.0, SelfId::new("u-auth"), InnatePriors::genesis()).unwrap();
-    let (srv, acc) = spawn_runtime_server(listener, Arc::new(Mutex::new(rt)), ServerConfig::default()).unwrap();
+    let op_tok = "op-admin-token";
+    let (srv, acc) = spawn_runtime_server(
+        listener,
+        Arc::new(Mutex::new(rt)),
+        ServerConfig {
+            api_token: Some(op_tok.to_string()),
+            ..ServerConfig::default()
+        },
+    )
+    .unwrap();
+    let bearer = [("Authorization", "Bearer op-admin-token")];
 
     let cam_secret = b"0123456789abcdef0123456789abcdef";
     let arm_secret = b"fedcba9876543210fedcba9876543210";
 
+    // Unauthenticated register rejected with 401 when Bearer enabled!
+    assert_eq!(
+        http_raw(
+            addr,
+            "POST",
+            "/body/auth/register",
+            &format!(r#"{{"body_id":"cam_1","secret_hex":"{}"}}"#, encode_hex_lower(cam_secret)),
+            &[],
+        ).0,
+        401
+    );
     let (st, _) = http_raw(
         addr,
         "POST",
         "/body/auth/register",
         &format!(r#"{{"body_id":"cam_1","secret_hex":"{}"}}"#, encode_hex_lower(cam_secret)),
-        &[],
+        &bearer,
     );
     assert_eq!(st, 200);
     let (st, _) = http_raw(
@@ -114,34 +135,76 @@ fn test_per_body_hmac_auth_spoof_rejection_and_nonce_replay() {
         "POST",
         "/body/auth/register",
         &format!(r#"{{"body_id":"arm_1","secret_hex":"{}"}}"#, encode_hex_lower(arm_secret)),
-        &[],
+        &bearer,
     );
     assert_eq!(st, 200);
 
     let cap_body = r#"{"body_id":"cam_1","trust_tier":0.9,"channels":["vision"],"primitives":["look"]}"#;
-    // Unsigned -> 403
-    assert_eq!(http_raw(addr, "POST", "/capability", cap_body, &[]).0, 403);
+    // Unsigned -> 403 (Bearer present, body HMAC missing!)
+    assert_eq!(http_raw(addr, "POST", "/capability", cap_body, &bearer).0, 403);
 
     // Bad sig -> 403
-    let bad_hdrs = [("X-Ultron-Body-Id", "cam_1"), ("X-Ultron-Nonce", "1"), ("X-Ultron-Signature", "0000000000000000000000000000000000000000000000000000000000000000")];
+    let bad_hdrs = [
+        ("Authorization", "Bearer op-admin-token"),
+        ("X-Ultron-Body-Id", "cam_1"),
+        ("X-Ultron-Nonce", "1"),
+        ("X-Ultron-Signature", "0000000000000000000000000000000000000000000000000000000000000000"),
+    ];
     assert_eq!(http_raw(addr, "POST", "/capability", cap_body, &bad_hdrs).0, 403);
 
     // Spoofed JSON body_id="arm_1" signed by cam_1 -> 403
     let spoof_body = r#"{"body_id":"arm_1","trust_tier":0.9,"channels":["vision"],"primitives":["look"]}"#;
     let sh = sign_headers("cam_1", cam_secret, 1, "POST", "/capability", spoof_body);
-    let srefs: Vec<(&str, &str)> = sh.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
+    let mut srefs: Vec<(&str, &str)> = sh.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
+    srefs.push(("Authorization", "Bearer op-admin-token"));
     assert_eq!(http_raw(addr, "POST", "/capability", spoof_body, &srefs).0, 403);
 
     // Valid signed -> 200
     let vh = sign_headers("cam_1", cam_secret, 2, "POST", "/capability", cap_body);
-    let vrefs: Vec<(&str, &str)> = vh.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
+    let mut vrefs: Vec<(&str, &str)> = vh.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
+    vrefs.push(("Authorization", "Bearer op-admin-token"));
     assert_eq!(http_raw(addr, "POST", "/capability", cap_body, &vrefs).0, 200);
 
     // Replayed nonce -> 403
     assert_eq!(http_raw(addr, "POST", "/capability", cap_body, &vrefs).0, 403);
 
+    // C3: Nested spoofed `observations[].body_id` inside `/step` signed by cam_1 -> 403!
+    let nested_spoof = r#"{"observations":[{"body_id":"arm_1","channel":"vision","payload_type":"structured_features","features":{"x":1}}]}"#;
+    let nh = sign_headers("cam_1", cam_secret, 3, "POST", "/step", nested_spoof);
+    let mut nrefs: Vec<(&str, &str)> = nh.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
+    nrefs.push(("Authorization", "Bearer op-admin-token"));
+    assert_eq!(http_raw(addr, "POST", "/step", nested_spoof, &nrefs).0, 403);
+
+    // H2: Tampered query string on signed GET `/events?from_seq=1&limit=2` -> 403!
+    let qh = sign_headers("cam_1", cam_secret, 4, "GET", "/events?from_seq=1&limit=2", "");
+    let mut qrefs: Vec<(&str, &str)> = qh.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
+    qrefs.push(("Authorization", "Bearer op-admin-token"));
+    assert_eq!(http_raw(addr, "GET", "/events?from_seq=1&limit=99", "", &qrefs).0, 403);
+    assert_eq!(http_raw(addr, "GET", "/events?from_seq=1&limit=2", "", &qrefs).0, 200);
+
+    // Note: nonce 4 persisted to disk -> restart MUST still reject replayed nonce 4!
     srv.join();
     let _ = acc.join();
+
+    // C2: Operator routes refuse unauthenticated calls when body auth is enforced & no Bearer token!
+    let mut rt2 = UltronRuntime::open_or_genesis(&dir.0, SelfId::new("u-auth"), InnatePriors::genesis()).unwrap();
+    rt2.load_body_secrets_json(&format!(r#"{{"cam_1":"{}"}}"#, encode_hex_lower(cam_secret))).unwrap();
+    let listener2 = TcpListener::bind("127.0.0.1:0").unwrap();
+    let addr2 = listener2.local_addr().unwrap();
+    let (srv2, acc2) = spawn_runtime_server(listener2, Arc::new(Mutex::new(rt2)), ServerConfig::default()).unwrap();
+    assert_eq!(http_raw(addr2, "POST", "/backup", "{}", &[]).0, 403);
+    assert_eq!(http_raw(addr2, "POST", "/shutdown", "", &[]).0, 403);
+    assert_eq!(http_raw(addr2, "GET", "/memory/search?q=x", "", &[]).0, 403);
+    assert_eq!(http_raw(addr2, "POST", "/body/auth/register", r#"{"body_id":"evil","secret_hex":"0123456789abcdef0123456789abcdef"}"#, &[]).0, 403);
+
+    let replay_after_restart = sign_headers("cam_1", cam_secret, 4, "GET", "/events?from_seq=1&limit=2", "");
+    let rrefs: Vec<(&str, &str)> = replay_after_restart.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
+    assert_eq!(http_raw(addr2, "GET", "/events?from_seq=1&limit=2", "", &rrefs).0, 403);
+    let fresh_after_restart = sign_headers("cam_1", cam_secret, 5, "GET", "/events?from_seq=1&limit=2", "");
+    let frefs: Vec<(&str, &str)> = fresh_after_restart.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
+    assert_eq!(http_raw(addr2, "GET", "/events?from_seq=1&limit=2", "", &frefs).0, 200);
+    srv2.join();
+    let _ = acc2.join();
 }
 
 #[test]
@@ -241,10 +304,49 @@ fn test_3d_frame_calibration_intents_control_lexicon_memory_search_and_ops() {
         assert!((pz - world_pt[2]).abs() < 1e-4, "z mismatch {} vs {}", pz, world_pt[2]);
     }
 
-    // Item 9 HTTP: zero-LLM lexicon teach + synonym convergence + unknown lookup.
+    // H6: rotated anisotropic extents (`90° yaw` swaps X and Y widths!) + degenerate calibration rejected (M1)!
+    let yaw90 = RigidTransform3D::from_rpy_translation([0.0, 0.0, 0.0], [0.0, 0.0, 90.0], 1.0).unwrap();
+    let rot_ext = yaw90.apply_extents([2.0, 0.2, 0.4]);
+    assert!((rot_ext[0] - 0.2).abs() < 1e-6 && (rot_ext[1] - 2.0).abs() < 1e-6 && (rot_ext[2] - 0.4).abs() < 1e-6);
+    assert!(ultron_runtime::calibration::solve_from_correspondences(
+        &[([0.0, 0.0, 0.0], [0.0, 0.0, 0.0]), ([1.0, 0.0, 0.0], [2.0, 0.0, 0.0])],
+        false
+    ).is_err());
+
+    // Item 9 HTTP: zero-LLM lexicon `explicit` alone stays Hypothesis; Reality co-occurrence
+    // across 2 distinct targets promotes to Verified with real positive PMI!
     for _ in 0..3 {
         assert_eq!(http_raw(addr, "POST", "/language/teach", r#"{"tokens":["batti"],"target_keys":["ent:landmark_1"],"explicit":true}"#, &[]).0, 200);
-        assert_eq!(http_raw(addr, "POST", "/language/teach", r#"{"tokens":["lamp"],"target_keys":["ent:landmark_1"],"explicit":true}"#, &[]).0, 200);
+    }
+    let (_, hbody) = http_raw(addr, "GET", "/language/lookup?token=batti", "", &[]);
+    assert!(hbody.contains("\"Hypothesis\""), "explicit teach alone must stay Hypothesis: {}", hbody);
+    for t in 0..3 {
+        assert_eq!(
+            http_raw(
+                addr,
+                "POST",
+                "/step",
+                &format!(
+                    r#"{{"observations":[{{"body_id":"cam_a","channel":"geom","entity_id":"landmark_1","capture_clock":{},"payload_type":"structured_features","features":{{"on":true}}}},{{"body_id":"cam_a","channel":"geom","capture_clock":{},"payload_type":"surface_tokens","tokens":["batti","lamp"]}}]}}"#,
+                    10 + t, 10 + t
+                ),
+                &[],
+            ).0,
+            200
+        );
+        assert_eq!(
+            http_raw(
+                addr,
+                "POST",
+                "/step",
+                &format!(
+                    r#"{{"observations":[{{"body_id":"cam_a","channel":"geom","entity_id":"fan_2","capture_clock":{},"payload_type":"structured_features","features":{{"spin":true}}}},{{"body_id":"cam_a","channel":"geom","capture_clock":{},"payload_type":"surface_tokens","tokens":["pankha"]}}]}}"#,
+                    20 + t, 20 + t
+                ),
+                &[],
+            ).0,
+            200
+        );
     }
     let (_, lbody) = http_raw(addr, "GET", "/language/lookup?token=batti", "", &[]);
     assert!(lbody.contains("\"Verified\"") && lbody.contains("lamp"), "lookup={}", lbody);
@@ -289,7 +391,17 @@ fn test_3d_frame_calibration_intents_control_lexicon_memory_search_and_ops() {
     assert_eq!(mts, 200);
     assert!(prom.contains("ultron_requests_total") && prom.contains("ultron_intents_cancelled_total 1"));
 
-    let backup_dir = dir.0.join("ext_backup");
+    // C1: Backup pointing directly at live `store.dir()` MUST be rejected instead of truncating live files!
+    let (bad_bs, _) = http_raw(
+        addr,
+        "POST",
+        "/backup",
+        &format!(r#"{{"dest_dir":{}}}"#, ultron_runtime::json::json_escape(&dir.0.display().to_string())),
+        &[],
+    );
+    assert_eq!(bad_bs, 500, "self-overlapping backup dest_dir must fail closed");
+
+    let backup_dir = dir.0.join("backups").join("ext_backup");
     let (bs, bbody) = http_raw(
         addr,
         "POST",
@@ -316,24 +428,22 @@ fn test_3d_frame_calibration_intents_control_lexicon_memory_search_and_ops() {
     assert_eq!(rs, 200, "reload={}", rbody);
     assert!(rbody.contains("\"idle_consolidation_ms\":500"));
 
-    // Graceful POST /shutdown -> server thread exits cleanly + cold restart digest matches!
+    // Graceful POST /shutdown -> drains workers & tick_thread, runs single checkpoint, cold restart digest matches!
     let (shs, shbody) = http_raw(addr, "POST", "/shutdown", "", &[]);
     assert_eq!(shs, 200, "shutdown={}", shbody);
-    let digest_before = parse_json(&shbody)
-        .unwrap()
-        .as_obj()
-        .unwrap()
-        .get("checkpoint")
-        .unwrap()
-        .as_obj()
-        .unwrap()
-        .get("state_digest")
-        .unwrap()
-        .as_str()
-        .unwrap()
-        .to_string();
     server_thread.join().unwrap();
 
     let restarted = UltronRuntime::open_or_genesis(&dir.0, SelfId::new("u-ops"), InnatePriors::genesis()).unwrap();
-    assert_eq!(restarted.brain().state_digest_hex(), digest_before);
+    let digest_after = restarted.brain().state_digest_hex();
+    let digest_live = shared_rt.lock().unwrap().brain().state_digest_hex();
+    assert_eq!(digest_after, digest_live);
+    // H6: calibrations survived cold restart!
+    let l = TcpListener::bind("127.0.0.1:0").unwrap();
+    let a = l.local_addr().unwrap();
+    let (s, ac) = spawn_runtime_server(l, Arc::new(Mutex::new(restarted)), ServerConfig::default()).unwrap();
+    let (gst, gbody) = http_raw(a, "GET", "/body/calibration", "", &[]);
+    assert_eq!(gst, 200);
+    assert!(gbody.contains("cam_b"), "calibrations must persist across restart: {}", gbody);
+    s.join();
+    let _ = ac.join();
 }

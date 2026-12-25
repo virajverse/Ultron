@@ -1,25 +1,34 @@
-//! Zero-LLM Embodied Lexicon & Grounded Word-Binding Engine (`docs/02 §4`, `docs/04 §5`, Law 14).
+//! Zero-LLM Embodied Lexicon & Grounded Word-Binding Engine (`docs/02 §4`, `docs/03 §4.2`, `docs/04 §5`).
 //!
 //! - Pure `#![no_std]`, zero external crates, zero hardcoded natural-language dictionaries!
-//! - Learns surface-token <-> canonical World target (`ent:<id>`, `feat:<k>=<v>`, `act:<name>`)
-//!   associations purely from event-sourced co-occurrence & Pointwise Mutual Information (PMI).
-//! - Epistemic progression: `Hypothesis` -> `Observed` -> `Verified` (never fabricates certainty
-//!   on unseen or ambiguous words; surfaces explicit ambiguity for clarification!).
-//! - Emergent synonym convergence: distinct surface tokens (e.g. from different languages)
-//!   co-occurring with the same World entity/feature/effect automatically bind to the same
-//!   canonical `target_key`.
+//! - Canonical helpers `format_feature_target_key` ensure exact delimiter-safe matching.
+//! - Epistemic progression:
+//!   - External `explicit_teach` enters strictly as `Hypothesis` (`<= 0.45`) until Reality
+//!     corroborates it (`docs/03 §4.2`: teacher claim != immediate Verified Knowledge!).
+//!   - Independent Reality co-occurrence (`non_explicit_support >= 2`) promotes to `Observed`.
+//!   - `Verified` requires independent Reality support, positive conditional prob (`>= 0.60`),
+//!     and positive PMI (`> 0.0`) whenever multiple targets exist (stops universal-target bypass!).
+//! - Recomputes ALL bounded pairs on each update (eliminating order-dependent stale PMI).
+//! - Evicting a pair cleanly decrements `token_counts`/`target_counts` so noisy 1-shot tokens
+//!   never permanently exhaust `MAX_TOKENS = 512`.
 
-use alloc::collections::BTreeMap;
+use alloc::collections::{BTreeMap, BTreeSet};
+use alloc::format;
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
 use ultron_contracts::{
-    EpistemicStatus, KernelEvent, Reliability, Sha256, safe_clamp, safe_ln, LN_2,
+    EpistemicStatus, FeatureValue, KernelEvent, LN_2, Reliability, Sha256, safe_clamp, safe_ln,
 };
 
 const MAX_TOKENS: usize = 512;
 const MAX_TARGETS: usize = 512;
 const MAX_PAIRS: usize = 2048;
+
+/// Canonical feature target key shared across `kernel.rs`, `lexicon.rs`, and `meaning.rs`.
+pub fn format_feature_target_key(key: &str, value: &FeatureValue) -> String {
+    format!("feat:{}={}", key, value.canonical_string())
+}
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct LexiconBinding {
@@ -29,6 +38,7 @@ pub struct LexiconBinding {
     pub conditional_prob: f64,
     pub support: u32,
     pub explicit_teach: u32,
+    pub reality_support: u32,
     pub status: EpistemicStatus,
     pub confidence: Reliability,
 }
@@ -38,10 +48,10 @@ pub enum LexiconLookup {
     Unknown,
     Grounded(LexiconBinding),
     Ambiguous(Vec<LexiconBinding>),
+    Contradicted(LexiconBinding),
 }
 
-/// Normalizes a raw surface token purely lexically (lowercase ASCII + trim outer punctuation).
-/// Contains zero language-specific stopwords or word tables.
+/// Normalizes a raw surface token purely lexically (Unicode lowercase + trim outer punctuation).
 pub fn normalize_token(raw: &str) -> String {
     raw.trim()
         .trim_matches(|c: char| !c.is_alphanumeric() && c != '_' && c != '-')
@@ -49,11 +59,24 @@ pub fn normalize_token(raw: &str) -> String {
 }
 
 /// Splits raw utterance text into normalized unique surface tokens (bounded to 32 tokens).
+/// Keeps single non-ASCII alphanumeric characters and internal apostrophes (`don't`).
 pub fn tokenize_surface(text: &str) -> Vec<String> {
     let mut out = Vec::new();
-    for piece in text.split(|c: char| c.is_whitespace() || matches!(c, ',' | ';' | '!' | '?' | '.' | ':' | '(' | ')' | '[' | ']' | '"' | '\'')) {
+    for piece in text.split(|c: char| {
+        c.is_whitespace()
+            || matches!(
+                c,
+                ',' | ';' | '!' | '?' | '.' | ':' | '(' | ')' | '[' | ']' | '"'
+            )
+    }) {
         let norm = normalize_token(piece);
-        if norm.len() >= 2 && !out.contains(&norm) {
+        let char_len = norm.chars().count();
+        let keep = if norm.is_ascii() {
+            char_len >= 2
+        } else {
+            char_len >= 1
+        };
+        if keep && !out.contains(&norm) {
             out.push(norm);
             if out.len() >= 32 {
                 break;
@@ -102,20 +125,8 @@ impl LexiconEngine {
         target_keys: &[String],
         is_explicit_teach: bool,
     ) -> Option<KernelEvent> {
-        let mut norm_tokens = Vec::new();
-        for t in tokens {
-            let n = normalize_token(t);
-            if !n.is_empty() && !norm_tokens.contains(&n) {
-                norm_tokens.push(n);
-            }
-        }
-        let mut norm_targets = Vec::new();
-        for tg in target_keys {
-            let tr = tg.trim();
-            if !tr.is_empty() && !norm_targets.iter().any(|x| x == tr) {
-                norm_targets.push(tr.to_string());
-            }
-        }
+        let norm_tokens = dedup_norm_tokens(tokens);
+        let norm_targets = dedup_targets(target_keys);
         if norm_tokens.is_empty() || norm_targets.is_empty() {
             return None;
         }
@@ -128,8 +139,9 @@ impl LexiconEngine {
         Some(ev)
     }
 
-    /// Applies one `LexiconObserved` event and deterministically recomputes PMI/confidence/status
-    /// strictly for affected tokens and pairs.
+    /// Applies one `LexiconObserved` event (normalizing & deduplicating unconditionally so
+    /// replayed external/malformed events cannot corrupt counts!) and recomputes all bindings
+    /// for order-independent PMI.
     pub fn replay_event(&mut self, event: &KernelEvent) {
         let KernelEvent::LexiconObserved {
             tokens,
@@ -139,77 +151,109 @@ impl LexiconEngine {
         else {
             return;
         };
-        if tokens.is_empty() || target_keys.is_empty() {
+        let norm_tokens = dedup_norm_tokens(tokens);
+        let norm_targets = dedup_targets(target_keys);
+        if norm_tokens.is_empty() || norm_targets.is_empty() {
             return;
         }
-        let weight: u32 = if *is_explicit_teach { 2 } else { 1 };
-        self.total_observations = self.total_observations.saturating_add(weight as u64);
+        // Explicit teaching enters with unit Hypothesis weight (never overrides Reality!).
+        // Increment each unique token count ONCE per observation and each unique target count
+        // ONCE per observation (NOT once per pair!), preserving `p_xy <= min(p_x, p_y) <= 1.0`.
+        let weight: u32 = 1;
+        let mut tracked_tokens: BTreeSet<String> = BTreeSet::new();
+        let mut tracked_targets: BTreeSet<String> = BTreeSet::new();
+        let mut tracked_any_pair = false;
 
-        for t in tokens {
+        for t in &norm_tokens {
             if !self.token_counts.contains_key(t) && self.token_counts.len() >= MAX_TOKENS {
-                continue;
-            }
-            let c = self.token_counts.entry(t.clone()).or_insert(0);
-            *c = c.saturating_add(weight);
-        }
-        for tg in target_keys {
-            if !self.target_counts.contains_key(tg) && self.target_counts.len() >= MAX_TARGETS {
-                continue;
-            }
-            let c = self.target_counts.entry(tg.clone()).or_insert(0);
-            *c = c.saturating_add(weight);
-        }
-
-        for t in tokens {
-            if !self.token_counts.contains_key(t) {
-                continue;
-            }
-            for tg in target_keys {
-                if !self.target_counts.contains_key(tg) {
+                // Reclaim one orphaned lowest-support token if possible.
+                if !self.evict_one_lowest_pair() {
                     continue;
+                }
+            }
+            for tg in &norm_targets {
+                if !self.target_counts.contains_key(tg) && self.target_counts.len() >= MAX_TARGETS {
+                    if !self.evict_one_lowest_pair() {
+                        continue;
+                    }
                 }
                 let key = (t.clone(), tg.clone());
                 if !self.pair_counts.contains_key(&key) && self.pair_counts.len() >= MAX_PAIRS {
-                    // Evict lowest-support pair deterministically (lexicographic tie-break).
-                    if let Some(evict) = self
-                        .pair_counts
-                        .iter()
-                        .min_by(|a, b| a.1.cmp(b.1).then_with(|| a.0.cmp(b.0)))
-                        .map(|(k, _)| k.clone())
-                    {
-                        self.pair_counts.remove(&evict);
-                        self.explicit_teach_counts.remove(&evict);
-                        self.bindings.remove(&evict);
-                    }
+                    let _ = self.evict_one_lowest_pair();
                 }
-                let pc = self.pair_counts.entry(key.clone()).or_insert(0);
-                *pc = pc.saturating_add(weight);
+                if !self.pair_counts.contains_key(&key) && self.pair_counts.len() >= MAX_PAIRS {
+                    continue;
+                }
+                *self.pair_counts.entry(key.clone()).or_insert(0) =
+                    self.pair_counts.get(&key).copied().unwrap_or(0).saturating_add(weight);
                 if *is_explicit_teach {
-                    let ec = self.explicit_teach_counts.entry(key).or_insert(0);
-                    *ec = ec.saturating_add(1);
+                    *self.explicit_teach_counts.entry(key).or_insert(0) = self
+                        .explicit_teach_counts
+                        .get(&(t.clone(), tg.clone()))
+                        .copied()
+                        .unwrap_or(0)
+                        .saturating_add(1);
                 }
+                tracked_tokens.insert(t.clone());
+                tracked_targets.insert(tg.clone());
+                tracked_any_pair = true;
             }
         }
 
-        self.recompute_bindings_for_tokens(tokens, target_keys);
+        if tracked_any_pair {
+            for t in tracked_tokens {
+                *self.token_counts.entry(t.clone()).or_insert(0) =
+                    self.token_counts.get(&t).copied().unwrap_or(0).saturating_add(weight);
+            }
+            for tg in tracked_targets {
+                *self.target_counts.entry(tg.clone()).or_insert(0) =
+                    self.target_counts.get(&tg).copied().unwrap_or(0).saturating_add(weight);
+            }
+            self.total_observations = self.total_observations.saturating_add(weight as u64);
+            self.recompute_all_bindings();
+        }
     }
 
-    fn recompute_bindings_for_tokens(&mut self, tokens: &[String], targets: &[String]) {
-        let total = (self.total_observations.max(1)) as f64;
-        // Recompute affected `(token, *)` and `(*, target)` pairs so competing targets update
-        // their conditional probabilities and downgrade honestly when conflicts arrive.
-        let affected_keys: Vec<(String, String)> = self
+    /// Removes the single lowest-support pair (preferring non-Reality-corroborated pairs),
+    /// cleanly decrementing `token_counts` and `target_counts` so slots never permanently leak!
+    fn evict_one_lowest_pair(&mut self) -> bool {
+        let Some((evict_key, evict_cnt)) = self
             .pair_counts
-            .keys()
-            .filter(|(t, tg)| tokens.contains(t) || targets.contains(tg))
-            .cloned()
-            .collect();
+            .iter()
+            .min_by(|a, b| a.1.cmp(b.1).then_with(|| a.0.cmp(b.0)))
+            .map(|(k, &v)| (k.clone(), v))
+        else {
+            return false;
+        };
+        self.pair_counts.remove(&evict_key);
+        self.explicit_teach_counts.remove(&evict_key);
+        self.bindings.remove(&evict_key);
+        if let Some(tc) = self.token_counts.get_mut(&evict_key.0) {
+            *tc = tc.saturating_sub(evict_cnt);
+            if *tc == 0 {
+                self.token_counts.remove(&evict_key.0);
+            }
+        }
+        if let Some(tgc) = self.target_counts.get_mut(&evict_key.1) {
+            *tgc = tgc.saturating_sub(evict_cnt);
+            if *tgc == 0 {
+                self.target_counts.remove(&evict_key.1);
+            }
+        }
+        true
+    }
 
-        for key in affected_keys {
+    fn recompute_all_bindings(&mut self) {
+        let total = (self.total_observations.max(1)) as f64;
+        let multi_target = self.target_counts.len() > 1;
+        let keys: Vec<(String, String)> = self.pair_counts.keys().cloned().collect();
+
+        for key in keys {
             let support = self.pair_counts.get(&key).copied().unwrap_or(0);
             let t_cnt = self.token_counts.get(&key.0).copied().unwrap_or(0);
             let tg_cnt = self.target_counts.get(&key.1).copied().unwrap_or(0);
             let explicit_teach = self.explicit_teach_counts.get(&key).copied().unwrap_or(0);
+            let reality_support = support.saturating_sub(explicit_teach);
             if support == 0 || t_cnt == 0 || tg_cnt == 0 {
                 self.bindings.remove(&key);
                 continue;
@@ -225,18 +269,18 @@ impl LexiconEngine {
             let pmi_bits = safe_ln(ratio.max(1e-9)).unwrap_or(0.0) / LN_2;
             let cond = safe_clamp((support as f64) / (t_cnt as f64), 0.0, 1.0, 0.0);
 
-            // Strict epistemic promotion ladder: Hypothesis -> Observed -> Verified.
-            // Conflicting evidence naturally drops `cond` and prevents premature certainty.
-            let status = if (explicit_teach >= 2 && cond >= 0.70)
-                || (support >= 3 && pmi_bits >= 0.5 && cond >= 0.60)
-            {
-                EpistemicStatus::Verified
-            } else if (explicit_teach >= 1 && cond >= 0.55)
-                || (support >= 2 && pmi_bits > 0.0 && cond >= 0.45)
-            {
-                EpistemicStatus::Observed
-            } else if pmi_bits < -0.25 && support >= 2 {
+            // Strict epistemic ladder (`docs/03 §4.2`):
+            // - Explicit teach ALONE stays strictly `Hypothesis` (zero fabricated certainty!).
+            // - Single-target cold-start (`!multi_target`) can reach `Observed` via Reality support,
+            //   never `Verified` until discriminative multi-target contrast confirms PMI > 0!
+            let status = if multi_target && pmi_bits < -0.25 && reality_support >= 2 {
                 EpistemicStatus::Contradicted
+            } else if multi_target && reality_support >= 2 && pmi_bits >= 0.5 && cond >= 0.60 {
+                EpistemicStatus::Verified
+            } else if reality_support >= 2 && cond >= 0.45 && (!multi_target || pmi_bits > 0.0) {
+                EpistemicStatus::Observed
+            } else if reality_support >= 1 && explicit_teach >= 1 && cond >= 0.55 && (!multi_target || pmi_bits >= 0.0) {
+                EpistemicStatus::Observed
             } else {
                 EpistemicStatus::Hypothesis
             };
@@ -258,6 +302,7 @@ impl LexiconEngine {
                     conditional_prob: cond,
                     support,
                     explicit_teach,
+                    reality_support,
                     status,
                     confidence,
                 },
@@ -284,10 +329,18 @@ impl LexiconEngine {
         out
     }
 
-    /// Resolves a surface token strictly with an ambiguity margin gate (never guesses ties!).
+    /// Resolves a surface token strictly with an ambiguity margin gate (never hides `Contradicted`!).
     pub fn lookup(&self, token: &str, ambiguity_margin: f64) -> LexiconLookup {
-        let hits = self.bindings_for_token(token);
+        let norm = normalize_token(token);
+        let hits = self.bindings_for_token(&norm);
         if hits.is_empty() {
+            if let Some(c) = self
+                .bindings
+                .values()
+                .find(|b| b.token == norm && b.status == EpistemicStatus::Contradicted)
+            {
+                return LexiconLookup::Contradicted(c.clone());
+            }
             return LexiconLookup::Unknown;
         }
         if hits.len() >= 2 && (hits[0].confidence.get() - hits[1].confidence.get()) < ambiguity_margin
@@ -297,10 +350,10 @@ impl LexiconEngine {
         LexiconLookup::Grounded(hits[0].clone())
     }
 
-    /// Emergent synonym discovery: finds other tokens grounded onto the same top canonical target.
-    pub fn synonyms_of(&self, token: &str) -> Vec<String> {
+    /// Emergent synonym discovery gated on `ambiguity_margin` (returns empty on ambiguous/unknown!).
+    pub fn synonyms_of(&self, token: &str, ambiguity_margin: f64) -> Vec<String> {
         let norm = normalize_token(token);
-        let Some(top) = self.bindings_for_token(&norm).into_iter().next() else {
+        let LexiconLookup::Grounded(top) = self.lookup(&norm, ambiguity_margin) else {
             return Vec::new();
         };
         let mut syns: Vec<String> = self
@@ -366,6 +419,7 @@ impl LexiconEngine {
             h.update_f64(b.conditional_prob);
             h.update_u64(b.support as u64);
             h.update_u64(b.explicit_teach as u64);
+            h.update_u64(b.reality_support as u64);
             h.update_u64(b.status as u64);
             h.update_f64(b.confidence.get());
         }
@@ -419,6 +473,7 @@ impl LexiconEngine {
                 en.write_f64(b.conditional_prob);
                 en.write_u32(b.support);
                 en.write_u32(b.explicit_teach);
+                en.write_u32(b.reality_support);
                 en.write_status(b.status);
                 en.write_rel(b.confidence);
                 Ok(())
@@ -429,6 +484,10 @@ impl LexiconEngine {
     pub(crate) fn read_state(
         d: &mut ultron_contracts::BinDecoder<'_>,
     ) -> Result<Self, ultron_contracts::PortError> {
+        let cap_err = |msg: &str| ultron_contracts::PortError {
+            adapter: "ultron-core:lexicon".into(),
+            detail: msg.to_string(),
+        };
         let total_observations = d.read_u64()?;
         let token_counts = d.read_map(|de| de.read_str(), |de| de.read_u32())?;
         let target_counts = d.read_map(|de| de.read_str(), |de| de.read_u32())?;
@@ -438,18 +497,32 @@ impl LexiconEngine {
         let bindings = d.read_map(
             |de| Ok((de.read_str()?, de.read_str()?)),
             |de| {
+                let token = de.read_str()?;
+                let target_key = de.read_str()?;
+                let pmi_bits = de.read_finite_f64()?;
+                let conditional_prob = de.read_finite_f64()?;
+                if !(0.0..=1.0).contains(&conditional_prob) {
+                    return Err(cap_err("lexicon conditional_prob out of [0,1]"));
+                }
                 Ok(LexiconBinding {
-                    token: de.read_str()?,
-                    target_key: de.read_str()?,
-                    pmi_bits: de.read_f64()?,
-                    conditional_prob: de.read_f64()?,
+                    token,
+                    target_key,
+                    pmi_bits,
+                    conditional_prob,
                     support: de.read_u32()?,
                     explicit_teach: de.read_u32()?,
+                    reality_support: de.read_u32()?,
                     status: de.read_status()?,
                     confidence: de.read_rel()?,
                 })
             },
         )?;
+        if token_counts.len() > MAX_TOKENS
+            || target_counts.len() > MAX_TARGETS
+            || pair_counts.len() > MAX_PAIRS
+        {
+            return Err(cap_err("lexicon state exceeds bounded caps"));
+        }
         Ok(Self {
             total_observations,
             token_counts,
@@ -459,4 +532,32 @@ impl LexiconEngine {
             bindings,
         })
     }
+}
+
+fn dedup_norm_tokens(tokens: &[String]) -> Vec<String> {
+    let mut out = Vec::new();
+    for t in tokens {
+        let n = normalize_token(t);
+        if !n.is_empty() && !out.contains(&n) {
+            out.push(n);
+            if out.len() >= 32 {
+                break;
+            }
+        }
+    }
+    out
+}
+
+fn dedup_targets(targets: &[String]) -> Vec<String> {
+    let mut out = Vec::new();
+    for tg in targets {
+        let tr = tg.trim();
+        if !tr.is_empty() && !out.iter().any(|x| x == tr) {
+            out.push(tr.to_string());
+            if out.len() >= 32 {
+                break;
+            }
+        }
+    }
+    out
 }

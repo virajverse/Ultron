@@ -7,6 +7,9 @@
 //!   stale/replayed per-body nonces strictly with HTTP `403`.
 
 use std::collections::BTreeMap;
+use std::fs::{self, OpenOptions};
+use std::io::Write;
+use std::path::PathBuf;
 
 use ultron_contracts::{ct_eq_bytes, hmac_sha256};
 
@@ -17,11 +20,66 @@ pub struct BodyAuthRegistry {
     secrets: BTreeMap<String, Vec<u8>>,
     last_nonces: BTreeMap<String, u64>,
     require_when_empty: bool,
+    nonce_file: Option<PathBuf>,
 }
 
 impl BodyAuthRegistry {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Attaches a durable nonce ledger file under `data_dir` and loads prior high-water marks
+    /// so cold restarts never reset monotonic nonces back to `0` (H1).
+    pub fn attach_nonce_store(&mut self, path: PathBuf) -> Result<(), String> {
+        if path.exists() {
+            let text = fs::read_to_string(&path)
+                .map_err(|e| format!("failed to read nonce store '{}': {}", path.display(), e))?;
+            if let Ok(JsonVal::Obj(map)) = parse_json(&text) {
+                for (bid, v) in map {
+                    if let Some(n) = v.as_f64().filter(|x| x.is_finite() && *x >= 0.0) {
+                        let cur = self.last_nonces.get(&bid).copied().unwrap_or(0);
+                        self.last_nonces.insert(bid, cur.max(n as u64));
+                    }
+                }
+            } else {
+                return Err(format!("corrupt nonce store '{}'", path.display()));
+            }
+        }
+        self.nonce_file = Some(path);
+        Ok(())
+    }
+
+    pub fn persist_nonces(&self) -> Result<(), String> {
+        let Some(ref path) = self.nonce_file else {
+            return Ok(());
+        };
+        let entries: Vec<String> = self
+            .last_nonces
+            .iter()
+            .map(|(k, v)| format!("{}:{}", json_escape(k), v))
+            .collect();
+        let content = format!("{{{}}}", entries.join(","));
+        let tmp = path.with_extension(format!("{}.tmp", std::process::id()));
+        let mut f = OpenOptions::new()
+            .create(true)
+            .truncate(true)
+            .write(true)
+            .open(&tmp)
+            .map_err(|e| format!("create temp nonce file failed: {}", e))?;
+        if let Err(e) = f
+            .write_all(content.as_bytes())
+            .and_then(|_| f.flush())
+            .and_then(|_| f.sync_all())
+        {
+            drop(f);
+            let _ = fs::remove_file(&tmp);
+            return Err(format!("write temp nonce file failed: {}", e));
+        }
+        drop(f);
+        fs::rename(&tmp, path).map_err(|e| {
+            let _ = fs::remove_file(&tmp);
+            format!("rename nonce file failed: {}", e)
+        })
     }
 
     pub fn set_require_auth(&mut self, require: bool) {
@@ -38,14 +96,15 @@ impl BodyAuthRegistry {
 
     /// Registers or rotates a body's shared secret while preserving its monotonic `last_nonce`.
     pub fn register_secret(&mut self, body_id: &str, secret: Vec<u8>) -> Result<(), String> {
-        if body_id.trim().is_empty() {
+        let trimmed = body_id.trim();
+        if trimmed.is_empty() {
             return Err("body_id must be non-empty".to_string());
         }
         if secret.len() < 16 {
             return Err("body secret must be at least 16 bytes".to_string());
         }
-        self.secrets.insert(body_id.to_string(), secret);
-        self.last_nonces.entry(body_id.to_string()).or_insert(0);
+        self.secrets.insert(trimmed.to_string(), secret);
+        self.last_nonces.entry(trimmed.to_string()).or_insert(0);
         Ok(())
     }
 
@@ -108,11 +167,11 @@ impl BodyAuthRegistry {
             .get(body_id)
             .ok_or_else(|| (403, format!("unknown authenticated body '{}'", body_id)))?;
 
-        // Block spoofed `body_id` inside JSON payload when it disagrees with signed header!
+        // Block spoofed `body_id` at top level OR nested inside `observations[]` (C3)!
         if !body.trim().is_empty() {
             if let Ok(JsonVal::Obj(map)) = parse_json(body) {
                 if let Some(payload_bid) = map.get("body_id").and_then(JsonVal::as_str) {
-                    if payload_bid != body_id {
+                    if payload_bid.trim() != body_id {
                         return Err((
                             403,
                             format!(
@@ -120,6 +179,25 @@ impl BodyAuthRegistry {
                                 payload_bid, body_id
                             ),
                         ));
+                    }
+                }
+                if let Some(obs_arr) = map.get("observations").and_then(JsonVal::as_arr) {
+                    for item in obs_arr {
+                        if let Some(ob_bid) = item
+                            .as_obj()
+                            .and_then(|o| o.get("body_id"))
+                            .and_then(JsonVal::as_str)
+                        {
+                            if ob_bid.trim() != body_id {
+                                return Err((
+                                    403,
+                                    format!(
+                                        "spoofed nested observations[].body_id '{}' does not match signed header '{}'",
+                                        ob_bid, body_id
+                                    ),
+                                ));
+                            }
+                        }
                     }
                 }
             }
@@ -139,6 +217,10 @@ impl BodyAuthRegistry {
             return Err((403, "invalid X-Ultron-Signature".to_string()));
         }
         self.last_nonces.insert(body_id.to_string(), nonce);
+        if let Err(e) = self.persist_nonces() {
+            self.last_nonces.insert(body_id.to_string(), last_nonce);
+            return Err((500, format!("failed to persist anti-replay nonce: {}", e)));
+        }
         Ok(Some(body_id.to_string()))
     }
 

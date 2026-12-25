@@ -484,6 +484,12 @@ impl GoalSystem {
             },
         )?;
         let interrupt_stack = d.read_vec(|de| Ok(GoalId::new(de.read_str()?)))?;
+        if interrupt_stack.len() > 16 {
+            return Err(ultron_contracts::PortError {
+                adapter: "ultron-core".into(),
+                detail: "goal interrupt_stack exceeds cap 16".into(),
+            });
+        }
         Ok(Self {
             goals,
             interrupt_stack,

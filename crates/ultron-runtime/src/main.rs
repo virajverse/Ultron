@@ -22,7 +22,8 @@ fn main() {
     while idx < args.len() {
         if args[idx] == "--config" && idx + 1 < args.len() {
             cfg_path = Some(PathBuf::from(&args[idx + 1]));
-            break;
+            idx += 2;
+            continue;
         }
         idx += 1;
     }
@@ -82,21 +83,52 @@ fn main() {
                 i += 2;
             }
             "--workers" if i + 1 < args.len() => {
-                worker_threads = args[i + 1].parse::<usize>().unwrap_or(DEFAULT_WORKER_THREADS);
+                worker_threads = match args[i + 1].parse::<usize>() {
+                    Ok(v) if v >= 1 => v,
+                    _ => {
+                        eprintln!("invalid --workers '{}' (expected positive integer)", args[i + 1]);
+                        std::process::exit(2);
+                    }
+                };
                 i += 2;
             }
             "--max-pending" if i + 1 < args.len() => {
-                max_pending_connections = args[i + 1]
-                    .parse::<usize>()
-                    .unwrap_or(DEFAULT_MAX_PENDING_CONNS);
+                max_pending_connections = match args[i + 1].parse::<usize>() {
+                    Ok(v) if v >= 1 => v,
+                    _ => {
+                        eprintln!(
+                            "invalid --max-pending '{}' (expected positive integer)",
+                            args[i + 1]
+                        );
+                        std::process::exit(2);
+                    }
+                };
                 i += 2;
             }
             "--idle-consolidation-ms" if i + 1 < args.len() => {
-                cfg_file.idle_consolidation_ms = args[i + 1].parse::<u64>().unwrap_or(0);
+                cfg_file.idle_consolidation_ms = match args[i + 1].parse::<u64>() {
+                    Ok(v) => v,
+                    Err(_) => {
+                        eprintln!(
+                            "invalid --idle-consolidation-ms '{}' (expected non-negative integer)",
+                            args[i + 1]
+                        );
+                        std::process::exit(2);
+                    }
+                };
                 i += 2;
             }
             "--checkpoint-every-events" if i + 1 < args.len() => {
-                cfg_file.checkpoint_every_events = args[i + 1].parse::<u64>().unwrap_or(0);
+                cfg_file.checkpoint_every_events = match args[i + 1].parse::<u64>() {
+                    Ok(v) => v,
+                    Err(_) => {
+                        eprintln!(
+                            "invalid --checkpoint-every-events '{}' (expected non-negative integer)",
+                            args[i + 1]
+                        );
+                        std::process::exit(2);
+                    }
+                };
                 i += 2;
             }
             "--help" | "-h" => {

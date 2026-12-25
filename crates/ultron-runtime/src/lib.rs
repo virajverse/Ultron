@@ -24,7 +24,7 @@ use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use ultron_contracts::{
     ActionIntent, ActionOutcomeReport, ActuationPrimitive, BodyHealth, BodyId,
@@ -58,6 +58,8 @@ const MAX_RECENT_FAULTS: usize = 256;
 const MAX_KNOWLEDGE_EPISODES: usize = 64;
 const MAX_PENDING_OUTBOUND_INTENTS: usize = 256;
 const MAX_PENDING_OUTBOUND_COMM: usize = 64;
+const MAX_PENDING_ABORTS: usize = 256;
+const MAX_ABORT_REASON_BYTES: usize = 256;
 static ASYNC_OBS_SEQ: AtomicU64 = AtomicU64::new(1);
 
 /// Configuration for the bounded multi-threaded runtime server.
@@ -131,7 +133,7 @@ pub struct UltronRuntime {
     inbox: SharedInbox,
     pending_outbound_intents: VecDeque<ActionIntent>,
     pending_outbound_comm: VecDeque<LanguageOutboundSpec>,
-    pending_aborts: VecDeque<(String, String, String)>,
+    pending_aborts: VecDeque<(String, String, String, Option<String>)>,
     relation_counter: u64,
     body_auth: auth::BodyAuthRegistry,
     calibration: calibration::BodyCalibrationRegistry,
@@ -139,7 +141,9 @@ pub struct UltronRuntime {
     config_file: ops::RuntimeConfigFile,
     config_path: Option<std::path::PathBuf>,
     events_since_checkpoint: u64,
-    last_activity_ms: u64,
+    auto_checkpoint_failed_at_count: Option<u64>,
+    last_activity_instant: Instant,
+    last_consolidation_check_instant: Instant,
     shutdown_requested: Arc<AtomicBool>,
 }
 
@@ -168,6 +172,30 @@ impl UltronRuntime {
             genesis_brain
         };
         let initial_tick = brain.last_tick().0;
+        let data_dir_ref = store.dir().to_path_buf();
+        let mut body_auth = auth::BodyAuthRegistry::new();
+        if let Err(e) = body_auth.attach_nonce_store(data_dir_ref.join("body_auth_nonces.json")) {
+            let f = HealthFault {
+                subsystem: "runtime:body_auth".to_string(),
+                severity: FaultSeverity::Warning,
+                code: "BODY_AUTH_NONCE_LOAD_FAILED".to_string(),
+                detail: e,
+                tick: MonotonicTick(initial_tick),
+            };
+            health.report_fault(&f);
+        }
+        let mut calibration = calibration::BodyCalibrationRegistry::new();
+        if let Err(e) = calibration.load_from_path(&data_dir_ref.join("calibrations.json")) {
+            let f = HealthFault {
+                subsystem: "runtime:calibration".to_string(),
+                severity: FaultSeverity::Warning,
+                code: "CALIBRATION_LOAD_FAILED".to_string(),
+                detail: e,
+                tick: MonotonicTick(initial_tick),
+            };
+            health.report_fault(&f);
+        }
+        let now_inst = Instant::now();
 
         Ok(Self {
             priors,
@@ -183,13 +211,15 @@ impl UltronRuntime {
             pending_outbound_comm: VecDeque::new(),
             pending_aborts: VecDeque::new(),
             relation_counter: 0,
-            body_auth: auth::BodyAuthRegistry::new(),
-            calibration: calibration::BodyCalibrationRegistry::new(),
+            body_auth,
+            calibration,
             metrics: Arc::new(ops::RuntimeMetrics::new()),
             config_file: ops::RuntimeConfigFile::default(),
             config_path: None,
             events_since_checkpoint: 0,
-            last_activity_ms: now_ms(),
+            auto_checkpoint_failed_at_count: None,
+            last_activity_instant: now_inst,
+            last_consolidation_check_instant: now_inst,
             shutdown_requested: Arc::new(AtomicBool::new(false)),
         })
     }
@@ -389,16 +419,9 @@ impl UltronRuntime {
             .observations_ingested
             .fetch_add(observations.len() as u64, Ordering::Relaxed);
         self.metrics.steps_executed.fetch_add(1, Ordering::Relaxed);
-        self.last_activity_ms = now_ms();
-        self.events_since_checkpoint = self
-            .events_since_checkpoint
-            .saturating_add(out.emitted_events.len() as u64);
+        self.last_activity_instant = Instant::now();
         self.record_faults(&out.faults);
-        if self.config_file.checkpoint_every_events > 0
-            && self.events_since_checkpoint >= self.config_file.checkpoint_every_events
-        {
-            let _ = self.handle_checkpoint();
-        }
+        self.record_persisted_events(out.emitted_events.len());
         Ok((batch_tick, out, runtime_faults))
     }
 
@@ -922,6 +945,7 @@ impl UltronRuntime {
             self.server_tick_hint.store(prev_tick, Ordering::Release);
             return Err((500, e.detail));
         }
+        self.record_persisted_events(1);
         let resp = format!(
             "{{\"ok\":true,\"body_id\":{},\"health\":{},\"seq\":{},\"tick\":{},\"state_digest\":{}}}",
             json_escape(body_id),
@@ -949,6 +973,14 @@ impl UltronRuntime {
     }
 
     pub fn poll_outbound_json(&mut self, limit: usize) -> String {
+        self.poll_outbound_json_for_body(limit, None)
+    }
+
+    pub fn poll_outbound_json_for_body(
+        &mut self,
+        limit: usize,
+        body_filter: Option<&str>,
+    ) -> String {
         let cap = limit.clamp(1, MAX_PENDING_OUTBOUND_INTENTS);
         let mut intents = Vec::new();
         while intents.len() < cap {
@@ -965,21 +997,30 @@ impl UltronRuntime {
             comms.push(outbound_comm_to_json(&c));
         }
         let mut aborts = Vec::new();
-        while aborts.len() < cap {
-            let Some((iid, kind, reason)) = self.pending_aborts.pop_front() else {
-                break;
+        let mut keep_aborts = VecDeque::new();
+        while let Some((iid, kind, reason, target_body)) = self.pending_aborts.pop_front() {
+            let visible = match (body_filter, target_body.as_deref()) {
+                (Some(req_bid), Some(owner)) => req_bid == owner,
+                _ => true,
             };
-            aborts.push(format!(
-                "{{\"intent_id\":{},\"action\":{},\"reason\":{}}}",
-                json_escape(&iid),
-                json_escape(&kind),
-                json_escape(&reason)
-            ));
+            if visible && aborts.len() < cap {
+                aborts.push(format!(
+                    "{{\"intent_id\":{},\"action\":{},\"reason\":{}}}",
+                    json_escape(&iid),
+                    json_escape(&kind),
+                    json_escape(&reason)
+                ));
+            } else {
+                keep_aborts.push_back((iid, kind, reason, target_body));
+            }
         }
+        self.pending_aborts = keep_aborts;
         format!(
-            "{{\"ok\":true,\"tick\":{},\"count\":{},\"remaining_intents\":{},\"outbound_intents\":[{}],\"outbound_comm\":[{}],\"aborted_intents\":[{}]}}",
+            "{{\"ok\":true,\"tick\":{},\"count\":{},\"comm_count\":{},\"aborted_count\":{},\"remaining_intents\":{},\"outbound_intents\":[{}],\"outbound_comm\":[{}],\"aborted_intents\":[{}]}}",
             self.server_tick,
             intents.len(),
+            comms.len(),
+            aborts.len(),
             self.pending_outbound_intents.len(),
             intents.join(","),
             comms.join(","),
@@ -987,13 +1028,83 @@ impl UltronRuntime {
         )
     }
 
+    fn push_abort_notice(
+        &mut self,
+        intent_id: String,
+        kind: &str,
+        reason: String,
+        target_body: Option<String>,
+    ) {
+        if self.pending_aborts.len() >= MAX_PENDING_ABORTS {
+            self.pending_aborts.pop_front();
+        }
+        let mut truncated = reason;
+        if truncated.len() > MAX_ABORT_REASON_BYTES {
+            let mut end = MAX_ABORT_REASON_BYTES;
+            while end > 0 && !truncated.is_char_boundary(end) {
+                end -= 1;
+            }
+            truncated.truncate(end);
+        }
+        self.pending_aborts
+            .push_back((intent_id, kind.to_string(), truncated, target_body));
+    }
+
     pub fn handle_intents_control_json(&mut self, body: &str) -> Result<String, (u16, String)> {
+        self.handle_intents_control_json_for_body(body, None)
+    }
+
+    pub fn handle_intents_control_json_for_body(
+        &mut self,
+        body: &str,
+        authed_body_id: Option<&str>,
+    ) -> Result<String, (u16, String)> {
         let val = parse_json(body).map_err(|e| (400, e))?;
         let obj = val
             .as_obj()
             .ok_or((400, "JSON body must be an object".to_string()))?;
         let action = req_non_empty_str(obj, "action")?.to_ascii_lowercase();
         let intent_id = ultron_contracts::IntentId::new(req_non_empty_str(obj, "intent_id")?);
+
+        // Validate action and progress BEFORE cloning `brain` or advancing `server_tick` (L3).
+        if !matches!(action.as_str(), "cancel" | "preempt" | "progress") {
+            return Err((
+                400,
+                format!("invalid action '{}' (expected cancel|preempt|progress)", action),
+            ));
+        }
+        let progress_val = if action == "progress" {
+            let p = obj
+                .get("progress")
+                .and_then(JsonVal::as_f64)
+                .ok_or_else(|| (400, "missing numeric 'progress' in [0.0, 1.0]".to_string()))?;
+            if !p.is_finite() || !(0.0..=1.0).contains(&p) {
+                return Err((400, "progress must be finite and within [0.0, 1.0]".to_string()));
+            }
+            Some(p)
+        } else {
+            None
+        };
+
+        // Enforce owner binding when per-body HMAC auth is active (C3).
+        let target_body = self
+            .brain
+            .decision()
+            .pending(&intent_id)
+            .and_then(|p| p.intent.target_body_selection.as_ref())
+            .map(|b| b.as_str().to_string());
+        if let (Some(req_bid), Some(owner)) = (authed_body_id, target_body.as_deref()) {
+            if req_bid != owner {
+                return Err((
+                    403,
+                    format!(
+                        "body '{}' cannot control intent owned by '{}'",
+                        req_bid, owner
+                    ),
+                ));
+            }
+        }
+
         let prev_brain = self.brain.clone();
         let prev_tick = self.server_tick;
         let tick = self.next_server_tick();
@@ -1022,8 +1133,12 @@ impl UltronRuntime {
                 }
                 self.pending_outbound_intents
                     .retain(|i| i.intent_id != intent_id);
-                self.pending_aborts
-                    .push_back((intent_id.as_str().to_string(), "cancel".to_string(), reason));
+                self.push_abort_notice(
+                    intent_id.as_str().to_string(),
+                    "cancel",
+                    reason,
+                    target_body,
+                );
                 self.metrics
                     .intents_cancelled
                     .fetch_add(1, Ordering::Relaxed);
@@ -1053,23 +1168,19 @@ impl UltronRuntime {
                 }
                 self.pending_outbound_intents
                     .retain(|i| i.intent_id != intent_id);
-                self.pending_aborts
-                    .push_back((intent_id.as_str().to_string(), "preempt".to_string(), by));
+                self.push_abort_notice(
+                    intent_id.as_str().to_string(),
+                    "preempt",
+                    by,
+                    target_body,
+                );
                 self.metrics
                     .intents_preempted
                     .fetch_add(1, Ordering::Relaxed);
                 evs
             }
             "progress" => {
-                let prog = obj
-                    .get("progress")
-                    .and_then(JsonVal::as_f64)
-                    .ok_or_else(|| {
-                        self.brain = prev_brain.clone();
-                        self.server_tick = prev_tick;
-                        self.server_tick_hint.store(prev_tick, Ordering::Release);
-                        (400, "missing numeric 'progress' in [0.0, 1.0]".to_string())
-                    })?;
+                let prog = progress_val.unwrap_or(0.0);
                 let note = obj
                     .get("note")
                     .and_then(JsonVal::as_str)
@@ -1082,7 +1193,7 @@ impl UltronRuntime {
                         self.brain = prev_brain.clone();
                         self.server_tick = prev_tick;
                         self.server_tick_hint.store(prev_tick, Ordering::Release);
-                        (400, format!("{:?}", e))
+                        (404, format!("{:?}", e))
                     })?;
                 if let Err(e) = self.store.append_batch(std::slice::from_ref(&ev)) {
                     self.brain = prev_brain;
@@ -1092,18 +1203,11 @@ impl UltronRuntime {
                 }
                 vec![ev]
             }
-            other => {
-                self.brain = prev_brain;
-                self.server_tick = prev_tick;
-                self.server_tick_hint.store(prev_tick, Ordering::Release);
-                return Err((400, format!("invalid action '{}' (expected cancel|preempt|progress)", other)));
-            }
+            _ => unreachable!(),
         };
 
-        self.events_since_checkpoint = self
-            .events_since_checkpoint
-            .saturating_add(emitted.len() as u64);
-        self.last_activity_ms = now_ms();
+        self.last_activity_instant = Instant::now();
+        self.record_persisted_events(emitted.len());
         Ok(format!(
             "{{\"ok\":true,\"action\":{},\"intent_id\":{},\"tick\":{},\"emitted_events\":{},\"pending_intents\":{},\"state_digest\":{}}}",
             json_escape(&action),
@@ -1154,6 +1258,18 @@ impl UltronRuntime {
         };
         let resp = tf.to_json(&body_id);
         self.calibration.set_transform(&body_id, tf);
+        let cal_path = self.store.dir().join("calibrations.json");
+        if let Err(e) = self.calibration.save_to_path(&cal_path) {
+            eprintln!("ultron-runtime: failed to persist calibrations: {}", e);
+            let f = HealthFault {
+                subsystem: "runtime:calibration".to_string(),
+                severity: FaultSeverity::Warning,
+                code: "CALIBRATION_SAVE_FAILED".to_string(),
+                detail: e,
+                tick: MonotonicTick(self.server_tick),
+            };
+            self.health.report_fault(&f);
+        }
         Ok(format!("{{\"ok\":true,\"calibration\":{}}}", resp))
     }
 
@@ -1201,7 +1317,7 @@ impl UltronRuntime {
         let explicit = obj
             .get("explicit")
             .and_then(JsonVal::as_bool)
-            .unwrap_or(true);
+            .unwrap_or(false);
         if tokens.is_empty() || target_keys.is_empty() {
             return Err((400, "tokens and target_keys must both be non-empty".to_string()));
         }
@@ -1223,9 +1339,9 @@ impl UltronRuntime {
             self.server_tick_hint.store(prev_tick, Ordering::Release);
             return Err((500, e.detail));
         }
-        self.events_since_checkpoint = self.events_since_checkpoint.saturating_add(1);
         self.metrics.lexicon_teaches.fetch_add(1, Ordering::Relaxed);
-        self.last_activity_ms = now_ms();
+        self.last_activity_instant = Instant::now();
+        self.record_persisted_events(1);
         Ok(format!(
             "{{\"ok\":true,\"tick\":{},\"total_observations\":{},\"binding_count\":{},\"state_digest\":{}}}",
             tick.0,
@@ -1237,12 +1353,24 @@ impl UltronRuntime {
 
     pub fn language_lookup_json(&self, token: &str) -> String {
         use ultron_core::lexicon::LexiconLookup;
-        let syns = self.brain.lexicon().synonyms_of(token);
+        let syns = self
+            .brain
+            .lexicon()
+            .synonyms_of(token, self.priors.ambiguity_margin);
         let syns_json: Vec<String> = syns.iter().map(|s| json_escape(s)).collect();
         match self.brain.resolve_token_meaning(token) {
             LexiconLookup::Unknown => format!(
                 "{{\"ok\":true,\"token\":{},\"status\":\"Unknown\",\"needs_clarification\":true,\"synonyms\":[]}}",
                 json_escape(token)
+            ),
+            LexiconLookup::Contradicted(b) => format!(
+                "{{\"ok\":true,\"token\":{},\"status\":\"Contradicted\",\"needs_clarification\":true,\"target_key\":{},\"pmi_bits\":{},\"conditional_prob\":{},\"support\":{},\"confidence\":{},\"synonyms\":[]}}",
+                json_escape(&b.token),
+                json_escape(&b.target_key),
+                json_num(b.pmi_bits),
+                json_num(b.conditional_prob),
+                b.support,
+                json_num(b.confidence.get())
             ),
             LexiconLookup::Grounded(b) => format!(
                 "{{\"ok\":true,\"token\":{},\"status\":{},\"needs_clarification\":false,\"target_key\":{},\"pmi_bits\":{},\"conditional_prob\":{},\"support\":{},\"confidence\":{},\"synonyms\":[{}]}}",
@@ -1361,37 +1489,81 @@ impl UltronRuntime {
             return Err((400, "no --config path configured at startup".to_string()));
         };
         let cfg = ops::RuntimeConfigFile::load(&path).map_err(|e| (400, e))?;
+        let mut ignored: Vec<&str> = Vec::new();
+        if cfg.bind.is_some() && cfg.bind != self.config_file.bind {
+            ignored.push("bind");
+        }
+        if cfg.data_dir.is_some() && cfg.data_dir != self.config_file.data_dir {
+            ignored.push("data_dir");
+        }
+        if cfg.workers.is_some() && cfg.workers != self.config_file.workers {
+            ignored.push("workers");
+        }
+        if cfg.max_pending.is_some() && cfg.max_pending != self.config_file.max_pending {
+            ignored.push("max_pending");
+        }
+        if cfg.tick_wake_timeout_ms.is_some()
+            && cfg.tick_wake_timeout_ms != self.config_file.tick_wake_timeout_ms
+        {
+            ignored.push("tick_wake_timeout_ms");
+        }
+        let ignored_json: Vec<String> = ignored.iter().map(|k| json_escape(k)).collect();
         let json = cfg.to_json();
         self.apply_runtime_config(cfg, Some(path));
-        Ok(format!("{{\"ok\":true,\"reloaded\":{}}}", json))
+        Ok(format!(
+            "{{\"ok\":true,\"reloaded\":{},\"ignored_restart_required_keys\":[{}]}}",
+            json,
+            ignored_json.join(",")
+        ))
     }
 
     pub fn run_idle_consolidation_if_due(&mut self) -> usize {
         if self.config_file.idle_consolidation_ms == 0 {
             return 0;
         }
-        let elapsed = now_ms().saturating_sub(self.last_activity_ms);
-        if elapsed < self.config_file.idle_consolidation_ms {
+        let idle_ms = self.last_activity_instant.elapsed().as_millis() as u64;
+        let since_check_ms = self.last_consolidation_check_instant.elapsed().as_millis() as u64;
+        if idle_ms < self.config_file.idle_consolidation_ms
+            || since_check_ms < self.config_file.idle_consolidation_ms
+        {
             return 0;
         }
+        self.last_consolidation_check_instant = Instant::now();
         let tick = MonotonicTick(self.server_tick.max(self.brain.last_tick().0));
         let prev_brain = self.brain.clone();
         let (_rep, evs) = self.brain.run_consolidation_if_due(tick, 0.45);
-        self.last_activity_ms = now_ms();
         if evs.is_empty() {
             return 0;
         }
-        if self.store.append_batch(&evs).is_err() {
+        if let Err(e) = self.store.append_batch(&evs) {
             self.brain = prev_brain;
+            eprintln!("ultron-runtime: idle consolidation WAL append failed: {}", e.detail);
+            let f = HealthFault {
+                subsystem: "runtime:idle_consolidation".to_string(),
+                severity: FaultSeverity::Warning,
+                code: "IDLE_CONSOLIDATION_PERSIST_FAILED".to_string(),
+                detail: e.detail,
+                tick,
+            };
+            self.health.report_fault(&f);
             return 0;
         }
-        let _ = self.store.flush_memory_index();
-        self.events_since_checkpoint = self
-            .events_since_checkpoint
-            .saturating_add(evs.len() as u64);
+        if let Err(e) = self.store.flush_memory_index() {
+            eprintln!("ultron-runtime: memory index flush failed: {}", e.detail);
+            let f = HealthFault {
+                subsystem: "runtime:memory_index".to_string(),
+                severity: FaultSeverity::Warning,
+                code: "MEMORY_INDEX_FLUSH_FAILED".to_string(),
+                detail: e.detail,
+                tick,
+            };
+            self.health.report_fault(&f);
+        }
+        self.last_activity_instant = Instant::now();
         self.metrics
             .idle_consolidations
             .fetch_add(1, Ordering::Relaxed);
+        self.record_persisted_events(evs.len());
         evs.len()
     }
 
@@ -1477,6 +1649,7 @@ impl UltronRuntime {
             self.server_tick_hint.store(prev_tick, Ordering::Release);
             return Err((500, e.detail));
         }
+        self.record_persisted_events(1);
         Ok(format!(
             "{{\"ok\":true,\"relation_id\":{},\"seq\":{},\"tick\":{},\"relations_count\":{},\"state_digest\":{}}}",
             json_escape(rel_id.as_str()),
@@ -1583,6 +1756,14 @@ impl UltronRuntime {
     }
 
     pub fn handle_outcome_json(&mut self, body: &str) -> Result<String, (u16, String)> {
+        self.handle_outcome_json_for_body(body, None)
+    }
+
+    pub fn handle_outcome_json_for_body(
+        &mut self,
+        body: &str,
+        authed_body_id: Option<&str>,
+    ) -> Result<String, (u16, String)> {
         let val = parse_json(body).map_err(|e| (400, e))?;
         let obj = val
             .as_obj()
@@ -1593,6 +1774,26 @@ impl UltronRuntime {
             .and_then(JsonVal::as_str)
             .unwrap_or("step");
         let rep = parse_outcome_obj(obj, tick_hint)?;
+        // Enforce target_body_selection ownership when per-body HMAC auth is active (C3).
+        if let Some(req_bid) = authed_body_id {
+            if let Some(owner) = self
+                .brain
+                .decision()
+                .pending(&rep.intent_id)
+                .and_then(|p| p.intent.target_body_selection.as_ref())
+                .map(|b| b.as_str())
+            {
+                if owner != req_bid {
+                    return Err((
+                        403,
+                        format!(
+                            "body '{}' cannot report outcome for intent owned by '{}'",
+                            req_bid, owner
+                        ),
+                    ));
+                }
+            }
+        }
 
         if mode == "direct" {
             let prev_brain = self.brain.clone();
@@ -1663,6 +1864,7 @@ impl UltronRuntime {
                 return Err((500, e.detail));
             }
             self.record_faults(&out.faults);
+            self.record_persisted_events(out.emitted_events.len());
             let mut all_faults = out.faults.clone();
             all_faults.extend(rt_faults);
             return Ok(step_output_to_json(
@@ -1798,6 +2000,7 @@ impl UltronRuntime {
             return Err((500, e.detail));
         }
         self.record_faults(&out.faults);
+        self.record_persisted_events(out.emitted_events.len());
         Ok(step_output_to_json(
             tick,
             &out,
@@ -1933,6 +2136,7 @@ impl UltronRuntime {
             self.server_tick_hint.store(prev_tick, Ordering::Release);
             return Err((500, e.detail));
         }
+        self.record_persisted_events(emitted.len());
         Ok(format!(
             "{{\"ok\":true,\"action\":{},\"tick\":{},\"emitted_events\":{},\"interrupt_stack_depth\":{},\"state_digest\":{}}}",
             json_escape(action),
@@ -1979,6 +2183,7 @@ impl UltronRuntime {
             self.server_tick_hint.store(prev_tick, Ordering::Release);
             return Err((500, e.detail));
         }
+        self.record_persisted_events(1);
         Ok(format!(
             "{{\"ok\":true,\"contradiction_id\":{},\"winning_is_incoming\":{},\"seq\":{},\"tick\":{},\"open_contradictions\":{},\"state_digest\":{}}}",
             json_escape(cid),
@@ -2147,6 +2352,7 @@ impl UltronRuntime {
                     self.server_tick_hint.store(prev_tick, Ordering::Release);
                     return Err((500, e.detail));
                 }
+                self.record_persisted_events(step_out.emitted_events.len());
                 let rejected: Vec<String> = dec_out
                     .rejected_alternatives
                     .iter()
@@ -2245,6 +2451,7 @@ impl UltronRuntime {
             self.server_tick_hint.store(prev_tick, Ordering::Release);
             return Err((500, e.detail));
         }
+        self.record_persisted_events(evs.len());
         Ok(format!(
             "{{\"ok\":true,\"tick\":{},\"nonce\":{},\"emitted_events\":{},\"state_digest\":{}}}",
             tick.0,
@@ -2258,12 +2465,43 @@ impl UltronRuntime {
         self.handle_step_json("", Vec::new(), Vec::new(), Vec::new(), Vec::new())
     }
 
+    /// Shared auto-checkpoint hook called across ALL mutating routes (M3, M4).
+    /// Logs faults loudly and backs off by `checkpoint_every_events` on persistent disk errors.
+    fn record_persisted_events(&mut self, count: usize) {
+        if count == 0 {
+            return;
+        }
+        self.events_since_checkpoint = self.events_since_checkpoint.saturating_add(count as u64);
+        let threshold = self.config_file.checkpoint_every_events;
+        if threshold == 0 || self.events_since_checkpoint < threshold {
+            return;
+        }
+        if let Some(failed_at) = self.auto_checkpoint_failed_at_count {
+            if self.events_since_checkpoint < failed_at.saturating_add(threshold) {
+                return;
+            }
+        }
+        if let Err((_code, msg)) = self.handle_checkpoint() {
+            self.auto_checkpoint_failed_at_count = Some(self.events_since_checkpoint);
+            eprintln!("ultron-runtime: auto-checkpoint failed: {}", msg);
+            let f = HealthFault {
+                subsystem: "runtime:checkpoint".to_string(),
+                severity: FaultSeverity::Critical,
+                code: "AUTO_CHECKPOINT_FAILED".to_string(),
+                detail: msg,
+                tick: MonotonicTick(self.server_tick),
+            };
+            self.health.report_fault(&f);
+        }
+    }
+
     pub fn handle_checkpoint(&mut self) -> Result<String, (u16, String)> {
         let snap = self
             .store
             .save_snapshot_and_compact(&self.priors, &self.brain)
             .map_err(|e| (500, e.detail))?;
         self.events_since_checkpoint = 0;
+        self.auto_checkpoint_failed_at_count = None;
         self.metrics
             .checkpoints_total
             .fetch_add(1, Ordering::Relaxed);
@@ -2281,6 +2519,7 @@ impl UltronRuntime {
 
 /// Handle returned by `spawn_runtime_server` so tests and host callers can stop cleanly.
 pub struct RunningServer {
+    runtime: Arc<Mutex<UltronRuntime>>,
     shutdown: Arc<AtomicBool>,
     inbox: SharedInbox,
     tick_thread: Option<thread::JoinHandle<()>>,
@@ -2290,19 +2529,35 @@ pub struct RunningServer {
 impl RunningServer {
     pub fn signal_shutdown(&self) {
         self.shutdown.store(true, Ordering::Release);
+    }
+
+    /// Graceful drain order (H4): join HTTP workers FIRST so no `202 Accepted` item can
+    /// enter `inbox` after `tick_thread` exits, then drain `inbox` on `tick_thread`, then
+    /// run ONE final checkpoint logging any error.
+    pub fn join(mut self) {
+        self.signal_shutdown();
+        for w in self.workers.drain(..) {
+            let _ = w.join();
+        }
         if let Ok(mut g) = self.inbox.0.lock() {
             g.shutdown = true;
             self.inbox.1.notify_all();
         }
-    }
-
-    pub fn join(mut self) {
-        self.signal_shutdown();
         if let Some(h) = self.tick_thread.take() {
             let _ = h.join();
         }
-        for w in self.workers.drain(..) {
-            let _ = w.join();
+        if let Ok(mut rt) = self.runtime.lock() {
+            if let Err((_c, msg)) = rt.handle_checkpoint() {
+                eprintln!("ultron-runtime: shutdown checkpoint failed: {}", msg);
+                let f = HealthFault {
+                    subsystem: "runtime:shutdown".to_string(),
+                    severity: FaultSeverity::Critical,
+                    code: "SHUTDOWN_CHECKPOINT_FAILED".to_string(),
+                    detail: msg,
+                    tick: MonotonicTick(rt.server_tick),
+                };
+                rt.health.report_fault(&f);
+            }
         }
     }
 }
@@ -2410,18 +2665,30 @@ pub fn serve_listener_with_config(
         }
     }
 
+    // Graceful drain order (H4): stop workers FIRST, then wake & join tick_thread so all
+    // `202 Accepted` items drain before ONE final checkpoint.
     shutdown.store(true, Ordering::Release);
+    jobs.1.notify_all();
+    for w in workers {
+        let _ = w.join();
+    }
     if let Ok(mut g) = inbox.0.lock() {
         g.shutdown = true;
         inbox.1.notify_all();
     }
-    jobs.1.notify_all();
     let _ = tick_thread.join();
-    for w in workers {
-        let _ = w.join();
-    }
     if let Ok(mut rt) = runtime.lock() {
-        let _ = rt.handle_checkpoint();
+        if let Err((_c, msg)) = rt.handle_checkpoint() {
+            eprintln!("ultron-runtime: shutdown checkpoint failed: {}", msg);
+            let f = HealthFault {
+                subsystem: "runtime:shutdown".to_string(),
+                severity: FaultSeverity::Critical,
+                code: "SHUTDOWN_CHECKPOINT_FAILED".to_string(),
+                detail: msg,
+                tick: MonotonicTick(rt.server_tick),
+            };
+            rt.health.report_fault(&f);
+        }
     }
     Ok(())
 }
@@ -2512,6 +2779,7 @@ pub fn spawn_runtime_server(
 
     Ok((
         RunningServer {
+            runtime,
             shutdown,
             inbox,
             tick_thread: Some(tick_thread),
@@ -2606,15 +2874,18 @@ fn tick_coordinator_loop(
                 .0
                 .lock()
                 .ok()
-                .is_some_and(|g| g.has_pending());
+                .is_some_and(|g| g.has_critical_pending());
+            let any_waiting = inbox.0.lock().ok().is_some_and(|g| g.has_pending());
             if critical_waiting {
                 if let Ok(rt) = runtime.lock() {
                     rt.metrics
                         .idle_preemptions
                         .fetch_add(1, Ordering::Relaxed);
                 }
-            } else if let Ok(mut rt) = runtime.lock() {
-                let _ = rt.run_idle_consolidation_if_due();
+            } else if !any_waiting {
+                if let Ok(mut rt) = runtime.lock() {
+                    let _ = rt.run_idle_consolidation_if_due();
+                }
             }
         }
         if should_exit {
@@ -2661,11 +2932,18 @@ pub fn handle_connection_with_inbox(
     };
     let (path, query) = parse_query(&raw_path);
 
+    if let Ok(rt) = runtime.lock() {
+        rt.metrics.requests_total.fetch_add(1, Ordering::Relaxed);
+    }
+
     if method == "GET" && path == "/health" {
         let inbox_stats = inbox.0.lock().ok().map(|g| g.stats_json());
         let json = match runtime.lock() {
             Ok(rt) => rt.health_json(inbox_stats.as_deref()),
             Err(_) => {
+                if let Ok(rt) = runtime.lock() {
+                    rt.metrics.requests_error.fetch_add(1, Ordering::Relaxed);
+                }
                 return write_json_response(
                     &mut stream,
                     500,
@@ -2676,6 +2954,7 @@ pub fn handle_connection_with_inbox(
         return write_json_response(&mut stream, 200, &json);
     }
 
+    let mut has_valid_bearer = false;
     if let Some(expected) = api_token {
         let provided = headers
             .get("authorization")
@@ -2688,29 +2967,43 @@ pub fn handle_connection_with_inbox(
             }
             return write_json_response(&mut stream, 401, "{\"error\":\"unauthorized\"}");
         }
+        has_valid_bearer = true;
     }
 
-    let body_auth_exempt = matches!(
+    let operator_only_route = matches!(
         (method.as_str(), path),
-        ("GET", "/metrics")
-            | ("POST", "/body/auth/register")
-            | ("GET", "/body/auth/status")
+        ("POST", "/body/auth/register")
             | ("POST", "/config/reload")
             | ("POST", "/backup")
             | ("POST", "/shutdown")
             | ("GET", "/memory/search")
-            | ("GET", "/language/lookup")
-            | ("GET", "/body/calibration")
     );
+    let body_auth_exempt = operator_only_route
+        || matches!(
+            (method.as_str(), path),
+            ("GET", "/metrics")
+                | ("GET", "/body/auth/status")
+                | ("GET", "/language/lookup")
+                | ("GET", "/body/calibration")
+        );
+    let authed_body_id: Option<String>;
     {
         let auth_check = match runtime.lock() {
             Ok(mut rt) => {
-                rt.metrics.requests_total.fetch_add(1, Ordering::Relaxed);
-                if body_auth_exempt || !rt.body_auth.is_enforced() {
-                    Ok(())
+                if operator_only_route && rt.body_auth.is_enforced() && !has_valid_bearer {
+                    rt.metrics.auth_rejections.fetch_add(1, Ordering::Relaxed);
+                    rt.metrics.requests_error.fetch_add(1, Ordering::Relaxed);
+                    Err((
+                        403,
+                        "operator route requires ULTRON_API_TOKEN Bearer auth when body auth is enforced"
+                            .to_string(),
+                    ))
+                } else if body_auth_exempt || !rt.body_auth.is_enforced() {
+                    Ok(None)
                 } else {
-                    match rt.body_auth.verify_request(&headers, &method, path, &body) {
-                        Ok(_) => Ok(()),
+                    // Sign full `raw_path` including `?query` string (H2).
+                    match rt.body_auth.verify_request(&headers, &method, &raw_path, &body) {
+                        Ok(bid) => Ok(bid),
                         Err(e) => {
                             rt.metrics.auth_rejections.fetch_add(1, Ordering::Relaxed);
                             rt.metrics.requests_error.fetch_add(1, Ordering::Relaxed);
@@ -2721,12 +3014,15 @@ pub fn handle_connection_with_inbox(
             }
             Err(_) => Err((500, "runtime lock poisoned".to_string())),
         };
-        if let Err((code, msg)) = auth_check {
-            return write_json_response(
-                &mut stream,
-                code,
-                &format!("{{\"error\":{}}}", json_escape(&msg)),
-            );
+        match auth_check {
+            Ok(bid) => authed_body_id = bid,
+            Err((code, msg)) => {
+                return write_json_response(
+                    &mut stream,
+                    code,
+                    &format!("{{\"error\":{}}}", json_escape(&msg)),
+                );
+            }
         }
     }
 
@@ -2982,10 +3278,12 @@ pub fn handle_connection_with_inbox(
     };
 
     let (status, json) = match (method.as_str(), path) {
-        ("POST", "/outcome") => match rt.handle_outcome_json(&body) {
-            Ok(s) => (200, s),
-            Err((code, msg)) => (code, format!("{{\"error\":{}}}", json_escape(&msg))),
-        },
+        ("POST", "/outcome") => {
+            match rt.handle_outcome_json_for_body(&body, authed_body_id.as_deref()) {
+                Ok(s) => (200, s),
+                Err((code, msg)) => (code, format!("{{\"error\":{}}}", json_escape(&msg))),
+            }
+        }
         ("POST", "/language/inbound") => match rt.handle_language_inbound_json(&body) {
             Ok(s) => (200, s),
             Err((code, msg)) => (code, format!("{{\"error\":{}}}", json_escape(&msg))),
@@ -3030,16 +3328,18 @@ pub fn handle_connection_with_inbox(
                 .get("limit")
                 .and_then(|s| s.parse::<usize>().ok())
                 .unwrap_or(32);
-            (200, rt.poll_outbound_json(limit))
+            (200, rt.poll_outbound_json_for_body(limit, authed_body_id.as_deref()))
         }
         ("POST", "/relation") => match rt.handle_relation_json(&body) {
             Ok(s) => (200, s),
             Err((code, msg)) => (code, format!("{{\"error\":{}}}", json_escape(&msg))),
         },
-        ("POST", "/intents/control") => match rt.handle_intents_control_json(&body) {
-            Ok(s) => (200, s),
-            Err((code, msg)) => (code, format!("{{\"error\":{}}}", json_escape(&msg))),
-        },
+        ("POST", "/intents/control") => {
+            match rt.handle_intents_control_json_for_body(&body, authed_body_id.as_deref()) {
+                Ok(s) => (200, s),
+                Err((code, msg)) => (code, format!("{{\"error\":{}}}", json_escape(&msg))),
+            }
+        }
         ("POST", "/body/calibration") => match rt.handle_body_calibration_json(&body) {
             Ok(s) => (200, s),
             Err((code, msg)) => (code, format!("{{\"error\":{}}}", json_escape(&msg))),
@@ -3075,20 +3375,17 @@ pub fn handle_connection_with_inbox(
             Err((code, msg)) => (code, format!("{{\"error\":{}}}", json_escape(&msg))),
         },
         ("POST", "/shutdown") => {
+            // Only signal shutdown here; workers + tick_thread drain cleanly and run ONE
+            // final checkpoint after all `202 Accepted` items commit (H4).
             rt.shutdown_requested.store(true, Ordering::Release);
-            let ckpt = rt.handle_checkpoint();
-            drop(rt);
-            if let Ok(mut g) = inbox.0.lock() {
-                g.shutdown = true;
-                inbox.1.notify_all();
-            }
-            match ckpt {
-                Ok(s) => (200, format!("{{\"ok\":true,\"shutdown\":true,\"checkpoint\":{}}}", s)),
-                Err((_code, msg)) => (500, format!("{{\"ok\":false,\"shutdown\":true,\"error\":{}}}", json_escape(&msg))),
-            }
+            (200, "{\"ok\":true,\"shutdown\":true,\"draining\":true}".to_string())
         }
         _ => (404, "{\"error\":\"not_found\"}".to_string()),
     };
+    if status >= 400 {
+        rt.metrics.requests_error.fetch_add(1, Ordering::Relaxed);
+    }
+    drop(rt);
     write_json_response(&mut stream, status, &json)
 }
 

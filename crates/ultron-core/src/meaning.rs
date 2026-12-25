@@ -164,21 +164,21 @@ pub fn construct_meaning_with_lexicon(
         {
             score += 0.65;
         }
-        // Emergent embodied word binding boost (`ent:<id>` or `feat:<k>=<v>`)
+        // Emergent embodied word binding boost (`ent:<id>` or `feat:<k>=<canonical_val>`)
         let mut best_lex = 0.0f64;
         for (target_key, weight) in &lex_boosts {
             if let Some(ent_target) = target_key.strip_prefix("ent:") {
-                if ent_target.eq_ignore_ascii_case(eid.as_str())
-                    || ent_target.eq_ignore_ascii_case(&ent.label)
-                {
+                let tgt_lc = ent_target.to_lowercase();
+                if tgt_lc == eid.as_str().to_lowercase() || tgt_lc == ent.label.to_lowercase() {
                     best_lex = best_lex.max(*weight);
                 }
-            } else if let Some(feat_kv) = target_key.strip_prefix("feat:") {
-                if let Some((fk, fv)) = feat_kv.split_once('=') {
-                    if let Some(actual) = ent.features.get(fk) {
-                        if actual.canonical_string().eq_ignore_ascii_case(fv) {
-                            best_lex = best_lex.max(*weight * 0.85);
-                        }
+            } else if target_key.starts_with("feat:") {
+                // Exact canonical key matching avoids delimiter bugs if key/value contains '='.
+                let tgt_lc = target_key.to_lowercase();
+                for (fk, fv) in &ent.features {
+                    if crate::lexicon::format_feature_target_key(fk, fv).to_lowercase() == tgt_lc {
+                        best_lex = best_lex.max(*weight * 0.85);
+                        break;
                     }
                 }
             }

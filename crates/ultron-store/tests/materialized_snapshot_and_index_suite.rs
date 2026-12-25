@@ -200,3 +200,73 @@ fn test_disk_backed_memory_index_unbiased_across_restart_and_tamper_rejected() {
     fs::write(&idx_path, &bytes).unwrap();
     assert!(MemorySearchIndex::load_or_empty(&idx_path).is_err());
 }
+
+#[test]
+fn test_memory_index_failure_quota_under_newer_successes_and_legacy_v1_wal_refuses_v2_append() {
+    let dir = TempDir::new("quota_v1");
+    let idx_path = dir.path.join("memory_index.bin");
+    let mut idx = MemorySearchIndex::new();
+    let fail_ev = StampedEvent {
+        seq: CausalSeq(1),
+        tick: MonotonicTick(1),
+        event: ultron_contracts::KernelEvent::EpisodeRecorded(EpisodeRecordEvent {
+            episode_id: EpisodeId::new("ep-old-fail"),
+            context_entity_refs: Vec::new(),
+            active_goal_refs: Vec::new(),
+            prediction_summary: "p".into(),
+            predicted_confidence: ReliabilityOrUnknown::Calibrated(Reliability::new(0.9).unwrap()),
+            committed_action_summary: "open_valve".into(),
+            rejected_alternatives: Vec::new(),
+            observed_outcome_summary: "boom".into(),
+            verification: EpisodeOutcomeKind::Mismatch,
+            error_magnitude: ReliabilityOrUnknown::Calibrated(Reliability::new(0.9).unwrap()),
+            attribution: None,
+            epistemic_status: EpistemicStatus::Contradicted,
+            provenance: ProvenanceId::new("q"),
+            linked_intent_id: None,
+        }),
+    };
+    idx.index_events(std::slice::from_ref(&fail_ev));
+    for i in 2..=60u64 {
+        let ok_ev = StampedEvent {
+            seq: CausalSeq(i),
+            tick: MonotonicTick(i),
+            event: ultron_contracts::KernelEvent::EpisodeRecorded(EpisodeRecordEvent {
+                episode_id: EpisodeId::new(format!("ep-ok-{}", i)),
+                context_entity_refs: Vec::new(),
+                active_goal_refs: Vec::new(),
+                prediction_summary: "p".into(),
+                predicted_confidence: ReliabilityOrUnknown::Calibrated(Reliability::new(0.8).unwrap()),
+                committed_action_summary: "open_valve".into(),
+                rejected_alternatives: Vec::new(),
+                observed_outcome_summary: "fine".into(),
+                verification: EpisodeOutcomeKind::VerifiedMatch,
+                error_magnitude: ReliabilityOrUnknown::Calibrated(Reliability::new(0.2).unwrap()),
+                attribution: None,
+                epistemic_status: EpistemicStatus::Verified,
+                provenance: ProvenanceId::new("q"),
+                linked_intent_id: None,
+            }),
+        };
+        idx.index_events(std::slice::from_ref(&ok_ev));
+    }
+    idx.save_atomic(&idx_path).unwrap();
+    // Search with tiny limit=5 -> H5 failure quota MUST keep `ep-old-fail` visible!
+    let top5 = idx.search("open_valve", 5);
+    assert!(
+        top5.iter().any(|d| d.ref_id == "ep-old-fail"),
+        "59 newer successes drowned out old failure in top-5 search: {:?}",
+        top5
+    );
+
+    // Store C1: Craft a valid empty legacy v1 WAL (`ULTRWAL1`, version=1, CRC-32C) -> append_batch MUST refuse!
+    let wal_path = dir.path.join("wal.log");
+    let mut hdr = Vec::with_capacity(16);
+    hdr.extend_from_slice(b"ULTRWAL1");
+    hdr.extend_from_slice(&1u32.to_le_bytes());
+    let crc = ultron_store::crc32c(&hdr[0..12]);
+    hdr.extend_from_slice(&crc.to_le_bytes());
+    fs::write(&wal_path, &hdr).unwrap();
+    let mut wal = ultron_store::WalStore::open_strict(&wal_path).unwrap();
+    assert!(wal.append_batch(&[fail_ev]).is_err(), "legacy v1 WAL must refuse v2 append");
+}

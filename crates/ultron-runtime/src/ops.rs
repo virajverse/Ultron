@@ -58,7 +58,7 @@ impl RuntimeConfigFile {
     pub fn parse_str(content: &str) -> Result<Self, String> {
         let mut cfg = Self::default();
         for (idx, raw) in content.lines().enumerate() {
-            let line = raw.split('#').next().unwrap_or("").trim();
+            let line = strip_comment_outside_quotes(raw).trim();
             if line.is_empty() {
                 continue;
             }
@@ -249,6 +249,9 @@ impl RuntimeMetrics {
 
 /// Exports `snapshot.bin`, `wal.log`, `memory_index.bin`, and `archive/*.log` into `dest_dir`
 /// alongside a SHA-256 verified `manifest.json`.
+///
+/// Rejects self-overlapping targets (`dest_dir` equal to or containing `store.dir()`, or inside
+/// `store.dir()` outside `store.dir()/backups/<name>`) so backup can NEVER truncate live files (C1).
 pub fn export_backup_bundle(
     store: &PersistentBrainStore,
     dest_dir: &Path,
@@ -257,9 +260,48 @@ pub fn export_backup_bundle(
         adapter: "ultron-runtime:backup".to_string(),
         detail,
     };
+    if dest_dir
+        .components()
+        .any(|c| matches!(c, std::path::Component::ParentDir))
+    {
+        return Err(err("backup dest_dir must not contain '..' segments".to_string()));
+    }
+    let canon_store = fs::canonicalize(store.dir())
+        .map_err(|e| err(format!("canonicalize store dir failed: {}", e)))?;
+    let allowed_backups_root = canon_store.join("backups");
     let dest_archive = dest_dir.join("archive");
+    // Pre-check existing destination path before creating directories so a symlink/same-dir
+    // target is rejected before touching disk.
+    if dest_dir.exists() {
+        let canon_existing = fs::canonicalize(dest_dir)
+            .map_err(|e| err(format!("canonicalize dest_dir failed: {}", e)))?;
+        if canon_existing == canon_store
+            || canon_store.starts_with(&canon_existing)
+            || (canon_existing.starts_with(&canon_store)
+                && !(canon_existing.starts_with(&allowed_backups_root)
+                    && canon_existing != allowed_backups_root))
+        {
+            return Err(err(
+                "backup dest_dir overlaps live store directory; refusing to risk truncating live store"
+                    .to_string(),
+            ));
+        }
+    }
     fs::create_dir_all(&dest_archive)
         .map_err(|e| err(format!("create backup dir failed: {}", e)))?;
+    let canon_dest = fs::canonicalize(dest_dir)
+        .map_err(|e| err(format!("canonicalize dest_dir failed: {}", e)))?;
+    if canon_dest == canon_store
+        || canon_store.starts_with(&canon_dest)
+        || (canon_dest.starts_with(&canon_store)
+            && !(canon_dest.starts_with(&allowed_backups_root)
+                && canon_dest != allowed_backups_root))
+    {
+        return Err(err(
+            "backup dest_dir overlaps live store directory; refusing to risk truncating live store"
+                .to_string(),
+        ));
+    }
 
     let mut entries: Vec<(String, u64, String)> = Vec::new();
     for fname in ["snapshot.bin", "wal.log", "memory_index.bin"] {
@@ -325,6 +367,24 @@ pub fn export_backup_bundle(
         err(format!("rename manifest failed: {}", e))
     })?;
     Ok(manifest)
+}
+
+fn strip_comment_outside_quotes(raw: &str) -> &str {
+    let mut in_quotes = false;
+    let mut escaped = false;
+    for (idx, ch) in raw.char_indices() {
+        if escaped {
+            escaped = false;
+            continue;
+        }
+        match ch {
+            '\\' if in_quotes => escaped = true,
+            '"' => in_quotes = !in_quotes,
+            '#' if !in_quotes => return &raw[..idx],
+            _ => {}
+        }
+    }
+    raw
 }
 
 fn copy_and_hash(src: &Path, dst: &Path) -> Result<(u64, String), String> {

@@ -388,6 +388,12 @@ impl EligibilityBuffer {
         d: &mut ultron_contracts::BinDecoder<'_>,
     ) -> Result<Self, ultron_contracts::PortError> {
         let window_ticks = d.read_u64()?;
+        if window_ticks == 0 {
+            return Err(ultron_contracts::PortError {
+                adapter: "ultron-core".into(),
+                detail: "eligibility window_ticks must be >= 1".into(),
+            });
+        }
         let recent_actions = d.read_vec(|de| {
             Ok(EligibilityEntry {
                 intent_id: de.read_opt(|d2| Ok(IntentId::new(d2.read_str()?)))?,
@@ -401,6 +407,12 @@ impl EligibilityBuffer {
             let eff = de.read_opt(|d2| d2.read_str())?;
             Ok((m, eff))
         })?;
+        if recent_actions.len() > MAX_ELIGIBILITY_ENTRIES || trials.len() > MAX_TRACKED_TRIALS {
+            return Err(ultron_contracts::PortError {
+                adapter: "ultron-core".into(),
+                detail: "eligibility buffer exceeds configured bounds".into(),
+            });
+        }
         Ok(Self {
             window_ticks,
             recent_actions,

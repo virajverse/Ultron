@@ -235,23 +235,39 @@ impl MetacognitionEngine {
 
         // Two-sided CUSUM tracking BOTH overconfidence `(p - y)` and underconfidence `(y - p)`
         // + bounded exponential moving average gap so adaptation never freezes over long runs!
+        // Halve the tripped accumulator on alarm so alarms clear cleanly once predictions recalibrate
+        // instead of latching for 34+ perfect outcomes!
         let residual = p - y;
         b.cusum_pos = (b.cusum_pos + residual - CUSUM_ALLOWANCE).max(0.0).min(10.0);
         b.cusum_neg = (b.cusum_neg - residual - CUSUM_ALLOWANCE).max(0.0).min(10.0);
-        b.drift_alarm = b.cusum_pos >= CUSUM_ALARM_THRESHOLD || b.cusum_neg >= CUSUM_ALARM_THRESHOLD;
+        let over_alarm = b.cusum_pos >= CUSUM_ALARM_THRESHOLD;
+        let under_alarm = b.cusum_neg >= CUSUM_ALARM_THRESHOLD;
+        let clear_band = CUSUM_ALARM_THRESHOLD * 0.5;
+        let prev_alarm = b.drift_alarm;
+        b.drift_alarm = over_alarm
+            || under_alarm
+            || (prev_alarm && (b.cusum_pos >= clear_band || b.cusum_neg >= clear_band));
 
-        if b.predictions_count == 1 {
+        if b.predictions_count == 1 || !b.ema_gap.is_finite() {
             b.ema_gap = residual;
         } else {
             b.ema_gap = (1.0 - EMA_GAP_ALPHA) * b.ema_gap + EMA_GAP_ALPHA * residual;
         }
-        let drift_penalty = if b.cusum_pos >= CUSUM_ALARM_THRESHOLD {
+        let drift_penalty = if over_alarm && under_alarm {
+            if b.cusum_pos >= b.cusum_neg { 0.06 } else { -0.04 }
+        } else if over_alarm || (b.drift_alarm && b.cusum_pos >= b.cusum_neg && b.cusum_pos >= clear_band) {
             0.12
-        } else if b.cusum_neg >= CUSUM_ALARM_THRESHOLD {
+        } else if under_alarm || (b.drift_alarm && b.cusum_neg >= clear_band) {
             -0.06
         } else {
             0.0
         };
+        if over_alarm {
+            b.cusum_pos *= 0.5;
+        }
+        if under_alarm {
+            b.cusum_neg *= 0.5;
+        }
         b.threshold_adjustment = safe_clamp(b.ema_gap * 0.5 + drift_penalty, -0.10, 0.23, 0.0);
 
         KernelEvent::CalibrationUpdated(CalibrationBucketEvent {
@@ -405,16 +421,16 @@ impl MetacognitionEngine {
             |de| {
                 let domain_key = de.read_str()?;
                 let predictions_count = de.read_u64()?;
-                let cumulative_stated_confidence = de.read_f64()?;
-                let cumulative_verified_success = de.read_f64()?;
-                let cumulative_brier = de.read_f64()?;
+                let cumulative_stated_confidence = de.read_finite_f64()?;
+                let cumulative_verified_success = de.read_finite_f64()?;
+                let cumulative_brier = de.read_finite_f64()?;
                 let mut bin_counts = [0u64; 10];
                 let mut bin_conf_sum = [0.0f64; 10];
                 let mut bin_acc_sum = [0.0f64; 10];
                 for i in 0..10 {
                     bin_counts[i] = de.read_u64()?;
-                    bin_conf_sum[i] = de.read_f64()?;
-                    bin_acc_sum[i] = de.read_f64()?;
+                    bin_conf_sum[i] = de.read_finite_f64()?;
+                    bin_acc_sum[i] = de.read_finite_f64()?;
                 }
                 Ok(CalibrationBucket {
                     domain_key,
@@ -425,11 +441,11 @@ impl MetacognitionEngine {
                     bin_counts,
                     bin_conf_sum,
                     bin_acc_sum,
-                    cusum_pos: de.read_f64()?,
-                    cusum_neg: de.read_f64()?,
-                    ema_gap: de.read_f64()?,
+                    cusum_pos: de.read_finite_f64()?,
+                    cusum_neg: de.read_finite_f64()?,
+                    ema_gap: de.read_finite_f64()?,
                     drift_alarm: de.read_bool()?,
-                    threshold_adjustment: de.read_f64()?,
+                    threshold_adjustment: de.read_finite_f64()?,
                 })
             },
         )?;
@@ -440,7 +456,7 @@ impl MetacognitionEngine {
                     topic: de.read_str()?,
                     encounters: de.read_u32()?,
                     unknowns: de.read_u32()?,
-                    familiarity_ema: de.read_f64()?,
+                    familiarity_ema: de.read_finite_f64()?,
                     last_tick: MonotonicTick(de.read_u64()?),
                 })
             },

@@ -783,20 +783,91 @@ impl StructuralCausalModel {
                         });
                     }
                 };
+                let parents = de.read_vec(|d2| d2.read_str())?;
+                let weights = de.read_vec(|d2| d2.read_finite_f64())?;
+                if weights.len() != parents.len() {
+                    return Err(ultron_contracts::PortError {
+                        adapter: "ultron-core".into(),
+                        detail: "SCM equation weights/parents length mismatch".into(),
+                    });
+                }
                 Ok(StructuralEquation {
                     variable,
                     kind,
-                    parents: de.read_vec(|d2| d2.read_str())?,
-                    weights: de.read_vec(|d2| d2.read_f64())?,
-                    intercept: de.read_f64()?,
-                    threshold: de.read_f64()?,
+                    parents,
+                    weights,
+                    intercept: de.read_finite_f64()?,
+                    threshold: de.read_finite_f64()?,
                 })
             },
         )?;
-        Ok(Self {
+        if outgoing.len() > MAX_SCM_NODES
+            || incoming.len() > MAX_SCM_NODES
+            || equations.len() > MAX_SCM_NODES
+        {
+            return Err(ultron_contracts::PortError {
+                adapter: "ultron-core".into(),
+                detail: "SCM exceeds MAX_SCM_NODES".into(),
+            });
+        }
+        // Validate outgoing/incoming symmetry & acyclicity on untrusted snapshot load.
+        for (src, dsts) in &outgoing {
+            for dst in dsts {
+                if !incoming.get(dst).is_some_and(|s| s.contains(src)) {
+                    return Err(ultron_contracts::PortError {
+                        adapter: "ultron-core".into(),
+                        detail: "SCM outgoing/incoming asymmetry".into(),
+                    });
+                }
+            }
+        }
+        for (dst, srcs) in &incoming {
+            for src in srcs {
+                if !outgoing.get(src).is_some_and(|s| s.contains(dst)) {
+                    return Err(ultron_contracts::PortError {
+                        adapter: "ultron-core".into(),
+                        detail: "SCM incoming/outgoing asymmetry".into(),
+                    });
+                }
+            }
+        }
+        let scm = Self {
             outgoing,
             incoming,
             equations,
-        })
+        };
+        // Reject directed cycles via Kahn topological count (O(V+E), no recursion).
+        let mut indeg: BTreeMap<&str, usize> = BTreeMap::new();
+        for (dst, srcs) in &scm.incoming {
+            indeg.insert(dst.as_str(), srcs.len());
+        }
+        for src in scm.outgoing.keys() {
+            indeg.entry(src.as_str()).or_insert(0);
+        }
+        let mut queue: Vec<&str> = indeg
+            .iter()
+            .filter_map(|(&k, &d)| if d == 0 { Some(k) } else { None })
+            .collect();
+        let mut visited = 0usize;
+        while let Some(u) = queue.pop() {
+            visited += 1;
+            if let Some(nbrs) = scm.outgoing.get(u) {
+                for v in nbrs {
+                    if let Some(d) = indeg.get_mut(v.as_str()) {
+                        *d = d.saturating_sub(1);
+                        if *d == 0 {
+                            queue.push(v.as_str());
+                        }
+                    }
+                }
+            }
+        }
+        if visited != indeg.len() {
+            return Err(ultron_contracts::PortError {
+                adapter: "ultron-core".into(),
+                detail: "SCM snapshot contains a directed cycle".into(),
+            });
+        }
+        Ok(scm)
     }
 }

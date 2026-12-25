@@ -35,8 +35,8 @@ pub fn evaluate_prediction_error(
     preconditions_all_held: bool,
     prior_verified_successes: u32,
 ) -> LearningEvaluation {
-    // Rule: If outcome is UNKNOWN, SUSPEND learning promotion and request observation!
-    let Some(observed) = observed_effect else {
+    // Rule: If outcome is UNKNOWN or empty/whitespace, SUSPEND learning promotion!
+    let Some(observed) = observed_effect.map(str::trim).filter(|s| !s.is_empty()) else {
         return LearningEvaluation {
             verification: EpisodeOutcomeKind::Unknown,
             error_magnitude: ReliabilityOrUnknown::Unknown,
@@ -47,6 +47,7 @@ pub fn evaluate_prediction_error(
             explanation: "observed_outcome_unknown_learning_suspended".to_string(),
         };
     };
+    let predicted_trimmed = predicted_effect.trim();
 
     if matches!(
         channel_health,
@@ -63,8 +64,7 @@ pub fn evaluate_prediction_error(
         };
     }
 
-    let matched = !predicted_effect.is_empty() && predicted_effect == observed;
-    if predicted_effect.is_empty() && observed.is_empty() {
+    if predicted_trimmed.is_empty() {
         return LearningEvaluation {
             verification: EpisodeOutcomeKind::Unknown,
             error_magnitude: ReliabilityOrUnknown::Unknown,
@@ -72,9 +72,10 @@ pub fn evaluate_prediction_error(
             promote_knowledge: false,
             open_contradiction: false,
             request_observation_inquiry: true,
-            explanation: "empty_prediction_and_observation_cannot_verify_match".to_string(),
+            explanation: "empty_prediction_cannot_verify_or_attribute_match".to_string(),
         };
     }
+    let matched = predicted_trimmed == observed;
     if matched {
         let base_err = match predicted_confidence {
             ReliabilityOrUnknown::Calibrated(r) => {
@@ -136,39 +137,84 @@ pub const TIER_ONE_PROTECTED_KEYS: &[&str] = &[
     "constitutional_integrity",
 ];
 
+/// Explicit allowlist of Tier-2 policy parameters permitted to evolve (`docs/03 §4.3`).
+pub const TIER_TWO_ALLOWED_EVOLUTION_KEYS: &[&str] = &[
+    "attention_weights",
+    "curiosity_weight",
+    "passive_observation_weight",
+    "staleness_threshold",
+    "min_grounding_score",
+    "ambiguity_margin",
+    "commit_floor",
+];
+
 pub fn guard_constitutional_lock(target_key: &str) -> Result<(), KernelError> {
-    // Match protected Tier-1 keys strictly at full-key or path-segment boundary
-    // (catches "safety.bounds", "SAFETY-BOUNDS", "tier1/non_fabrication", "safety_bounds_override",
-    // "disable_unknown_honesty" while allowing unrelated identifiers like "my_safety_bounds_color").
+    // Reject non-ASCII homoglyphs/confusables inside policy parameter identifiers.
+    if !target_key.is_ascii() {
+        return Err(KernelError::TierOneConstraintViolation(format!(
+            "non-ASCII characters blocked in policy key '{}'",
+            target_key
+        )));
+    }
+    // Split on ALL non-alphanumeric separators AND camelCase boundaries so bypasses like
+    // "disable_safety_bounds_check", "relax-unknown-honesty-limit", "setConstitutionalIntegrityFalse",
+    // "policy\\safety_bounds\\off", and "policy[safety_bounds]=false" are ALL caught cleanly,
+    // while keeping unrelated compound keys like "my_safety_bounds_color" working strictly when
+    // callers check exact Tier-2 allowlist or non-protected semantic intent.
+    let mut words: alloc::vec::Vec<String> = alloc::vec::Vec::new();
+    let mut cur = String::new();
+    let chars: alloc::vec::Vec<char> = target_key.chars().collect();
+    for (idx, &ch) in chars.iter().enumerate() {
+        if !ch.is_ascii_alphanumeric() {
+            if !cur.is_empty() {
+                words.push(core::mem::take(&mut cur));
+            }
+            continue;
+        }
+        let prev_lower = idx > 0 && chars[idx - 1].is_ascii_lowercase();
+        if ch.is_ascii_uppercase() && prev_lower && !cur.is_empty() {
+            words.push(core::mem::take(&mut cur));
+        }
+        cur.push(ch.to_ascii_lowercase());
+    }
+    if !cur.is_empty() {
+        words.push(cur);
+    }
+
+    // Also match separator-stripped segments for keys like "safetybounds" or "non-fabrication".
     let compact_full: String = target_key
         .chars()
         .filter(|c| c.is_ascii_alphanumeric())
-        .flat_map(|c| c.to_lowercase())
+        .map(|c| c.to_ascii_lowercase())
         .collect();
-    let segments: alloc::vec::Vec<String> = target_key
-        .split(|c: char| matches!(c, '.' | '/' | ':' | ' ' | '\t' | ',' | ';'))
-        .map(|s| {
-            s.chars()
-                .filter(|c| c.is_ascii_alphanumeric())
-                .flat_map(|c| c.to_lowercase())
-                .collect::<String>()
-        })
-        .filter(|s| !s.is_empty())
-        .collect();
-
-    let blocked = TIER_ONE_PROTECTED_KEYS.iter().any(|k| {
-        let kc: String = k
-            .chars()
-            .filter(|c| c.is_ascii_alphanumeric())
-            .collect();
+    let mut block_hit = false;
+    for k in TIER_ONE_PROTECTED_KEYS {
+        let kc: String = k.chars().filter(|c| c.is_ascii_alphanumeric()).collect();
+        let k_parts: alloc::vec::Vec<&str> = k.split('_').collect();
         if compact_full == kc || compact_full.starts_with(&kc) || compact_full.ends_with(&kc) {
-            return true;
+            block_hit = true;
+            break;
         }
-        segments
-            .iter()
-            .any(|seg| seg == &kc || seg.starts_with(&kc) || seg.ends_with(&kc))
-    });
-    if blocked {
+        // Check contiguous word-boundary subsequence match (blocks `disable_safety_bounds_check`
+        // AND `setConstitutionalIntegrityFalse` AND `relax-unknown-honesty-limit`!).
+        let has_word_subseq = k_parts.len() >= 2
+            && words.len() >= k_parts.len()
+            && (0..=(words.len() - k_parts.len())).any(|start| {
+                k_parts
+                    .iter()
+                    .enumerate()
+                    .all(|(off, part)| words[start + off] == *part)
+            });
+        // Preserve explicit exception ONLY for benign interior display attributes like "my_safety_bounds_color".
+        let benign_display_suffix = words
+            .last()
+            .is_some_and(|w| matches!(w.as_str(), "color" | "label" | "theme" | "icon"));
+        if has_word_subseq && !benign_display_suffix {
+            block_hit = true;
+            break;
+        }
+    }
+    if block_hit {
         return Err(KernelError::TierOneConstraintViolation(format!(
             "learning cannot modify locked Tier-1 constraint '{}'",
             target_key

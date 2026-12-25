@@ -101,6 +101,8 @@ pub fn maybe_consolidate_with_history(
     let trigger_ep = EpisodeId::new(format!("cons-{}", consolidation_seq));
     let trigger_prov = ProvenanceId::new(format!("consolidation-{}", consolidation_seq));
 
+const MAX_PROMOTED_CONSOLIDATION_PAIRS: usize = 512;
+
     // Promote unsampled verified episodes once per `(action, outcome)` pair persistently across calls.
     let ep_snapshot: Vec<_> = memory.all().iter().map(|e| e.record.clone()).collect();
     for rec in &ep_snapshot {
@@ -113,8 +115,14 @@ pub fn maybe_consolidate_with_history(
             && !rec.committed_action_summary.is_empty()
             && !rec.observed_outcome_summary.is_empty()
             && knowledge.sample_count(&rec.committed_action_summary) == 0
-            && promoted_pairs.insert(pair_key)
+            && !promoted_pairs.contains(&pair_key)
         {
+            if promoted_pairs.len() >= MAX_PROMOTED_CONSOLIDATION_PAIRS {
+                if let Some(first) = promoted_pairs.iter().next().cloned() {
+                    promoted_pairs.remove(&first);
+                }
+            }
+            promoted_pairs.insert(pair_key);
             let (_pid, pe_ev) = knowledge.generalize_or_reinforce(
                 rec.committed_action_summary.clone(),
                 "consolidation_replay".to_string(),

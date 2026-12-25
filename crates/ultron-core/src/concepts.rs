@@ -863,17 +863,28 @@ impl LatentConceptEngine {
         let numeric_stats = d.read_map(
             |de| de.read_str(),
             |de| {
-                Ok(RunningStats {
-                    count: de.read_u64()?,
-                    mean: de.read_f64()?,
-                    m2: de.read_f64()?,
-                })
+                let count = de.read_u64()?;
+                let mean = de.read_finite_f64()?;
+                let m2 = de.read_finite_f64()?;
+                if m2 < 0.0 {
+                    return Err(ultron_contracts::PortError {
+                        adapter: "ultron-core".into(),
+                        detail: "negative variance accumulator m2 in concept stats".into(),
+                    });
+                }
+                Ok(RunningStats { count, mean, m2 })
             },
         )?;
         let atom_counts = d.read_map(
             |de| de.read_str(),
             |de| Ok((de.read_feature_predicate()?, de.read_u64()?)),
         )?;
+        if atom_counts.len() > MAX_ATOMS {
+            return Err(ultron_contracts::PortError {
+                adapter: "ultron-core".into(),
+                detail: "concept atom_counts exceeds MAX_ATOMS".into(),
+            });
+        }
         let pair_counts =
             d.read_map(|de| Ok((de.read_str()?, de.read_str()?)), |de| de.read_u64())?;
         let concept_pair_counts =
@@ -885,13 +896,19 @@ impl LatentConceptEngine {
                 Ok(LatentConcept {
                     id: de.read_str()?,
                     member_predicates: de.read_vec(|d2| d2.read_feature_predicate())?,
-                    pmi_bits: de.read_f64()?,
+                    pmi_bits: de.read_finite_f64()?,
                     support: de.read_u32()?,
                     status: de.read_status()?,
                     confidence: de.read_rel()?,
                 })
             },
         )?;
+        if concepts.len() > MAX_LAYER1_CONCEPTS + MAX_LAYER2_CONCEPTS + MAX_DEEP_CONCEPTS {
+            return Err(ultron_contracts::PortError {
+                adapter: "ultron-core".into(),
+                detail: "concepts exceed combined layer capacity".into(),
+            });
+        }
         Ok(Self {
             observations_seen,
             numeric_stats,

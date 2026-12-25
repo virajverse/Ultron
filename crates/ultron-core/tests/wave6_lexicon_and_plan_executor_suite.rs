@@ -105,7 +105,7 @@ fn test_zero_llm_lexicon_synonym_convergence_ambiguity_and_replay_parity() {
     // Unknown word before teaching must NOT guess.
     assert_eq!(brain.resolve_token_meaning("kuchbhi"), LexiconLookup::Unknown);
 
-    // Teach "batti" and "lamp" onto the exact same canonical target -> emergent synonym convergence!
+    // Explicit teach ALONE must stay strictly Hypothesis (`docs/03 §4.2` — never self-verify!).
     for t in 3..=5u64 {
         let e1 = brain
             .teach_lexicon_binding(
@@ -116,60 +116,126 @@ fn test_zero_llm_lexicon_synonym_convergence_ambiguity_and_replay_parity() {
             )
             .unwrap();
         log.push(e1);
-        let e2 = brain
-            .teach_lexicon_binding(
-                MonotonicTick(t),
-                &["lamp".to_string()],
-                &["ent:light_1".to_string()],
-                true,
-            )
-            .unwrap();
-        log.push(e2);
-        let e3 = brain
-            .teach_lexicon_binding(
-                MonotonicTick(t),
-                &["chamki".to_string()],
-                &["feat:light_on=true".to_string()],
-                true,
-            )
-            .unwrap();
-        log.push(e3);
+    }
+    match brain.resolve_token_meaning("batti") {
+        LexiconLookup::Grounded(b) => {
+            assert_eq!(b.status, EpistemicStatus::Hypothesis, "explicit teach alone must stay Hypothesis");
+            assert!(b.confidence.get() <= 0.45);
+        }
+        other => panic!("expected Hypothesis Grounded for batti, got {:?}", other),
+    }
+
+    // Now corroborate via Reality co-occurrence (`ChannelHealth::Ok`, same `(body, capture_clock)`
+    // window!) across TWO distinct targets -> positive PMI (`> 0.5 bits`) promotes BOTH to Verified!
+    for t in 6..=8u64 {
+        let obs_l = mk_feat_obs(
+            &format!("ol-{}", t),
+            Some("light_1"),
+            t,
+            &[("light_on", FeatureValue::Bool(true))],
+        );
+        let tok_l = ObservationEnvelope {
+            observation_id: ObservationId::new(format!("tl-{}", t)),
+            body_identity: BodyId::new("b1"),
+            modality_channel: "state".to_string(),
+            monotonic_capture_clock: MonotonicTick(t),
+            delivery_latency_estimate: 0,
+            raw_difference_payload: SignalPayload::TransducedText {
+                surface_text: "batti lamp chamki".to_string(),
+                source_label: "asr".into(),
+            },
+            measurement_confidence: ReliabilityOrUnknown::Calibrated(Reliability::new(0.9).unwrap()),
+            channel_health: ChannelHealth::Ok,
+        };
+        log.extend(brain.step(MonotonicTick(t), &[obs_l, tok_l], &[], &[], false).unwrap().0.emitted_events);
+
+        // Second distinct target in another capture window so mutual information is genuinely positive!
+        let obs_f = mk_feat_obs(
+            &format!("of-{}", t),
+            Some("fan_1"),
+            t + 10,
+            &[("fan_on", FeatureValue::Bool(true))],
+        );
+        let tok_f = ObservationEnvelope {
+            observation_id: ObservationId::new(format!("tf-{}", t)),
+            body_identity: BodyId::new("b1"),
+            modality_channel: "state".to_string(),
+            monotonic_capture_clock: MonotonicTick(t + 10),
+            delivery_latency_estimate: 0,
+            raw_difference_payload: SignalPayload::SurfaceTokens(vec!["pankha".to_string()]),
+            measurement_confidence: ReliabilityOrUnknown::Calibrated(Reliability::new(0.9).unwrap()),
+            channel_health: ChannelHealth::Ok,
+        };
+        log.extend(brain.step(MonotonicTick(t + 10), &[obs_f, tok_f], &[], &[], false).unwrap().0.emitted_events);
     }
 
     match brain.resolve_token_meaning("batti") {
         LexiconLookup::Grounded(b) => {
             assert_eq!(b.status, EpistemicStatus::Verified);
-            assert!(b.pmi_bits >= 0.0);
+            assert!(b.pmi_bits >= 0.5, "expected real positive PMI, got {}", b.pmi_bits);
         }
-        other => panic!("expected Grounded for batti, got {:?}", other),
+        other => panic!("expected Verified Grounded for batti, got {:?}", other),
     }
-    let syns = brain.lexicon().synonyms_of("batti");
+    // Canonical `feat:light_on=b:1` binding via `TransducedText` tokenization!
+    // Because "chamki" co-occurred equally with `ent:light_1` and `feat:light_on=b:1` in one
+    // entity's windows, it honestly surfaces as `Ambiguous` containing `feat:light_on=b:1`!
+    match brain.resolve_token_meaning("chamki") {
+        LexiconLookup::Ambiguous(ref cands) => {
+            assert!(
+                cands.iter().any(|b| b.target_key == "feat:light_on=b:1"),
+                "expected canonical feat:light_on=b:1 candidate, got {:?}",
+                cands
+            );
+        }
+        other => panic!("expected Ambiguous containing feat:light_on=b:1, got {:?}", other),
+    }
+    let syns = brain.lexicon().synonyms_of("batti", priors.ambiguity_margin);
     assert!(syns.contains(&"lamp".to_string()), "expected 'lamp' synonym of 'batti', got {:?}", syns);
 
-    // Ground SurfaceTokens(["batti"]) via Meaning engine -> resolves directly to light_1!
+    // Ground TransducedText("look at batti") -> tokenizes and resolves to light_1!
     let tok_obs = ObservationEnvelope {
         observation_id: ObservationId::new("o-tok"),
         body_identity: BodyId::new("b1"),
         modality_channel: "state".to_string(),
-        monotonic_capture_clock: MonotonicTick(6),
+        monotonic_capture_clock: MonotonicTick(20),
         delivery_latency_estimate: 0,
-        raw_difference_payload: SignalPayload::SurfaceTokens(vec!["batti".to_string()]),
+        raw_difference_payload: SignalPayload::TransducedText {
+            surface_text: "look at batti".to_string(),
+            source_label: String::new(),
+        },
         measurement_confidence: ReliabilityOrUnknown::Calibrated(Reliability::new(0.9).unwrap()),
         channel_health: ChannelHealth::Ok,
     };
-    let (tok_out, _, _) = brain.step(MonotonicTick(6), &[tok_obs], &[], &[], false).unwrap();
+    let (tok_out, _, _) = brain.step(MonotonicTick(20), &[tok_obs], &[], &[], false).unwrap();
     log.extend(tok_out.emitted_events);
-    let grounded = &tok_out.constructed_meanings[0];
     assert!(
-        grounded.grounded_entities.contains(&EntityId::new("light_1")),
-        "expected batti to ground to light_1, got {:?}",
-        grounded
+        tok_out.constructed_meanings.iter().any(|m| m.grounded_entities.contains(&EntityId::new("light_1"))),
+        "expected tokenized TransducedText 'batti' to ground to light_1, got {:?}",
+        tok_out.constructed_meanings
     );
 
-    // Ambiguity gate: bind "bara" equally to two distinct targets -> Ambiguous!
-    log.push(brain.teach_lexicon_binding(MonotonicTick(7), &["bara".into()], &["ent:x1".into()], true).unwrap());
-    log.push(brain.teach_lexicon_binding(MonotonicTick(7), &["bara".into()], &["ent:x2".into()], true).unwrap());
+    // Degraded channel token packet MUST NOT pollute lexicon counts (M9)!
+    let obs_before = brain.lexicon().total_observations();
+    let bad_tok = ObservationEnvelope {
+        observation_id: ObservationId::new("o-bad-tok"),
+        body_identity: BodyId::new("b1"),
+        modality_channel: "state".to_string(),
+        monotonic_capture_clock: MonotonicTick(21),
+        delivery_latency_estimate: 0,
+        raw_difference_payload: SignalPayload::SurfaceTokens(vec!["junknoise".to_string()]),
+        measurement_confidence: ReliabilityOrUnknown::Unknown,
+        channel_health: ChannelHealth::Degraded,
+    };
+    let obs_ok = mk_feat_obs("o-ok-21", Some("light_1"), 21, &[("light_on", FeatureValue::Bool(true))]);
+    log.extend(brain.step(MonotonicTick(21), &[obs_ok, bad_tok], &[], &[], false).unwrap().0.emitted_events);
+    assert_eq!(brain.lexicon().total_observations(), obs_before);
+    assert_eq!(brain.resolve_token_meaning("junknoise"), LexiconLookup::Unknown);
+
+    // Ambiguity gate: bind "bara" equally to two distinct targets -> Ambiguous & empty synonyms!
+    log.push(brain.teach_lexicon_binding(MonotonicTick(22), &["bara".into()], &["ent:x1".into()], false).unwrap());
+    log.push(brain.teach_lexicon_binding(MonotonicTick(22), &["bara".into()], &["ent:x2".into()], false).unwrap());
     assert!(matches!(brain.resolve_token_meaning("bara"), LexiconLookup::Ambiguous(_)));
+    assert!(brain.lexicon().synonyms_of("bara", priors.ambiguity_margin).is_empty());
 
     // Exact bit-for-bit SHA-256 replay parity (plus materialized state snapshot parity!).
     let replayed = BrainKernel::replay_from_log(priors.clone(), &log).unwrap();
@@ -318,18 +384,148 @@ fn test_closed_plan_executor_interruptible_intents_and_progress_replay() {
             .preempt_intent(MonotonicTick(15), &i_s2.intent_id, "safety_alert".into())
             .unwrap(),
     );
-    let replayed2 = BrainKernel::replay_from_log(priors, &log).unwrap();
+    let replayed2 = BrainKernel::replay_from_log(priors.clone(), &log).unwrap();
     assert_eq!(brain.state_digest_hex(), replayed2.state_digest_hex());
+
+    // C1: Expire overdue intent must clear `active_plan_cursor` instead of deadlocking forever!
+    let obs_reset = mk_feat_obs(
+        "o-reset",
+        Some("door"),
+        16,
+        &[
+            ("has_key", FeatureValue::Bool(false)),
+            ("door_open", FeatureValue::Bool(false)),
+        ],
+    );
+    let (out_exp1, _, _) = brain.step(MonotonicTick(16), &[obs_reset], &[], &goal, false).unwrap();
+    assert!(out_exp1.outbound_intents.iter().any(|i| i.desired_effect == "pick_key"));
+    let (out_exp2, _, _) = brain.step(MonotonicTick(100), &[], &[], &goal, false).unwrap();
+    assert!(out_exp2.emitted_events.iter().any(|e| matches!(e.event, ultron_contracts::KernelEvent::IntentExpired { .. })));
+    assert!(brain.active_plan_progress().is_some() || !out_exp2.outbound_intents.is_empty(), "plan executor must recover after IntentExpired!");
+
+    // C1: Goal change mid-plan clears stale cursor!
+    let other_goal = [FeaturePredicate::EqBool {
+        key: "unrelated_goal".into(),
+        expected: true,
+    }];
+    let _ = brain.step(MonotonicTick(101), &[], &[], &other_goal, false).unwrap();
+    assert!(brain.active_plan_progress().is_none(), "changing goals must clear stale cursor");
+
+    // H5: Cancel/preempt must NEVER downgrade an existing verified MacroSkill!
+    let mut skills = ultron_core::skills::MacroSkillLibrary::new();
+    let multi = ultron_core::prediction::MultiStepPlan {
+        steps: vec![
+            ultron_core::prediction::PlanStep {
+                action: "pick_key".into(),
+                principle_id: "p1".into(),
+                expected_effect: "has_key=true".into(),
+                step_confidence: Reliability::new(0.9).unwrap(),
+            },
+            ultron_core::prediction::PlanStep {
+                action: "open_door".into(),
+                principle_id: "p2".into(),
+                expected_effect: "door_open=true".into(),
+                step_confidence: Reliability::new(0.9).unwrap(),
+            },
+        ],
+        final_features: f1.clone(),
+        joint_confidence: Reliability::new(0.8).unwrap(),
+        goal_reached: true,
+    };
+    let mut kn_demo = brain.knowledge().clone();
+    kn_demo.replay_event(&ultron_contracts::KernelEvent::PrincipleUpserted(ultron_contracts::PrincipleEvent {
+        principle_id: ultron_contracts::PrincipleId::new("p1"),
+        origin: ultron_contracts::PrincipleOrigin::ContrastiveInduction,
+        outcome_polarity: ultron_contracts::OutcomePolarity::StateChange,
+        preconditions: Vec::new(),
+        predicates: Vec::new(),
+        cause_or_action: "pick_key".into(),
+        mechanism: "m".into(),
+        expected_effect: "h".into(),
+        effects: vec![FeatureEffect::DeltaNum { key: "energy".into(), delta: 1.0 }],
+        validity_boundaries: Vec::new(),
+        status: EpistemicStatus::Verified,
+        confidence: Reliability::new(0.9).unwrap(),
+        successes: 3,
+        contradictions: 0,
+        drift_score: 0.0,
+        counterexample_episodes: Vec::new(),
+        source_episodes: Vec::new(),
+        provenance: ProvenanceId::new("t"),
+    }));
+    kn_demo.replay_event(&ultron_contracts::KernelEvent::PrincipleUpserted(ultron_contracts::PrincipleEvent {
+        principle_id: ultron_contracts::PrincipleId::new("p2"),
+        origin: ultron_contracts::PrincipleOrigin::ContrastiveInduction,
+        outcome_polarity: ultron_contracts::OutcomePolarity::StateChange,
+        preconditions: Vec::new(),
+        predicates: Vec::new(),
+        cause_or_action: "open_door".into(),
+        mechanism: "m".into(),
+        expected_effect: "d".into(),
+        effects: vec![FeatureEffect::SetBool { key: "door_open".into(), value: true }],
+        validity_boundaries: Vec::new(),
+        status: EpistemicStatus::Verified,
+        confidence: Reliability::new(0.9).unwrap(),
+        successes: 3,
+        contradictions: 0,
+        drift_score: 0.0,
+        counterexample_episodes: Vec::new(),
+        source_episodes: Vec::new(),
+        provenance: ProvenanceId::new("t"),
+    }));
+    let sev = skills.synthesize_from_plan(&multi, &kn_demo).unwrap();
+    let sk_id = match sev {
+        ultron_contracts::KernelEvent::MacroSkillUpserted(ref m) => m.skill_id.clone(),
+        _ => panic!("expected MacroSkillUpserted"),
+    };
+    // C2: Composite plan expanding `sk_id` twice MUST NOT double-count `DeltaNum(+1.0)` to `+2.0`!
+    let composite = ultron_core::prediction::MultiStepPlan {
+        steps: vec![
+            ultron_core::prediction::PlanStep {
+                action: "pick_key".into(),
+                principle_id: sk_id.clone(),
+                expected_effect: "macro".into(),
+                step_confidence: Reliability::new(0.8).unwrap(),
+            },
+            ultron_core::prediction::PlanStep {
+                action: "open_door".into(),
+                principle_id: sk_id.clone(),
+                expected_effect: "macro".into(),
+                step_confidence: Reliability::new(0.8).unwrap(),
+            },
+            ultron_core::prediction::PlanStep {
+                action: "step_c".into(),
+                principle_id: "p2".into(),
+                expected_effect: "d".into(),
+                step_confidence: Reliability::new(0.9).unwrap(),
+            },
+        ],
+        final_features: f1,
+        joint_confidence: Reliability::new(0.7).unwrap(),
+        goal_reached: true,
+    };
+    let comp_ev = skills.synthesize_from_plan(&composite, &kn_demo).unwrap();
+    if let ultron_contracts::KernelEvent::MacroSkillUpserted(m) = comp_ev {
+        assert!(
+            m.net_effects.contains(&FeatureEffect::DeltaNum { key: "energy".into(), delta: 1.0 }),
+            "macro expansion double-counted DeltaNum! net_effects={:?}",
+            m.net_effects
+        );
+    }
 }
 
 #[test]
 fn test_wave6_constitutional_lock_quadratic_cross_cusum_contradicted_and_world_analogy() {
-    // 1. Tightened Tier-1 lock: unrelated interior substring allowed, variants blocked.
+    // 1. Hardened Tier-1 lock: display-suffix benign allowed, interior/camelCase/homoglyph blocked (H7).
     assert!(guard_constitutional_lock("my_safety_bounds_color").is_ok());
     assert!(guard_constitutional_lock("safety.bounds").is_err());
     assert!(guard_constitutional_lock("NON-FABRICATION").is_err());
     assert!(guard_constitutional_lock("tier1/unknown_honesty").is_err());
     assert!(guard_constitutional_lock("safety_bounds_override").is_err());
+    assert!(guard_constitutional_lock("disable_safety_bounds_check").is_err());
+    assert!(guard_constitutional_lock("setConstitutionalIntegrityFalse").is_err());
+    assert!(guard_constitutional_lock("relax-unknown-honesty-limit").is_err());
+    assert!(guard_constitutional_lock("s\u{0430}fety_bounds").is_err());
 
     // 2. Empty prediction + empty observation MUST NOT fabricate VerifiedMatch.
     let ev_empty = evaluate_prediction_error(
@@ -349,32 +545,29 @@ fn test_wave6_constitutional_lock_quadratic_cross_cusum_contradicted_and_world_a
     let lifted = derive_quadratic_features(&raw);
     assert_eq!(lifted.get("quad:a*b"), Some(&FeatureValue::Num(-12.0)));
 
-    // 4. Two-sided CUSUM detects BOTH overconfidence and underconfidence + EMA adapts.
+    // 4. Two-sided CUSUM detects BOTH overconfidence and underconfidence, EMA adapts, AND
+    //    halving on alarm clears the old 34-tick sticky latch once predictions recalibrate (M5)!
     let mut mc = MetacognitionEngine::new();
     for _ in 0..8 {
         let _ = mc.record_outcome("under", Reliability::new(0.2).unwrap(), true);
     }
     let ub = mc.bucket("under").unwrap();
-    assert!(ub.cusum_neg >= 1.6 && ub.drift_alarm, "expected underconfidence CUSUM alarm");
+    assert!(ub.cusum_neg >= 0.8 && ub.drift_alarm, "expected underconfidence CUSUM alarm, got {:?}", ub);
     assert!(ub.ema_gap < -0.5);
+    for _ in 0..10 {
+        let _ = mc.record_outcome("under", Reliability::new(0.95).unwrap(), true);
+    }
+    let ub_recovered = mc.bucket("under").unwrap();
+    assert!(!ub_recovered.drift_alarm, "halved CUSUM must recover after calibrated outcomes, got {:?}", ub_recovered);
 
-    // 5. Contradicted rule excluded from confident rollout predictions.
+    // 5. Contradicted rule excluded from confident rollout predictions (non-tautological:
+    //    `horizon_depth = 1 <= max_horizon_depth = 2` so filter is genuinely exercised!).
     let priors = InnatePriors::genesis();
     let (mut brain, _) = BrainKernel::genesis(SelfId::new("u-w6"), priors).unwrap();
     let _ = brain.ingest_capability(MonotonicTick(1), &mk_body("b1", &["act_x"]));
     let mut fm = FeatureMap::new();
     fm.insert("s".into(), FeatureValue::Bool(true));
-    // Force contradictory outcome history so principle is Contradicted or low confidence.
     let mut kn = brain.knowledge().clone();
-    let (_pid, _ev) = kn.generalize_or_reinforce(
-        "act_x".into(),
-        "test".into(),
-        "boom".into(),
-        Vec::new(),
-        ultron_contracts::EpisodeId::new("e1"),
-        ProvenanceId::new("p1"),
-        true,
-    );
     kn.replay_event(&ultron_contracts::KernelEvent::PrincipleUpserted(
         ultron_contracts::PrincipleEvent {
             principle_id: ultron_contracts::PrincipleId::new("p-bad"),
@@ -414,19 +607,33 @@ fn test_wave6_constitutional_lock_quadratic_cross_cusum_contradicted_and_world_a
         },
         &brain.world_snapshot(),
         &kn,
-        0,
+        2,
         0.1,
         false,
         false,
     );
     assert_eq!(traj.expected_goal_progress, 0.0);
+    assert!(matches!(traj.projection, ultron_contracts::UncertaintyHorizon::BeyondHorizonUnknown { depth: 1 }));
+    assert!((traj.expected_info_gain - 1.0).abs() < 1e-6);
 
-    // 6. Aligned world causal relation graph matches principle graph via VF2 isomorphism!
+    // 6. Aligned world causal relation graph preserves multi-hop topology & generic Causal role (H8)!
     let _ = brain.commit_world_relation(
         MonotonicTick(2),
         RelationId::new("r1"),
         WorldStratum::ExternalEnvironment,
         EntityId::new("switch_z"),
+        "causes".into(),
+        EntityId::new("relay_z"),
+        true,
+        EpistemicStatus::Observed,
+        Reliability::new(0.8).unwrap(),
+        ProvenanceId::new("w1"),
+    );
+    let _ = brain.commit_world_relation(
+        MonotonicTick(2),
+        RelationId::new("r2"),
+        WorldStratum::ExternalEnvironment,
+        EntityId::new("relay_z"),
         "causes".into(),
         EntityId::new("fan_z"),
         true,
@@ -437,9 +644,11 @@ fn test_wave6_constitutional_lock_quadratic_cross_cusum_contradicted_and_world_a
     let wg = CausalGraph::from_world_aligned(&brain.world_snapshot());
     let mut pg = CausalGraph::default();
     let u = pg.add_node("pump".into(), ultron_core::analogy::NodeRole::Action).unwrap();
-    let v = pg.add_node("pressure".into(), ultron_core::analogy::NodeRole::FeatureBool).unwrap();
-    pg.add_edge(u, v, ultron_core::analogy::EdgeRole::FlipsBoolTrue);
-    assert!(find_subgraph_isomorphism(&pg, &wg).is_some());
+    let m = pg.add_node("valve".into(), ultron_core::analogy::NodeRole::Outcome).unwrap();
+    let v = pg.add_node("pressure".into(), ultron_core::analogy::NodeRole::Outcome).unwrap();
+    pg.add_edge(u, m, ultron_core::analogy::EdgeRole::Causes);
+    pg.add_edge(m, v, ultron_core::analogy::EdgeRole::Causes);
+    assert!(find_subgraph_isomorphism(&pg, &wg).is_some(), "2-hop causal chain must remain connected!");
 
     // 7. Per-entity `last_entity_features` stays isolated across entities!
     let oa = mk_feat_obs("oa", Some("ent_a"), 3, &[("temp", FeatureValue::Num(10.0))]);

@@ -253,11 +253,12 @@ impl BodyWatchdog {
     }
 }
 
-/// Queued observation paired with its `high_stakes` boundary flag.
+/// Queued observation paired with its `high_stakes` boundary flag and critical priority bit.
 #[derive(Clone, Debug)]
 pub struct QueuedObs {
     pub obs: ObservationEnvelope,
     pub high_stakes: bool,
+    pub is_critical: bool,
 }
 
 /// Extracts a deterministic per-object coalescing key so multiple objects seen on the same
@@ -365,6 +366,14 @@ impl BodyInbox {
             || !self.pending_faults.is_empty()
     }
 
+    /// Returns true strictly when a `MsgPriority::Critical` observation is queued (H5).
+    pub fn has_critical_pending(&self) -> bool {
+        self.priority_queue.iter().any(|item| match item {
+            PriorityItem::Observation(q) => q.is_critical,
+            PriorityItem::Outcome(_) => false,
+        })
+    }
+
     /// Admits one observation using latest-wins coalescing per `(body_id, channel, entity_key)`
     /// for high-rate multi-object streams (camera/mic) and zero-drop FIFO strictly for critical/safety items.
     pub fn admit_observation(
@@ -440,7 +449,11 @@ impl BodyInbox {
                 return (EnqueueStatus::RejectedOverloaded, hint);
             }
             self.priority_queue
-                .push_back(PriorityItem::Observation(QueuedObs { obs, high_stakes }));
+                .push_back(PriorityItem::Observation(QueuedObs {
+                    obs,
+                    high_stakes,
+                    is_critical: priority == MsgPriority::Critical,
+                }));
             self.total_priority_enqueued = self.total_priority_enqueued.saturating_add(1);
             return (EnqueueStatus::QueuedPriority, hint);
         }
@@ -453,7 +466,11 @@ impl BodyInbox {
         self.total_enqueued = self.total_enqueued.saturating_add(1);
         if let Some(prev) = self
             .latest_obs
-            .insert(slot_key, QueuedObs { obs, high_stakes })
+            .insert(slot_key, QueuedObs {
+                obs,
+                high_stakes,
+                is_critical: false,
+            })
         {
             let _ = prev;
             self.total_coalesced = self.total_coalesced.saturating_add(1);

@@ -228,6 +228,12 @@ impl DialogueState {
         })?;
         let open_clarifications = d.read_set(|de| de.read_str())?;
         let topic_stack = d.read_vec(|de| de.read_str())?;
+        if turns.len() > MAX_DIALOGUE_TURNS || topic_stack.len() > MAX_DIALOGUE_TURNS {
+            return Err(ultron_contracts::PortError {
+                adapter: "ultron-core".into(),
+                detail: "dialogue state exceeds MAX_DIALOGUE_TURNS".into(),
+            });
+        }
         Ok(Self {
             next_turn_id,
             turns,
