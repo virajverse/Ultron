@@ -3058,6 +3058,66 @@ impl BrainKernel {
             ));
         }
 
+        // Match zero-LLM learned `effect:<spec>` bindings across tokenized words + explicit hints.
+        // Never auto-executes from untrusted inbound speech; surfaces proposed/ambiguous effects for confirmation.
+        let mut matched_effects: alloc::collections::BTreeMap<String, (f64, EpistemicStatus)> =
+            alloc::collections::BTreeMap::new();
+        for tok in &prep.candidate_tokens {
+            let norm = crate::lexicon::normalize_token(tok);
+            if norm.is_empty() {
+                continue;
+            }
+            for b in self.lexicon.all_bindings() {
+                if b.token == norm
+                    && b.conditional_prob >= 0.40
+                    && b.status != EpistemicStatus::Contradicted
+                {
+                    if let Some(spec) = b.target_key.strip_prefix("effect:") {
+                        let spec = spec.trim();
+                        if !spec.is_empty() {
+                            let w = b.confidence.get();
+                            match matched_effects.get(spec) {
+                                Some((prev_w, _)) if *prev_w >= w => {}
+                                _ => {
+                                    matched_effects.insert(spec.to_string(), (w, b.status));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        for prop in &inbound.candidate_propositions {
+            if let Some(ref eff) = prop.requested_effect_hint {
+                let spec = eff.trim();
+                if !spec.is_empty() {
+                    matched_effects
+                        .entry(spec.to_string())
+                        .or_insert((0.0, EpistemicStatus::Hypothesis));
+                }
+            }
+        }
+        let mut effect_caveats = Vec::new();
+        let effect_question = if matched_effects.len() == 1 {
+            let (spec, (_w, st)) = matched_effects.iter().next().unwrap();
+            effect_caveats.push(alloc::format!("proposed_effect:{}", spec));
+            effect_caveats.push(alloc::format!("lexicon_status:{:?}", st));
+            alloc::format!(
+                "Recorded as unverified Hypothesis; matched taught effect '{}' (status {:?}) awaiting operator verification/confirmation.",
+                spec, st
+            )
+        } else if matched_effects.len() > 1 {
+            let keys: Vec<&str> = matched_effects.keys().map(|s| s.as_str()).collect();
+            let joined = keys.join("|");
+            effect_caveats.push(alloc::format!("ambiguous_effect_candidates:{}", joined));
+            alloc::format!(
+                "Recorded as unverified Hypothesis; multiple taught effects matched ({}) — please clarify.",
+                joined
+            )
+        } else {
+            "Recorded as unverified Hypothesis pending evidence.".to_string()
+        };
+
         let outbound_comm = if prep.treat_as_unverified_hypothesis {
             self.hypothesis_counter = self.hypothesis_counter.saturating_add(1);
             let hid = HypothesisId::new(format!("hyp-{}", self.hypothesis_counter));
@@ -3088,8 +3148,8 @@ impl BrainKernel {
                     provenance_refs: alloc::vec![inbound.source_observation.as_str().to_string()],
                 }],
                 Vec::new(),
-                Vec::new(),
-                Some("Recorded as unverified Hypothesis pending evidence.".to_string()),
+                effect_caveats,
+                Some(effect_question),
             ))
         } else if meanings.iter().any(|m| m.needs_clarification)
             || !prep.ambiguity_markers.is_empty()
@@ -3098,7 +3158,7 @@ impl BrainKernel {
                 OutboundCommKind::ClarifyAmbiguity,
                 Vec::new(),
                 prep.ambiguity_markers,
-                Vec::new(),
+                effect_caveats,
                 Some("Input is ambiguous; please clarify referent or intent.".to_string()),
             ))
         } else {

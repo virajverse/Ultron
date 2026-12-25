@@ -35,7 +35,12 @@ pub fn prepare_inbound_for_mind(candidate: &LanguageInboundCandidate) -> Inbound
         }
     }
     if tokens.is_empty() && !candidate.surface_text.trim().is_empty() {
-        tokens.push(candidate.surface_text.trim().to_string());
+        let split = crate::lexicon::tokenize_surface(&candidate.surface_text);
+        if split.is_empty() {
+            tokens.push(candidate.surface_text.trim().to_string());
+        } else {
+            tokens.extend(split);
+        }
     }
     InboundProposal {
         surface_text: candidate.surface_text.clone(),

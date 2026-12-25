@@ -600,3 +600,46 @@ fn test_authority_isolation_operator_routes_and_core_guards() {
     let _ = acc.join();
     let _ = srv.join();
 }
+
+#[test]
+fn test_taught_effect_grounding_and_ambiguity_stays_hypothesis_only() {
+    let dir = TempDir::new("lang_eff");
+    let mut rt = UltronRuntime::open_or_genesis(
+        dir.0.clone(),
+        SelfId::new("u_lang_eff"),
+        InnatePriors::genesis(),
+    )
+    .unwrap();
+
+    // Operator teaches zero-hardcoded Hinglish tokens -> typed effect target.
+    let teach1 = r#"{"tokens":["band","karo"],"target_keys":["effect:set_online_tts=false"],"is_explicit_teach":true}"#;
+    let (st1, _) = rt
+        .handle_language_teach_json(teach1)
+        .map(|s| (200u16, s))
+        .unwrap_or_else(|e| e);
+    assert_eq!(st1, 200);
+
+    // Inbound spoken sentence (no candidate_propositions!) tokenizes and matches taught effect
+    // WITHOUT ever emitting an autonomous ActionIntent!
+    let in1 = r#"{"source_observation":"ear_stt_1","surface_text":"online voice band karo","candidate_propositions":[],"ambiguity_markers":[],"encoding_confidence":0.82,"is_question":false,"is_external_claim":true}"#;
+    let resp1 = rt.handle_language_inbound_json(in1).unwrap();
+    assert!(resp1.contains("\"outbound_intents\":[]"), "must NEVER auto-execute: {}", resp1);
+    assert!(
+        resp1.contains("proposed_effect:set_online_tts=false"),
+        "expected proposed effect caveat: {}",
+        resp1
+    );
+    assert!(resp1.contains("lexicon_status:Hypothesis"), "got {}", resp1);
+
+    // Teaching a conflicting effect token -> ambiguity surfaced instead of guessing!
+    let teach2 = r#"{"tokens":["chalu"],"target_keys":["effect:set_online_tts=true"],"is_explicit_teach":true}"#;
+    assert!(rt.handle_language_teach_json(teach2).is_ok());
+    let in2 = r#"{"source_observation":"ear_stt_2","surface_text":"band chalu","candidate_propositions":[],"ambiguity_markers":[],"encoding_confidence":0.75,"is_question":false,"is_external_claim":true}"#;
+    let resp2 = rt.handle_language_inbound_json(in2).unwrap();
+    assert!(resp2.contains("\"outbound_intents\":[]"), "must NEVER auto-execute: {}", resp2);
+    assert!(
+        resp2.contains("ambiguous_effect_candidates:set_online_tts=false|set_online_tts=true"),
+        "expected ambiguity caveat: {}",
+        resp2
+    );
+}
