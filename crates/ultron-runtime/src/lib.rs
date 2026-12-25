@@ -2162,6 +2162,162 @@ impl UltronRuntime {
         ))
     }
 
+    /// Updates a 3D entity pose (`position`, `half_extents`) in `BrainKernel`'s sparse voxel index.
+    pub fn handle_spatial_pose_json(&mut self, body: &str) -> Result<String, (u16, String)> {
+        let val = parse_json(body).map_err(|e| (400, e))?;
+        let obj = val
+            .as_obj()
+            .ok_or((400, "JSON body must be an object".to_string()))?;
+        let entity_id = req_non_empty_str(obj, "entity_id")?;
+        let pos_arr = obj
+            .get("position")
+            .and_then(JsonVal::as_arr)
+            .filter(|a| a.len() == 3)
+            .ok_or((400, "missing 'position' [x,y,z] array".to_string()))?;
+        let read_vec3 = |a: &[JsonVal]| -> Result<ultron_core::spatial::Vec3, (u16, String)> {
+            let x = a[0].as_f64().ok_or((400, "non-numeric vec3 x".to_string()))?;
+            let y = a[1].as_f64().ok_or((400, "non-numeric vec3 y".to_string()))?;
+            let z = a[2].as_f64().ok_or((400, "non-numeric vec3 z".to_string()))?;
+            if !(x.is_finite() && y.is_finite() && z.is_finite()) {
+                return Err((400, "vec3 components must be finite".to_string()));
+            }
+            Ok(ultron_core::spatial::Vec3 { x, y, z })
+        };
+        let pos = read_vec3(pos_arr)?;
+        let ext = match obj.get("half_extents").and_then(JsonVal::as_arr) {
+            Some(a) if a.len() == 3 => read_vec3(a)?,
+            Some(_) => return Err((400, "'half_extents' must have 3 elements".to_string())),
+            None => ultron_core::spatial::Vec3 { x: 0.5, y: 0.5, z: 0.5 },
+        };
+        let prev_brain = self.brain.clone();
+        let prev_tick = self.server_tick;
+        let tick = self.next_server_tick();
+        let Some((pose, events)) =
+            self.brain
+                .update_spatial_pose(tick, EntityId::new(entity_id), pos, ext)
+        else {
+            self.brain = prev_brain;
+            self.server_tick = prev_tick;
+            self.server_tick_hint.store(prev_tick, Ordering::Release);
+            return Err((400, "spatial pose rejected (out-of-order tick, NaN, or capacity full)".to_string()));
+        };
+        if let Err(e) = self.store.append_batch(&events) {
+            self.brain = prev_brain;
+            self.server_tick = prev_tick;
+            self.server_tick_hint.store(prev_tick, Ordering::Release);
+            return Err((500, e.detail));
+        }
+        self.record_persisted_events(events.len());
+        Ok(format!(
+            "{{\"ok\":true,\"tick\":{},\"entity_id\":{},\"position\":[{},{},{}],\"velocity\":[{},{},{}],\"half_extents\":[{},{},{}],\"teleport_detected\":{},\"state_digest\":{}}}",
+            tick.0,
+            json_escape(entity_id),
+            json_num(pose.position.x),
+            json_num(pose.position.y),
+            json_num(pose.position.z),
+            json_num(pose.velocity.x),
+            json_num(pose.velocity.y),
+            json_num(pose.velocity.z),
+            json_num(pose.half_extents.x),
+            json_num(pose.half_extents.y),
+            json_num(pose.half_extents.z),
+            pose.teleport_detected,
+            json_escape(&self.brain.state_digest_hex()),
+        ))
+    }
+
+    /// Queries 3D line-of-sight / volumetric occlusion ("what is behind what?") and
+    /// object-permanence trajectory rollout for a tracked entity.
+    pub fn spatial_occlusion_json(
+        &self,
+        entity_id: &str,
+        observer: [f64; 3],
+        predict_steps: u64,
+    ) -> String {
+        let eid = EntityId::new(entity_id);
+        let obs_v = ultron_core::spatial::Vec3::from_array(observer);
+        let sp = self.brain.spatial();
+        let (is_occ, blocker, score) = sp.is_occluded_from(obs_v, &eid);
+        let pose_json = match sp.get(&eid) {
+            Some(p) => format!(
+                "{{\"position\":[{},{},{}],\"velocity\":[{},{},{}],\"half_extents\":[{},{},{}],\"observed_tick\":{},\"teleport_detected\":{}}}",
+                json_num(p.position.x),
+                json_num(p.position.y),
+                json_num(p.position.z),
+                json_num(p.velocity.x),
+                json_num(p.velocity.y),
+                json_num(p.velocity.z),
+                json_num(p.half_extents.x),
+                json_num(p.half_extents.y),
+                json_num(p.half_extents.z),
+                p.observed_tick.0,
+                p.teleport_detected,
+            ),
+            None => "null".to_string(),
+        };
+        let traj = sp.predict_motion_trajectory(
+            &eid,
+            predict_steps.min(16),
+            Reliability::new(0.8).unwrap_or(Reliability::ZERO),
+            0.12,
+        );
+        let traj_json: Vec<String> = traj
+            .iter()
+            .map(|tp| {
+                format!(
+                    "{{\"tick\":{},\"position\":[{},{},{}],\"confidence\":{}}}",
+                    tp.tick.0,
+                    json_num(tp.position.x),
+                    json_num(tp.position.y),
+                    json_num(tp.position.z),
+                    json_num(tp.confidence.get()),
+                )
+            })
+            .collect();
+        let blk_json = blocker
+            .as_ref()
+            .map(|b| json_escape(b.as_str()))
+            .unwrap_or_else(|| "null".to_string());
+        format!(
+            "{{\"ok\":true,\"entity_id\":{},\"observer\":[{},{},{}],\"is_occluded\":{},\"blocker_entity_id\":{},\"occlusion_score\":{},\"last_pose\":{},\"predicted_trajectory\":[{}]}}",
+            json_escape(entity_id),
+            json_num(observer[0]),
+            json_num(observer[1]),
+            json_num(observer[2]),
+            is_occ,
+            blk_json,
+            json_num(score),
+            pose_json,
+            traj_json.join(","),
+        )
+    }
+
+    /// Queries tracked 3D entities within Euclidean `radius` via the sparse voxel index.
+    pub fn spatial_radius_json(&self, center: [f64; 3], radius: f64) -> String {
+        let hits = self
+            .brain
+            .spatial()
+            .query_radius(ultron_core::spatial::Vec3::from_array(center), radius);
+        let items: Vec<String> = hits
+            .iter()
+            .map(|(id, dist)| {
+                format!(
+                    "{{\"entity_id\":{},\"distance\":{}}}",
+                    json_escape(id.as_str()),
+                    json_num(*dist),
+                )
+            })
+            .collect();
+        format!(
+            "{{\"ok\":true,\"center\":[{},{},{}],\"radius\":{},\"entities\":[{}]}}",
+            json_num(center[0]),
+            json_num(center[1]),
+            json_num(center[2]),
+            json_num(radius),
+            items.join(","),
+        )
+    }
+
     pub fn handle_goals_json(&mut self, body: &str) -> Result<String, (u16, String)> {
         let val = parse_json(body).map_err(|e| (400, e))?;
         let obj = val
@@ -3150,6 +3306,8 @@ pub fn handle_connection_with_inbox(
                 | ("GET", "/body/auth/status")
                 | ("GET", "/language/lookup")
                 | ("GET", "/body/calibration")
+                | ("GET", "/spatial/occlusion")
+                | ("GET", "/spatial/radius")
         );
     let authed_body_id: Option<String>;
     {
@@ -3694,6 +3852,24 @@ pub fn handle_connection_with_inbox(
         ("GET", "/language/lookup") => {
             let tok = query.get("token").map(|s| s.as_str()).unwrap_or("");
             (200, rt.language_lookup_json(tok))
+        }
+        ("POST", "/spatial/pose") => match rt.handle_spatial_pose_json(&body) {
+            Ok(s) => (200, s),
+            Err((code, msg)) => (code, format!("{{\"error\":{}}}", json_escape(&msg))),
+        },
+        ("GET", "/spatial/occlusion") => {
+            let eid = query.get("entity_id").map(|s| s.as_str()).unwrap_or("");
+            let pf = |k: &str, d: f64| {
+                query.get(k).and_then(|s| s.parse::<f64>().ok()).filter(|v| v.is_finite()).unwrap_or(d)
+            };
+            let steps = query.get("predict_steps").and_then(|s| s.parse::<u64>().ok()).unwrap_or(3);
+            (200, rt.spatial_occlusion_json(eid, [pf("obs_x", 0.0), pf("obs_y", 0.0), pf("obs_z", 0.0)], steps))
+        }
+        ("GET", "/spatial/radius") => {
+            let pf = |k: &str, d: f64| {
+                query.get(k).and_then(|s| s.parse::<f64>().ok()).filter(|v| v.is_finite()).unwrap_or(d)
+            };
+            (200, rt.spatial_radius_json([pf("x", 0.0), pf("y", 0.0), pf("z", 0.0)], pf("radius", 5.0)))
         }
         ("GET", "/memory/search") => {
             let q = query.get("q").map(|s| s.as_str()).unwrap_or("");

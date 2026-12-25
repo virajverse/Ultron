@@ -643,3 +643,51 @@ fn test_taught_effect_grounding_and_ambiguity_stays_hypothesis_only() {
         resp2
     );
 }
+
+#[test]
+fn test_spatial_pose_occlusion_and_object_permanence_routes() {
+    let dir = TempDir::new("spatial_3d");
+    let mut rt = UltronRuntime::open_or_genesis(
+        dir.0.clone(),
+        SelfId::new("u_spatial"),
+        InnatePriors::genesis(),
+    )
+    .unwrap();
+
+    // Place a wall between observer (0,0,0) and moving cup behind it (0,0,4).
+    assert!(
+        rt.handle_spatial_pose_json(
+            r#"{"entity_id":"wall","position":[0.0,0.0,2.0],"half_extents":[2.0,2.0,0.3]}"#
+        )
+        .is_ok()
+    );
+    assert!(
+        rt.handle_spatial_pose_json(
+            r#"{"entity_id":"cup","position":[0.0,0.0,4.0],"half_extents":[0.2,0.2,0.2]}"#
+        )
+        .is_ok()
+    );
+    assert!(
+        rt.handle_spatial_pose_json(
+            r#"{"entity_id":"cup","position":[0.5,0.0,4.0],"half_extents":[0.2,0.2,0.2]}"#
+        )
+        .is_ok()
+    );
+
+    let occ = rt.spatial_occlusion_json("cup", [0.0, 0.0, 0.0], 3);
+    assert!(occ.contains("\"is_occluded\":true"), "expected occlusion: {}", occ);
+    assert!(
+        occ.contains("\"blocker_entity_id\":\"wall\""),
+        "expected wall blocking cup: {}",
+        occ
+    );
+    assert!(
+        occ.contains("\"predicted_trajectory\":[{"),
+        "expected object-permanence rollout: {}",
+        occ
+    );
+
+    let rad = rt.spatial_radius_json([0.0, 0.0, 0.0], 6.0);
+    assert!(rad.contains("\"entity_id\":\"wall\""), "{}", rad);
+    assert!(rad.contains("\"entity_id\":\"cup\""), "{}", rad);
+}

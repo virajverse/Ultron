@@ -1616,7 +1616,7 @@ fn main() {
                 }
                 continue;
             }
-            if let Some(frame) = plug.read_next_frame() {
+            if let Some(frame) = plug.try_read_frame() {
                 let obs = ear.link.build_observation(
                     "plugin_frame",
                     &plug.channel_name,

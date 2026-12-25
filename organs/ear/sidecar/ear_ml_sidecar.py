@@ -106,7 +106,29 @@ def resample_to_16k(samples: np.ndarray, src_sr: int) -> np.ndarray:
     return np.interp(xnew, xp, samples).astype(np.float32)
 
 
+def _register_isolated_cuda12_dlls():
+    """Registers isolated CUDA 12 cuBLAS/cuDNN DLLs under E:\\ULTRON\\models\\ear\\cuda12_runtime."""
+    if sys.platform != "win32":
+        return
+    base = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "models", "ear", "cuda12_runtime", "nvidia")
+    base = os.path.normpath(base)
+    if not os.path.isdir(base):
+        return
+    added = []
+    for sub in os.listdir(base):
+        bdir = os.path.join(base, sub, "bin")
+        if os.path.isdir(bdir):
+            try:
+                os.add_dll_directory(bdir)
+            except OSError:
+                pass
+            added.append(bdir)
+    if added:
+        os.environ["PATH"] = os.pathsep.join(added) + os.pathsep + os.environ.get("PATH", "")
+
+
 def _cuda12_cublas_available() -> tuple[bool, str]:
+    _register_isolated_cuda12_dlls()
     if sys.platform == "win32":
         try:
             ctypes.WinDLL("cublas64_12.dll")

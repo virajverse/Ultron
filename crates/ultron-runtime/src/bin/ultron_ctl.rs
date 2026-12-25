@@ -113,7 +113,10 @@ fn usage() {
            confirm-effect --effect set_online_tts=false|true [--body-id <id>] [--harm 0.05]\n\
            body-control --body-id <id> --action pause|resume|mute\n\
            revoke --body-id <id>      (DELETE /body/auth/<id>)\n\
-           backup [--dest-dir <path>]"
+           backup [--dest-dir <path>]\n\
+           spatial-pose --entity-id <id> --pos x,y,z [--ext hx,hy,hz]\n\
+           spatial-occlusion --entity-id <id> [--obs x,y,z] [--steps 3]\n\
+           spatial-radius --center x,y,z --radius <r>"
     );
 }
 
@@ -304,6 +307,79 @@ fn main() {
                 .map(|d| format!("{{\"dest_dir\":{}}}", json_escape(d)))
                 .unwrap_or_else(|| "{}".to_string());
             http_call(&endpoint, "POST", "/backup", token.as_deref(), &body)
+        }
+        "spatial-pose" => {
+            let Some(eid) = flag_val(rest, "--entity-id") else {
+                eprintln!("missing --entity-id <id>");
+                std::process::exit(2);
+            };
+            let Some(pos) = flag_val(rest, "--pos") else {
+                eprintln!("missing --pos x,y,z");
+                std::process::exit(2);
+            };
+            let ext = flag_val(rest, "--ext").unwrap_or("0.5,0.5,0.5");
+            let body = format!(
+                "{{\"entity_id\":{},\"position\":[{}],\"half_extents\":[{}]}}",
+                json_escape(eid),
+                pos,
+                ext
+            );
+            http_call(&endpoint, "POST", "/spatial/pose", token.as_deref(), &body)
+        }
+        "spatial-occlusion" => {
+            let Some(eid) = flag_val(rest, "--entity-id") else {
+                eprintln!("missing --entity-id <id>");
+                std::process::exit(2);
+            };
+            let obs: Vec<&str> = flag_val(rest, "--obs")
+                .unwrap_or("0,0,0")
+                .split(',')
+                .collect();
+            let (ox, oy, oz) = (
+                obs.first().copied().unwrap_or("0"),
+                obs.get(1).copied().unwrap_or("0"),
+                obs.get(2).copied().unwrap_or("0"),
+            );
+            let steps = flag_val(rest, "--steps").unwrap_or("3");
+            http_call(
+                &endpoint,
+                "GET",
+                &format!(
+                    "/spatial/occlusion?entity_id={}&obs_x={}&obs_y={}&obs_z={}&predict_steps={}",
+                    pct_encode(eid),
+                    pct_encode(ox.trim()),
+                    pct_encode(oy.trim()),
+                    pct_encode(oz.trim()),
+                    pct_encode(steps.trim()),
+                ),
+                token.as_deref(),
+                "",
+            )
+        }
+        "spatial-radius" => {
+            let ctr: Vec<&str> = flag_val(rest, "--center")
+                .unwrap_or("0,0,0")
+                .split(',')
+                .collect();
+            let (cx, cy, cz) = (
+                ctr.first().copied().unwrap_or("0"),
+                ctr.get(1).copied().unwrap_or("0"),
+                ctr.get(2).copied().unwrap_or("0"),
+            );
+            let r = flag_val(rest, "--radius").unwrap_or("5");
+            http_call(
+                &endpoint,
+                "GET",
+                &format!(
+                    "/spatial/radius?x={}&y={}&z={}&radius={}",
+                    pct_encode(cx.trim()),
+                    pct_encode(cy.trim()),
+                    pct_encode(cz.trim()),
+                    pct_encode(r.trim()),
+                ),
+                token.as_deref(),
+                "",
+            )
         }
         other => {
             eprintln!("unknown subcommand '{}'", other);
