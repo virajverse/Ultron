@@ -45,6 +45,14 @@ impl CreatorAuthGuard {
         }
     }
 
+    /// Copies the non-persisted external HMAC secret to `dst` without exposing raw bytes
+    /// (used strictly by `rollback_from_store` so error rollbacks never wipe live auth config).
+    pub fn copy_secret_into(&self, dst: &mut Self) {
+        if !self.secret.is_empty() {
+            dst.secret = self.secret.clone();
+        }
+    }
+
     /// Builds an unambiguous length-prefixed canonical payload binding every identity
     /// update field into the HMAC-SHA256 tag (prevents delimiter ambiguity & field tampering).
     #[allow(clippy::too_many_arguments)]
@@ -223,11 +231,18 @@ impl IdentityProfile {
                 | IdentityComponentKind::AutobiographicalContinuity
         );
 
+        if is_core && (!max_single_step_drift.is_finite() || max_single_step_drift < 0.0) {
+            return Err(KernelError::IdentityDriftBlocked(
+                "invalid non-finite identity drift bound".to_string(),
+            ));
+        }
+
         if let Some(existing) = self.entries.get(&map_key) {
             let delta = (confidence.get() - existing.confidence.get()).abs();
-            // Block abrupt shifts on Core identity even when value matches (e.g. 0.0 -> 1.0 jump).
+            // Block abrupt shifts AND evidence-count regression on Core identity.
             if is_core
-                && ((existing.value != value && evidence_count < min_evidence_episodes)
+                && (evidence_count < existing.evidence_count
+                    || (existing.value != value && evidence_count < min_evidence_episodes)
                     || delta > max_single_step_drift)
             {
                 return Err(KernelError::IdentityDriftBlocked(
@@ -235,7 +250,10 @@ impl IdentityProfile {
                         .to_string(),
                 ));
             }
-        } else if is_core && (evidence_count == 0 || (evidence_count == 1 && confidence.get() > 0.50)) {
+        } else if is_core
+            && (evidence_count == 0
+                || (evidence_count < min_evidence_episodes && confidence.get() > 0.50))
+        {
             return Err(KernelError::IdentityDriftBlocked(
                 "initial core identity entry requires positive evidence count and bounded single-episode confidence"
                     .to_string(),

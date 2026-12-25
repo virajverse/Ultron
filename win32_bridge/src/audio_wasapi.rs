@@ -8,7 +8,29 @@ use windows::Win32::Media::Audio::{
 #[cfg(windows)]
 use windows::Win32::System::Com::{
     CLSCTX_ALL, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoTaskMemFree,
+    CoUninitialize,
 };
+
+#[cfg(windows)]
+struct ComGuard(bool);
+#[cfg(windows)]
+impl ComGuard {
+    unsafe fn init() -> Self {
+        let hr = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
+        // Only pair `CoUninitialize` when `CoInitializeEx` succeeded (`S_OK` or `S_FALSE`).
+        Self(hr.is_ok())
+    }
+}
+#[cfg(windows)]
+impl Drop for ComGuard {
+    fn drop(&mut self) {
+        if self.0 {
+            unsafe {
+                CoUninitialize();
+            }
+        }
+    }
+}
 
 #[derive(Clone, Debug)]
 pub struct AudioEndpointInfo {
@@ -21,7 +43,7 @@ pub struct AudioEndpointInfo {
 #[cfg(windows)]
 pub fn list_active_capture_endpoint_ids() -> Result<Vec<String>, String> {
     unsafe {
-        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+        let _com = ComGuard::init();
         let enumerator: IMMDeviceEnumerator =
             CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)
                 .map_err(|e| format!("MMDeviceEnumerator failed: {}", e))?;
@@ -53,13 +75,14 @@ pub struct WasapiCapture {
     pub info: AudioEndpointInfo,
     client: IAudioClient,
     capture: IAudioCaptureClient,
+    _com: ComGuard,
 }
 
 #[cfg(windows)]
 impl WasapiCapture {
     pub fn open_default_mic() -> Result<Self, String> {
         unsafe {
-            let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+            let com = ComGuard::init();
             let enumerator: IMMDeviceEnumerator =
                 CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)
                     .map_err(|e| format!("MMDeviceEnumerator failed: {}", e))?;
@@ -108,6 +131,7 @@ impl WasapiCapture {
                 info,
                 client,
                 capture,
+                _com: com,
             })
         }
     }

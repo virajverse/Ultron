@@ -278,7 +278,9 @@ impl OrganMemoryStore {
         bytes.extend_from_slice(&crc.to_le_bytes());
         bytes.extend_from_slice(payload.as_bytes());
 
-        let tmp: PathBuf = path.with_extension(format!("{}.tmp", std::process::id()));
+        static TMP_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+        let seq = TMP_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let tmp: PathBuf = path.with_extension(format!("{}.{}.tmp", std::process::id(), seq));
         let mut f = OpenOptions::new()
             .create(true)
             .truncate(true)

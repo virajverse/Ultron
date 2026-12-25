@@ -70,16 +70,20 @@ impl TimeSync {
         {
             return;
         }
+        let same_epoch = self.server_epoch == Some(server_epoch);
         if let Some(prev_epoch) = self.server_epoch {
             if prev_epoch != server_epoch {
                 self.server_restarted_flag = true;
                 self.rtt_samples_ms.clear();
                 self.initialized = false;
                 self.jitter_ms = 0.0;
+                self.last_server_tick = server_tick;
             }
         }
         self.server_epoch = Some(server_epoch);
-        self.last_server_tick = server_tick;
+        if !same_epoch || server_tick >= self.last_server_tick {
+            self.last_server_tick = server_tick;
+        }
 
         let rtt = (t_recv_unix_ms - t_send_unix_ms).max(0.0);
         let med = self.median_rtt_ms();

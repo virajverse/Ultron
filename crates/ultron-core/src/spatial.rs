@@ -455,11 +455,27 @@ impl SpatialWorldIndex {
                 return;
             }
             let p = Vec3::from_array(ev.position);
+            let v = Vec3::from_array(ev.velocity);
+            let he = Vec3::from_array(ev.half_extents);
+            if !p.is_finite()
+                || !v.is_finite()
+                || !he.is_finite()
+                || he.x < 0.0
+                || he.y < 0.0
+                || he.z < 0.0
+            {
+                return;
+            }
+            if let Some(prev) = self.poses.get(&ev.entity_id) {
+                if ev.observed_tick < prev.observed_tick {
+                    return;
+                }
+            }
             let pose = SpatialPose {
                 entity_id: ev.entity_id.clone(),
                 position: p,
-                velocity: Vec3::from_array(ev.velocity),
-                half_extents: Vec3::from_array(ev.half_extents),
+                velocity: v,
+                half_extents: he,
                 observed_tick: ev.observed_tick,
                 teleport_detected: ev.teleport_detected,
             };

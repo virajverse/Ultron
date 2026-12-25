@@ -16,8 +16,8 @@ use windows::Win32::Security::Authorization::{
 use windows::Win32::Security::{PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES};
 #[cfg(windows)]
 use windows::Win32::System::Memory::{
-    CreateFileMappingW, FILE_MAP_ALL_ACCESS, MEMORY_MAPPED_VIEW_ADDRESS, MapViewOfFile,
-    OpenFileMappingW, PAGE_READWRITE, UnmapViewOfFile,
+    CreateFileMappingW, FILE_MAP_ALL_ACCESS, FILE_MAP_READ, MEMORY_MAPPED_VIEW_ADDRESS,
+    MapViewOfFile, OpenFileMappingW, PAGE_READWRITE, UnmapViewOfFile,
 };
 #[cfg(windows)]
 use windows::core::PCWSTR;
@@ -114,9 +114,9 @@ impl OsShmChannel {
             .ok_or("SHM capacity overflow")?;
         unsafe {
             let wname = to_wide(name);
-            let handle = OpenFileMappingW(FILE_MAP_ALL_ACCESS.0, false, PCWSTR(wname.as_ptr()))
+            let handle = OpenFileMappingW(FILE_MAP_READ.0, false, PCWSTR(wname.as_ptr()))
                 .map_err(|e| format!("OpenFileMappingW failed: {}", e))?;
-            let view = MapViewOfFile(handle, FILE_MAP_ALL_ACCESS, 0, 0, total);
+            let view = MapViewOfFile(handle, FILE_MAP_READ, 0, 0, total);
             if view.Value.is_null() {
                 let _ = CloseHandle(handle);
                 return Err("MapViewOfFile (open) failed".to_string());

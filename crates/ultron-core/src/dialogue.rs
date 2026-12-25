@@ -14,6 +14,8 @@ use alloc::vec::Vec;
 use ultron_contracts::{DialogueTurnEvent, EntityId, KernelEvent, MonotonicTick, Sha256};
 
 const MAX_DIALOGUE_TURNS: usize = 64;
+const MAX_OPEN_CLARIFICATIONS: usize = 256;
+const MAX_TOPIC_STACK: usize = 16;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct DialogueTurnRecord {
@@ -63,6 +65,11 @@ impl DialogueState {
         self.next_turn_id = self.next_turn_id.saturating_add(1);
         let turn_id = self.next_turn_id;
         if let Some(oc) = &open_clarification_id {
+            if !self.open_clarifications.contains(oc)
+                && self.open_clarifications.len() >= MAX_OPEN_CLARIFICATIONS
+            {
+                let _ = self.open_clarifications.pop_first();
+            }
             self.open_clarifications.insert(oc.clone());
         }
         if let Some(rc) = &resolved_clarification_id {
@@ -71,7 +78,7 @@ impl DialogueState {
         if let Some(t) = &topic_tag {
             if self.topic_stack.last().map(|x| x.as_str()) != Some(t.as_str()) {
                 self.topic_stack.push(t.clone());
-                if self.topic_stack.len() > 16 {
+                if self.topic_stack.len() > MAX_TOPIC_STACK {
                     self.topic_stack.remove(0);
                 }
             }
@@ -139,6 +146,11 @@ impl DialogueState {
                 self.next_turn_id = ev.turn_id;
             }
             if let Some(oc) = &ev.open_clarification_id {
+                if !self.open_clarifications.contains(oc)
+                    && self.open_clarifications.len() >= MAX_OPEN_CLARIFICATIONS
+                {
+                    let _ = self.open_clarifications.pop_first();
+                }
                 self.open_clarifications.insert(oc.clone());
             }
             if let Some(rc) = &ev.resolved_clarification_id {
@@ -147,7 +159,7 @@ impl DialogueState {
             if let Some(t) = &ev.topic_tag {
                 if self.topic_stack.last().map(|x| x.as_str()) != Some(t.as_str()) {
                     self.topic_stack.push(t.clone());
-                    if self.topic_stack.len() > 16 {
+                    if self.topic_stack.len() > MAX_TOPIC_STACK {
                         self.topic_stack.remove(0);
                     }
                 }
@@ -182,10 +194,20 @@ impl DialogueState {
         for tr in &self.turns {
             h.update_u64(tr.turn_id);
             h.update_str(&tr.agent_id);
-            h.update_str(tr.open_clarification_id.as_deref().unwrap_or(""));
-            h.update_str(tr.resolved_clarification_id.as_deref().unwrap_or(""));
-            h.update_str(tr.topic_tag.as_deref().unwrap_or(""));
+            h.update_u64(tr.open_clarification_id.is_some() as u64);
+            if let Some(s) = &tr.open_clarification_id {
+                h.update_str(s);
+            }
+            h.update_u64(tr.resolved_clarification_id.is_some() as u64);
+            if let Some(s) = &tr.resolved_clarification_id {
+                h.update_str(s);
+            }
+            h.update_u64(tr.topic_tag.is_some() as u64);
+            if let Some(s) = &tr.topic_tag {
+                h.update_str(s);
+            }
             h.update_u64(tr.tick.0);
+            h.update_u64(tr.referent_entities.len() as u64);
             for e in &tr.referent_entities {
                 h.update_str(e.as_str());
             }
@@ -228,10 +250,13 @@ impl DialogueState {
         })?;
         let open_clarifications = d.read_set(|de| de.read_str())?;
         let topic_stack = d.read_vec(|de| de.read_str())?;
-        if turns.len() > MAX_DIALOGUE_TURNS || topic_stack.len() > MAX_DIALOGUE_TURNS {
+        if turns.len() > MAX_DIALOGUE_TURNS
+            || topic_stack.len() > MAX_TOPIC_STACK
+            || open_clarifications.len() > MAX_OPEN_CLARIFICATIONS
+        {
             return Err(ultron_contracts::PortError {
                 adapter: "ultron-core".into(),
-                detail: "dialogue state exceeds MAX_DIALOGUE_TURNS".into(),
+                detail: "dialogue state exceeds bounded caps".into(),
             });
         }
         Ok(Self {

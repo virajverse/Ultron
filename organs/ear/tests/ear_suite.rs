@@ -244,3 +244,45 @@ fn test_real_offline_silero_vad_and_faster_whisper_roundtrip() {
     // Payment context MUST block transcript emission even if MicAmbient is Allow!
     assert!(ok_ear.build_language_inbound_json(&hyp, &IntraBodySignals { context: SenseContext::Payment, ..IntraBodySignals::default() }).is_err());
 }
+
+#[test]
+fn test_hung_sidecar_rpc_times_out_and_kills_child() {
+    use std::path::PathBuf;
+    use std::time::{Duration, Instant};
+    use ultron_organ_ear::local_ml_sidecar::{EarMlSidecar, EarSidecarConfig};
+
+    let script = std::env::temp_dir().join(format!("ultron_hang_probe_{}.py", std::process::id()));
+    std::fs::write(
+        &script,
+        "import json,sys,time\nsys.stdout.write(json.dumps({'ok':True,'model_id':'hang','active_ep':'CPU','stt_ready':True,'vad_ready':True})+'\\n')\nsys.stdout.flush()\n_=sys.stdin.readline()\ntime.sleep(120)\n",
+    )
+    .unwrap();
+    let vad = PathBuf::from(r"E:\ULTRON\models\ear\silero_vad\silero_vad_v6.onnx");
+    let whisper = PathBuf::from(r"E:\ULTRON\models\ear\faster-whisper-tiny");
+    let py = PathBuf::from(r"E:\Taliyo Tech\VirajVerse\Brain_Mind\.venv\Scripts\python.exe");
+    if !(py.is_file() && vad.is_file() && whisper.is_dir()) {
+        let _ = std::fs::remove_file(&script);
+        return;
+    }
+
+    let mut sc = EarMlSidecar::spawn_with_timeouts(
+        &EarSidecarConfig {
+            python_exe: py,
+            script_path: script.clone(),
+            vad_model: vad,
+            whisper_model: whisper,
+            device: "cpu".to_string(),
+            language_hint: None,
+        },
+        Duration::from_secs(5),
+        Duration::from_millis(600),
+    )
+    .expect("spawn fake hang sidecar");
+    let t0 = Instant::now();
+    let res = sc.vad_speech_prob_le(&vec![0u8; 320], 16_000);
+    let elapsed = t0.elapsed();
+    let _ = std::fs::remove_file(&script);
+    assert!(res.is_err(), "hung sidecar MUST error on timeout");
+    assert!(res.unwrap_err().contains("timed out"));
+    assert!(elapsed < Duration::from_secs(4), "timeout took too long: {:?}", elapsed);
+}

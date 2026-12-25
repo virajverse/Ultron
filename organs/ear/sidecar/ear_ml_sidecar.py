@@ -96,14 +96,28 @@ class SileroVadOnnx:
         return max(0.0, min(1.0, max_p))
 
 
+_DLL_COOKIES = []
+
+
 def resample_to_16k(samples: np.ndarray, src_sr: int) -> np.ndarray:
-    if src_sr == 16000 or samples.size == 0:
+    if src_sr == 16000 or samples.size == 0 or src_sr <= 0:
         return samples.astype(np.float32, copy=False)
+    sig = samples.astype(np.float32, copy=False)
+    # Apply linear-phase Blackman-windowed sinc low-pass filter before downsampling to prevent aliasing (`AUD-M41`).
+    if src_sr > 16000 and sig.size >= 33:
+        fc = min(0.45, 0.45 * (16000.0 / float(src_sr)))
+        num_taps = 31
+        n = np.arange(num_taps, dtype=np.float32) - (num_taps - 1) * 0.5
+        h = np.sinc(2.0 * fc * n) * np.blackman(num_taps).astype(np.float32)
+        h_sum = float(np.sum(h))
+        if abs(h_sum) > 1e-8:
+            h /= h_sum
+        sig = np.convolve(sig, h, mode="same").astype(np.float32)
     ratio = 16000.0 / float(src_sr)
-    out_len = max(1, int(round(samples.size * ratio)))
-    xp = np.linspace(0.0, 1.0, num=samples.size, endpoint=False)
+    out_len = max(1, int(round(sig.size * ratio)))
+    xp = np.linspace(0.0, 1.0, num=sig.size, endpoint=False)
     xnew = np.linspace(0.0, 1.0, num=out_len, endpoint=False)
-    return np.interp(xnew, xp, samples).astype(np.float32)
+    return np.interp(xnew, xp, sig).astype(np.float32)
 
 
 def _register_isolated_cuda12_dlls():
@@ -119,7 +133,7 @@ def _register_isolated_cuda12_dlls():
         bdir = os.path.join(base, sub, "bin")
         if os.path.isdir(bdir):
             try:
-                os.add_dll_directory(bdir)
+                _DLL_COOKIES.append(os.add_dll_directory(bdir))
             except OSError:
                 pass
             added.append(bdir)

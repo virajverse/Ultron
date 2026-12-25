@@ -9,7 +9,7 @@ use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
 use ultron_contracts::{
-    EpistemicStatus, GroundedAssertion, LanguageInboundCandidate, LanguageOutboundSpec,
+    BodyId, EpistemicStatus, GroundedAssertion, LanguageInboundCandidate, LanguageOutboundSpec,
     OutboundCommKind, ReliabilityOrUnknown,
 };
 
@@ -58,13 +58,35 @@ pub fn build_outbound_spec(
     intent_kind: OutboundCommKind,
     claims: Vec<GroundedAssertion>,
     explicit_unknowns: Vec<String>,
+    caveats: Vec<String>,
+    question_to_ask: Option<String>,
+) -> LanguageOutboundSpec {
+    build_outbound_spec_for_body(
+        intent_kind,
+        claims,
+        explicit_unknowns,
+        caveats,
+        question_to_ask,
+        None,
+    )
+}
+
+pub fn build_outbound_spec_for_body(
+    intent_kind: OutboundCommKind,
+    claims: Vec<GroundedAssertion>,
+    explicit_unknowns: Vec<String>,
     mut caveats: Vec<String>,
     question_to_ask: Option<String>,
+    target_body_selection: Option<BodyId>,
 ) -> LanguageOutboundSpec {
     for c in &claims {
         if matches!(
             c.status,
-            EpistemicStatus::Hypothesis | EpistemicStatus::Stale | EpistemicStatus::Contradicted
+            EpistemicStatus::Hypothesis
+                | EpistemicStatus::Stale
+                | EpistemicStatus::Contradicted
+                | EpistemicStatus::Unknown
+                | EpistemicStatus::Superseded
         ) {
             caveats.push(alloc::format!(
                 "non_verified_claim:{}:{:?}",
@@ -78,6 +100,6 @@ pub fn build_outbound_spec(
         explicit_unknowns,
         caveats,
         question_to_ask,
-        target_body_selection: None,
+        target_body_selection,
     }
 }

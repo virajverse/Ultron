@@ -154,8 +154,14 @@ impl WorldSnapshot {
         let mut queue: VecDeque<(EntityId, Vec<RelationId>, Vec<EntityId>, f64)> = VecDeque::new();
         queue.push_back((from.clone(), Vec::new(), alloc::vec![from.clone()], 1.0));
         let mut best_result: Option<(Vec<RelationId>, f64)> = None;
+        let mut expansions = 0usize;
+        const MAX_CAUSAL_EXPANSIONS: usize = 512;
 
         while let Some((cur, path, nodes, prob)) = queue.pop_front() {
+            expansions = expansions.saturating_add(1);
+            if expansions > MAX_CAUSAL_EXPANSIONS {
+                break;
+            }
             if path.len() >= max_depth {
                 continue;
             }

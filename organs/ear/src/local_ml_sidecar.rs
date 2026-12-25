@@ -71,6 +71,7 @@ pub struct EarMlSidecar {
     stdin: ChildStdin,
     line_rx: Mutex<Receiver<Result<String, String>>>,
     timed_out: bool,
+    rpc_timeout: Duration,
     pub model_id: String,
     pub active_ep: String,
     pub stt_ready: bool,
@@ -80,6 +81,14 @@ pub struct EarMlSidecar {
 
 impl EarMlSidecar {
     pub fn spawn(cfg: &EarSidecarConfig) -> Result<Self, String> {
+        Self::spawn_with_timeouts(cfg, SIDECAR_HANDSHAKE_TIMEOUT, SIDECAR_RPC_TIMEOUT)
+    }
+
+    pub fn spawn_with_timeouts(
+        cfg: &EarSidecarConfig,
+        handshake_timeout: Duration,
+        rpc_timeout: Duration,
+    ) -> Result<Self, String> {
         if !cfg.is_available() {
             return Err(format!(
                 "Ear ML sidecar prerequisites missing (py='{}', script='{}', vad='{}', whisper='{}')",
@@ -152,7 +161,7 @@ impl EarMlSidecar {
             }
         });
 
-        let line = match line_rx.recv_timeout(SIDECAR_HANDSHAKE_TIMEOUT) {
+        let line = match line_rx.recv_timeout(handshake_timeout) {
             Ok(Ok(l)) => l,
             Ok(Err(e)) => {
                 let _ = child.kill();
@@ -200,6 +209,7 @@ impl EarMlSidecar {
             stdin,
             line_rx: Mutex::new(line_rx),
             timed_out: false,
+            rpc_timeout,
             model_id,
             active_ep,
             stt_ready,
@@ -222,7 +232,7 @@ impl EarMlSidecar {
                 .line_rx
                 .lock()
                 .map_err(|_| "ear sidecar rx lock poisoned".to_string())?;
-            rx.recv_timeout(SIDECAR_RPC_TIMEOUT)
+            rx.recv_timeout(self.rpc_timeout)
         };
         let line = match rx_res {
             Ok(Ok(l)) => l,

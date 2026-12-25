@@ -832,6 +832,12 @@ impl BrainKernel {
         self.creator_auth.rotate_secret(secret);
     }
 
+    /// Preserves non-persisted runtime-configured secrets (e.g. `creator_auth` HMAC secret)
+    /// when rolling back `BrainKernel` from durable store on an error path (`AUD-M40`).
+    pub fn preserve_runtime_secrets_from(&mut self, prev: &BrainKernel) {
+        prev.creator_auth.copy_secret_into(&mut self.creator_auth);
+    }
+
     /// Updates a 3D entity pose, flags teleport anomalies explicitly via `HealthFault`.
     pub fn update_spatial_pose(
         &mut self,

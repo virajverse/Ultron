@@ -145,12 +145,13 @@ impl TfTree {
             parent_frame: parent.clone(),
             samples: VecDeque::new(),
         });
-        buf.parent_frame = parent;
-        if let Some(last) = buf.samples.back_mut() {
-            if timestamp_ns == last.0 {
-                last.1 = norm;
-                return;
-            }
+        if buf.parent_frame != parent {
+            buf.parent_frame = parent;
+            buf.samples.clear();
+        }
+        if let Some(existing) = buf.samples.iter_mut().find(|(t, _)| *t == timestamp_ns) {
+            existing.1 = norm;
+            return;
         }
         // Keep sorted by timestamp.
         let pos = buf.samples.iter().position(|(t, _)| *t > timestamp_ns);

@@ -209,11 +209,13 @@ def main():
                     )
 
             dets = []
+            total_dets_raw = 0
             if results:
                 r0 = results[0]
                 names = r0.names or {}
                 boxes = getattr(r0, "boxes", None)
                 if boxes is not None and len(boxes) > 0:
+                    total_dets_raw = len(boxes)
                     xyxy = boxes.xyxy.cpu().numpy()
                     confs = boxes.conf.cpu().numpy()
                     clss = boxes.cls.cpu().numpy()
@@ -272,6 +274,9 @@ def main():
                 {
                     "ok": True,
                     "detections": dets,
+                    "total_detections_raw": total_dets_raw,
+                    "truncated_detections": total_dets_raw > len(dets),
+                    "occlusion_method": "iou_2d_depth_heuristic" if depth_norm is not None else "none",
                     "active_ep": f"{ep_label}:{dev}",
                     "depth_ready": depth_norm is not None,
                     "depth_is_metric": False,

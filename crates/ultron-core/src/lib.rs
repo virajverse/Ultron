@@ -38,6 +38,7 @@ pub mod skills;
 pub mod spatial;
 pub mod tom;
 pub mod value;
+pub mod vision_track;
 pub mod world;
 
 pub use bootstrap::InnatePriors;

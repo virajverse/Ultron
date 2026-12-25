@@ -426,16 +426,16 @@ pub fn hmac_sha256(key: &[u8], message: &[u8]) -> [u8; 32] {
     outer.finalize()
 }
 
-/// Constant-time byte-slice comparison (prevents timing side-channels on MAC checks).
+/// Constant-time byte-slice comparison (avoids early length return and compiler short-circuiting).
 pub fn ct_eq_bytes(a: &[u8], b: &[u8]) -> bool {
-    if a.len() != b.len() {
-        return false;
-    }
-    let mut diff = 0u8;
+    let mut diff = a.len() ^ b.len();
+    let max_len = if a.len() > b.len() { a.len() } else { b.len() };
     let mut i = 0usize;
-    while i < a.len() {
-        diff |= a[i] ^ b[i];
+    while i < max_len {
+        let ab = if i < a.len() { a[i] } else { 0 };
+        let bb = if i < b.len() { b[i] } else { 0 };
+        diff |= (ab ^ bb) as usize;
         i += 1;
     }
-    diff == 0
+    core::hint::black_box(diff) == 0
 }

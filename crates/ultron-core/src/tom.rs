@@ -135,17 +135,17 @@ impl TheoryOfMind {
             }
         }
 
-        let effective_status = if value.is_none() {
-            EpistemicStatus::Unknown
+        let (effective_status, effective_conf) = if value.is_none() {
+            (EpistemicStatus::Unknown, Reliability::ZERO)
         } else {
-            status
+            (status, confidence)
         };
         model.beliefs.insert(
             key.clone(),
             AgentBeliefRecord {
                 value: value.clone(),
                 status: effective_status,
-                confidence,
+                confidence: effective_conf,
                 observed_tick: tick,
             },
         );
@@ -154,7 +154,7 @@ impl TheoryOfMind {
             key,
             value,
             status: effective_status,
-            confidence,
+            confidence: effective_conf,
             engagement: model.engagement,
             observed_tick: tick,
         }))
@@ -174,13 +174,21 @@ impl TheoryOfMind {
         for (k, brain_val) in brain_features {
             match model.beliefs.get(k) {
                 Some(ab) => match &ab.value {
-                    Some(av) if av != brain_val => out.push(BeliefAsymmetry {
-                        agent_id: model.agent_id.clone(),
-                        key: k.clone(),
-                        brain_value: brain_val.clone(),
-                        agent_belief: Some(av.clone()),
-                        is_false_belief: true,
-                    }),
+                    Some(av) => {
+                        let differs = match (av, brain_val) {
+                            (FeatureValue::Num(a), FeatureValue::Num(b)) => (a - b).abs() > 1e-6,
+                            _ => av != brain_val,
+                        };
+                        if differs {
+                            out.push(BeliefAsymmetry {
+                                agent_id: model.agent_id.clone(),
+                                key: k.clone(),
+                                brain_value: brain_val.clone(),
+                                agent_belief: Some(av.clone()),
+                                is_false_belief: true,
+                            });
+                        }
+                    }
                     None => out.push(BeliefAsymmetry {
                         agent_id: model.agent_id.clone(),
                         key: k.clone(),
@@ -188,7 +196,6 @@ impl TheoryOfMind {
                         agent_belief: None,
                         is_false_belief: false,
                     }),
-                    _ => {}
                 },
                 None => out.push(BeliefAsymmetry {
                     agent_id: model.agent_id.clone(),
@@ -284,12 +291,10 @@ impl TheoryOfMind {
                 h.update_u64(b.status as u64);
                 h.update_f64(b.confidence.get());
                 h.update_u64(b.observed_tick.0);
-                h.update_str(
-                    &b.value
-                        .as_ref()
-                        .map(|v| v.canonical_string())
-                        .unwrap_or_default(),
-                );
+                h.update_u64(b.value.is_some() as u64);
+                if let Some(v) = &b.value {
+                    h.update_str(&v.canonical_string());
+                }
             }
         }
     }

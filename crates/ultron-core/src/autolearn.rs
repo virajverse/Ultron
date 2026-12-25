@@ -307,7 +307,8 @@ impl EligibilityBuffer {
                 let var = (p_pool * (1.0 - p_pool) * (1.0 / n_w + 1.0 / n_wo)).max(0.0);
                 sqrt_no_std(var)
             } else {
-                0.0
+                // Conservative finite-sample SE when no negative-control trials exist (`AUD-M17`).
+                0.5 / sqrt_no_std(n_w).max(1.0)
             };
             if lift <= se.max(1e-6) {
                 continue;
@@ -319,7 +320,7 @@ impl EligibilityBuffer {
             };
             // Confidence = empirical conditional probability attenuated by lag-window decay `1/(1 + lag/window)`.
             let lag_attenuation = 1.0 / (1.0 + (avg_delay as f64) / (self.window_ticks.max(1) as f64));
-            let conf_raw = safe_clamp(p_with * lag_attenuation, 0.05, 0.99, 0.05);
+            let conf_raw = safe_clamp(p_with * lag_attenuation, 0.0, 0.99, 0.0);
             let cand = DelayedCauseEstimate {
                 action: act,
                 effect_signature: target_effect.to_string(),

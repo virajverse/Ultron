@@ -327,6 +327,25 @@ impl UltronRuntime {
         }
     }
 
+    /// Rolls `self.brain` and `self.server_tick` back to durable store state strictly on
+    /// rare error paths, eliminating full `self.brain.clone()` allocations on every hot request (`AUD-M40`).
+    fn rollback_from_store(&mut self, prev_tick: u64) {
+        self.server_tick = prev_tick;
+        self.server_tick_hint.store(prev_tick, Ordering::Release);
+        match self.store.restore_brain(self.priors.clone()) {
+            Ok((mut restored, _)) => {
+                restored.preserve_runtime_secrets_from(&self.brain);
+                self.brain = restored;
+            }
+            Err(e) => {
+                eprintln!(
+                    "CRITICAL: rollback_from_store failed ({}); live brain may require restart",
+                    e.detail
+                );
+            }
+        }
+    }
+
     /// Executes one durable batched `BrainKernel::step` from background tick loop or HTTP.
     /// Clamps any future client `capture_clock` strictly `<= batch_tick` and surfaces
     /// `CLIENT_CLOCK_CLAMPED` faults (`Law 15`).
@@ -354,7 +373,6 @@ impl UltronRuntime {
         goal_predicates: &[FeaturePredicate],
         deliberation_budget_exhausted: bool,
     ) -> Result<(MonotonicTick, StepOutput, Vec<HealthFault>), (u16, String)> {
-        let prev_brain = self.brain.clone();
         let prev_tick = self.server_tick;
         let batch_tick = self.next_server_tick();
         let mut runtime_faults = Vec::new();
@@ -414,17 +432,13 @@ impl UltronRuntime {
             Ok(v) => v,
             Err(e) => {
                 // Roll back kernel & tick atomically so live memory never drifts ahead of WAL!
-                self.brain = prev_brain;
-                self.server_tick = prev_tick;
-                self.server_tick_hint.store(prev_tick, Ordering::Release);
+                self.rollback_from_store(prev_tick);
                 return Err((500, format!("step failed: {:?}", e)));
             }
         };
 
         if let Err(e) = self.store.append_batch(&out.emitted_events) {
-            self.brain = prev_brain;
-            self.server_tick = prev_tick;
-            self.server_tick_hint.store(prev_tick, Ordering::Release);
+            self.rollback_from_store(prev_tick);
             return Err((500, e.detail));
         }
         self.metrics
@@ -952,7 +966,6 @@ impl UltronRuntime {
             })
             .unwrap_or_default();
 
-        let prev_brain = self.brain.clone();
         let prev_tick = self.server_tick;
         let tick = self.next_server_tick();
         let ad = CapabilityAdvertisement {
@@ -972,9 +985,7 @@ impl UltronRuntime {
         };
         let ev = self.brain.ingest_capability(tick, &ad);
         if let Err(e) = self.store.append_batch(std::slice::from_ref(&ev)) {
-            self.brain = prev_brain;
-            self.server_tick = prev_tick;
-            self.server_tick_hint.store(prev_tick, Ordering::Release);
+            self.rollback_from_store(prev_tick);
             return Err((500, e.detail));
         }
         self.record_persisted_events(1);
@@ -1255,7 +1266,6 @@ impl UltronRuntime {
             }
         }
 
-        let prev_brain = self.brain.clone();
         let prev_tick = self.server_tick;
         let tick = self.next_server_tick();
 
@@ -1270,15 +1280,11 @@ impl UltronRuntime {
                     .brain
                     .cancel_intent(tick, &intent_id, reason.clone())
                     .map_err(|e| {
-                        self.brain = prev_brain.clone();
-                        self.server_tick = prev_tick;
-                        self.server_tick_hint.store(prev_tick, Ordering::Release);
+                        self.rollback_from_store(prev_tick);
                         (404, format!("{:?}", e))
                     })?;
                 if let Err(e) = self.store.append_batch(&evs) {
-                    self.brain = prev_brain;
-                    self.server_tick = prev_tick;
-                    self.server_tick_hint.store(prev_tick, Ordering::Release);
+                    self.rollback_from_store(prev_tick);
                     return Err((500, e.detail));
                 }
                 self.pending_outbound_intents
@@ -1305,15 +1311,11 @@ impl UltronRuntime {
                     .brain
                     .preempt_intent(tick, &intent_id, by.clone())
                     .map_err(|e| {
-                        self.brain = prev_brain.clone();
-                        self.server_tick = prev_tick;
-                        self.server_tick_hint.store(prev_tick, Ordering::Release);
+                        self.rollback_from_store(prev_tick);
                         (404, format!("{:?}", e))
                     })?;
                 if let Err(e) = self.store.append_batch(&evs) {
-                    self.brain = prev_brain;
-                    self.server_tick = prev_tick;
-                    self.server_tick_hint.store(prev_tick, Ordering::Release);
+                    self.rollback_from_store(prev_tick);
                     return Err((500, e.detail));
                 }
                 self.pending_outbound_intents
@@ -1340,15 +1342,11 @@ impl UltronRuntime {
                     .brain
                     .report_intent_progress(tick, &intent_id, prog, note)
                     .map_err(|e| {
-                        self.brain = prev_brain.clone();
-                        self.server_tick = prev_tick;
-                        self.server_tick_hint.store(prev_tick, Ordering::Release);
+                        self.rollback_from_store(prev_tick);
                         (404, format!("{:?}", e))
                     })?;
                 if let Err(e) = self.store.append_batch(std::slice::from_ref(&ev)) {
-                    self.brain = prev_brain;
-                    self.server_tick = prev_tick;
-                    self.server_tick_hint.store(prev_tick, Ordering::Release);
+                    self.rollback_from_store(prev_tick);
                     return Err((500, e.detail));
                 }
                 vec![ev]
@@ -1497,22 +1495,17 @@ impl UltronRuntime {
         if tokens.is_empty() || target_keys.is_empty() {
             return Err((400, "tokens and target_keys must both be non-empty".to_string()));
         }
-        let prev_brain = self.brain.clone();
         let prev_tick = self.server_tick;
         let tick = self.next_server_tick();
         let Some(ev) = self
             .brain
             .teach_lexicon_binding(tick, &tokens, &target_keys, explicit)
         else {
-            self.brain = prev_brain;
-            self.server_tick = prev_tick;
-            self.server_tick_hint.store(prev_tick, Ordering::Release);
+            self.rollback_from_store(prev_tick);
             return Err((400, "no valid normalized tokens or targets".to_string()));
         };
         if let Err(e) = self.store.append_batch(std::slice::from_ref(&ev)) {
-            self.brain = prev_brain;
-            self.server_tick = prev_tick;
-            self.server_tick_hint.store(prev_tick, Ordering::Release);
+            self.rollback_from_store(prev_tick);
             return Err((500, e.detail));
         }
         self.metrics.lexicon_teaches.fetch_add(1, Ordering::Relaxed);
@@ -1711,13 +1704,13 @@ impl UltronRuntime {
         }
         self.last_consolidation_check_instant = Instant::now();
         let tick = MonotonicTick(self.server_tick.max(self.brain.last_tick().0));
-        let prev_brain = self.brain.clone();
+        let prev_tick = self.server_tick;
         let (_rep, evs) = self.brain.run_consolidation_if_due(tick, 0.45);
         if evs.is_empty() {
             return 0;
         }
         if let Err(e) = self.store.append_batch(&evs) {
-            self.brain = prev_brain;
+            self.rollback_from_store(prev_tick);
             eprintln!("ultron-runtime: idle consolidation WAL append failed: {}", e.detail);
             let f = HealthFault {
                 subsystem: "runtime:idle_consolidation".to_string(),
@@ -1801,7 +1794,6 @@ impl UltronRuntime {
                 .unwrap_or(rel_id.as_str()),
         );
 
-        let prev_brain = self.brain.clone();
         let prev_tick = self.server_tick;
         let tick = self.next_server_tick();
         let ev = match self.brain.commit_world_relation(
@@ -1818,16 +1810,12 @@ impl UltronRuntime {
         ) {
             Ok(v) => v,
             Err(e) => {
-                self.brain = prev_brain;
-                self.server_tick = prev_tick;
-                self.server_tick_hint.store(prev_tick, Ordering::Release);
+                self.rollback_from_store(prev_tick);
                 return Err((400, format!("{:?}", e)));
             }
         };
         if let Err(e) = self.store.append_batch(std::slice::from_ref(&ev)) {
-            self.brain = prev_brain;
-            self.server_tick = prev_tick;
-            self.server_tick_hint.store(prev_tick, Ordering::Release);
+            self.rollback_from_store(prev_tick);
             return Err((500, e.detail));
         }
         self.record_persisted_events(1);
@@ -1998,7 +1986,6 @@ impl UltronRuntime {
         }
 
         if mode == "direct" {
-            let prev_brain = self.brain.clone();
             let prev_tick = self.server_tick;
             let tick = self.next_server_tick();
             let domain_key = obj
@@ -2053,16 +2040,12 @@ impl UltronRuntime {
             ) {
                 Ok(v) => v,
                 Err(e) => {
-                    self.brain = prev_brain;
-                    self.server_tick = prev_tick;
-                    self.server_tick_hint.store(prev_tick, Ordering::Release);
+                    self.rollback_from_store(prev_tick);
                     return Err((400, format!("{:?}", e)));
                 }
             };
             if let Err(e) = self.store.append_batch(&out.emitted_events) {
-                self.brain = prev_brain;
-                self.server_tick = prev_tick;
-                self.server_tick_hint.store(prev_tick, Ordering::Release);
+                self.rollback_from_store(prev_tick);
                 return Err((500, e.detail));
             }
             self.record_faults(&out.faults);
@@ -2111,17 +2094,37 @@ impl UltronRuntime {
     }
 
     pub fn handle_language_inbound_json(&mut self, body: &str) -> Result<String, (u16, String)> {
+        self.handle_language_inbound_json_for_body(body, None)
+    }
+
+    pub fn handle_language_inbound_json_for_body(
+        &mut self,
+        body: &str,
+        authed_body_id: Option<&str>,
+    ) -> Result<String, (u16, String)> {
         let val = parse_json(body).map_err(|e| (400, e))?;
         let obj = val
             .as_obj()
             .ok_or((400, "JSON body must be an object".to_string()))?;
         let surface_text = req_non_empty_str(obj, "surface_text")?;
-        let src_obs = obj
+        let raw_src = obj
             .get("source_observation")
             .and_then(JsonVal::as_str)
             .filter(|s| !s.is_empty())
             .map(|s| s.to_string())
             .unwrap_or_else(|| self.mint_obs_id());
+        // Namespace peripheral `source_observation` to prevent cross-body ToM spoofing (`AUD-M31`).
+        let src_obs = match authed_body_id {
+            Some(bid) => {
+                let prefix = format!("{}:", bid);
+                if raw_src.starts_with(&prefix) {
+                    raw_src
+                } else {
+                    format!("{}{}", prefix, raw_src)
+                }
+            }
+            None => raw_src,
+        };
         let mut candidate_propositions = Vec::new();
         if let Some(arr) = obj.get("candidate_propositions").and_then(JsonVal::as_arr) {
             for item in arr {
@@ -2172,7 +2175,6 @@ impl UltronRuntime {
         // External HTTP language input is ALWAYS an external claim (`AUD-M31`).
         let is_external_claim = true;
 
-        let prev_brain = self.brain.clone();
         let prev_tick = self.server_tick;
         let tick = self.next_server_tick();
         let inbound = LanguageInboundCandidate {
@@ -2187,16 +2189,12 @@ impl UltronRuntime {
         let out = match self.brain.ingest_language_candidate(tick, &inbound) {
             Ok(v) => v,
             Err(e) => {
-                self.brain = prev_brain;
-                self.server_tick = prev_tick;
-                self.server_tick_hint.store(prev_tick, Ordering::Release);
+                self.rollback_from_store(prev_tick);
                 return Err((400, format!("{:?}", e)));
             }
         };
         if let Err(e) = self.store.append_batch(&out.emitted_events) {
-            self.brain = prev_brain;
-            self.server_tick = prev_tick;
-            self.server_tick_hint.store(prev_tick, Ordering::Release);
+            self.rollback_from_store(prev_tick);
             return Err((500, e.detail));
         }
         self.record_faults(&out.faults);
@@ -2238,22 +2236,17 @@ impl UltronRuntime {
             Some(_) => return Err((400, "'half_extents' must have 3 elements".to_string())),
             None => ultron_core::spatial::Vec3 { x: 0.5, y: 0.5, z: 0.5 },
         };
-        let prev_brain = self.brain.clone();
         let prev_tick = self.server_tick;
         let tick = self.next_server_tick();
         let Some((pose, events)) =
             self.brain
                 .update_spatial_pose(tick, EntityId::new(entity_id), pos, ext)
         else {
-            self.brain = prev_brain;
-            self.server_tick = prev_tick;
-            self.server_tick_hint.store(prev_tick, Ordering::Release);
+            self.rollback_from_store(prev_tick);
             return Err((400, "spatial pose rejected (out-of-order tick, NaN, or capacity full)".to_string()));
         };
         if let Err(e) = self.store.append_batch(&events) {
-            self.brain = prev_brain;
-            self.server_tick = prev_tick;
-            self.server_tick_hint.store(prev_tick, Ordering::Release);
+            self.rollback_from_store(prev_tick);
             return Err((500, e.detail));
         }
         self.record_persisted_events(events.len());
@@ -2373,7 +2366,6 @@ impl UltronRuntime {
             .as_obj()
             .ok_or((400, "JSON body must be an object".to_string()))?;
         let action = req_non_empty_str(obj, "action")?;
-        let prev_brain = self.brain.clone();
         let prev_tick = self.server_tick;
         let tick = self.next_server_tick();
 
@@ -2481,16 +2473,12 @@ impl UltronRuntime {
         let emitted = match emitted_res {
             Ok(v) => v,
             Err(e) => {
-                self.brain = prev_brain;
-                self.server_tick = prev_tick;
-                self.server_tick_hint.store(prev_tick, Ordering::Release);
+                self.rollback_from_store(prev_tick);
                 return Err(e);
             }
         };
         if let Err(e) = self.store.append_batch(&emitted) {
-            self.brain = prev_brain;
-            self.server_tick = prev_tick;
-            self.server_tick_hint.store(prev_tick, Ordering::Release);
+            self.rollback_from_store(prev_tick);
             return Err((500, e.detail));
         }
         self.record_persisted_events(emitted.len());
@@ -2519,7 +2507,6 @@ impl UltronRuntime {
             .and_then(JsonVal::as_str)
             .unwrap_or("explicit_operator_resolution")
             .to_string();
-        let prev_brain = self.brain.clone();
         let prev_tick = self.server_tick;
         let tick = self.next_server_tick();
         let ev = match self
@@ -2528,16 +2515,12 @@ impl UltronRuntime {
         {
             Ok(v) => v,
             Err(e) => {
-                self.brain = prev_brain;
-                self.server_tick = prev_tick;
-                self.server_tick_hint.store(prev_tick, Ordering::Release);
+                self.rollback_from_store(prev_tick);
                 return Err((400, format!("{:?}", e)));
             }
         };
         if let Err(e) = self.store.append_batch(std::slice::from_ref(&ev)) {
-            self.brain = prev_brain;
-            self.server_tick = prev_tick;
-            self.server_tick_hint.store(prev_tick, Ordering::Release);
+            self.rollback_from_store(prev_tick);
             return Err((500, e.detail));
         }
         self.record_persisted_events(1);
@@ -2719,7 +2702,6 @@ impl UltronRuntime {
                     }
                     candidates.push(cand);
                 }
-                let prev_brain = self.brain.clone();
                 let prev_tick = self.server_tick;
                 let tick = self.next_server_tick();
                 let (dec_out, step_out) = self.brain.deliberate_and_decide(
@@ -2733,9 +2715,7 @@ impl UltronRuntime {
                     depth_decay,
                 );
                 if let Err(e) = self.store.append_batch(&step_out.emitted_events) {
-                    self.brain = prev_brain;
-                    self.server_tick = prev_tick;
-                    self.server_tick_hint.store(prev_tick, Ordering::Release);
+                    self.rollback_from_store(prev_tick);
                     return Err((500, e.detail));
                 }
                 self.record_persisted_events(step_out.emitted_events.len());
@@ -2813,7 +2793,6 @@ impl UltronRuntime {
             .map_err(|_| (400, format!("invalid 'confidence': {}", conf_raw)))?;
         let provenance = ProvenanceId::new(req_non_empty_str(obj, "provenance")?);
 
-        let prev_brain = self.brain.clone();
         let prev_tick = self.server_tick;
         let tick = self.next_server_tick();
         let evs = match self.brain.update_identity_authenticated(
@@ -2829,16 +2808,12 @@ impl UltronRuntime {
         ) {
             Ok(v) => v,
             Err(e) => {
-                self.brain = prev_brain;
-                self.server_tick = prev_tick;
-                self.server_tick_hint.store(prev_tick, Ordering::Release);
+                self.rollback_from_store(prev_tick);
                 return Err((403, format!("{:?}", e)));
             }
         };
         if let Err(e) = self.store.append_batch(&evs) {
-            self.brain = prev_brain;
-            self.server_tick = prev_tick;
-            self.server_tick_hint.store(prev_tick, Ordering::Release);
+            self.rollback_from_store(prev_tick);
             return Err((500, e.detail));
         }
         self.record_persisted_events(evs.len());
@@ -3938,10 +3913,12 @@ pub fn handle_connection_with_inbox(
                 Err((code, msg)) => (code, format!("{{\"error\":{}}}", json_escape(&msg))),
             }
         }
-        ("POST", "/language/inbound") => match rt.handle_language_inbound_json(&body) {
-            Ok(s) => (200, s),
-            Err((code, msg)) => (code, format!("{{\"error\":{}}}", json_escape(&msg))),
-        },
+        ("POST", "/language/inbound") => {
+            match rt.handle_language_inbound_json_for_body(&body, authed_body_id.as_deref()) {
+                Ok(s) => (200, s),
+                Err((code, msg)) => (code, format!("{{\"error\":{}}}", json_escape(&msg))),
+            }
+        }
         ("POST", "/goals") => match rt.handle_goals_json(&body) {
             Ok(s) => (200, s),
             Err((code, msg)) => (code, format!("{{\"error\":{}}}", json_escape(&msg))),
@@ -4169,7 +4146,13 @@ fn handle_body_control_route(inbox: &SharedInbox, body: &str) -> (u16, String) {
                 wd.listen_enabled = en;
             }
             if let Some(arr) = obj.get("mute_channels").and_then(JsonVal::as_arr) {
+                const MAX_MUTED_CHANNELS: usize = 128;
                 for ch in arr.iter().filter_map(JsonVal::as_str) {
+                    if !wd.muted_channels.contains(ch)
+                        && wd.muted_channels.len() >= MAX_MUTED_CHANNELS
+                    {
+                        break;
+                    }
                     wd.muted_channels.insert(ch.to_string());
                 }
             }

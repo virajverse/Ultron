@@ -110,6 +110,10 @@ impl MetacognitionEngine {
         self.buckets.values()
     }
 
+    pub fn bucket_count(&self) -> usize {
+        self.buckets.len()
+    }
+
     pub fn topics(&self) -> impl Iterator<Item = &TopicRecord> {
         self.topics.values()
     }
@@ -202,6 +206,21 @@ impl MetacognitionEngine {
         stated_confidence: Reliability,
         verified_success: bool,
     ) -> KernelEvent {
+        const MAX_CALIBRATION_BUCKETS: usize = 256;
+        if !self.buckets.contains_key(domain_key) && self.buckets.len() >= MAX_CALIBRATION_BUCKETS {
+            if let Some(evict_key) = self
+                .buckets
+                .iter()
+                .min_by(|a, b| {
+                    a.1.predictions_count
+                        .cmp(&b.1.predictions_count)
+                        .then_with(|| a.0.cmp(b.0))
+                })
+                .map(|(k, _)| k.clone())
+            {
+                self.buckets.remove(&evict_key);
+            }
+        }
         let b = self
             .buckets
             .entry(domain_key.to_string())
