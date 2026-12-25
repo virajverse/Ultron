@@ -290,6 +290,7 @@ fn main() {
     let mut eye_model_path = PathBuf::from(
         r"E:\Taliyo Tech\VirajVerse\Brain_Mind\models\weights\vision\yolov8x.pt",
     );
+    let mut eye_depth_model = PathBuf::from(r"E:\ULTRON\models\eye\depth-anything-v2-small");
     let mut eye_device = String::from("auto");
     let mut thermal_c: Option<f64> = None;
     let mut plugin_specs: Vec<String> = Vec::new();
@@ -318,6 +319,7 @@ fn main() {
             "--eye-sidecar" => { enable_eye_sidecar = true; i += 1; }
             "--eye-python" if i + 1 < args.len() => { eye_python_exe = PathBuf::from(&args[i + 1]); i += 2; }
             "--eye-model" if i + 1 < args.len() => { eye_model_path = PathBuf::from(&args[i + 1]); i += 2; }
+            "--eye-depth-model" if i + 1 < args.len() => { eye_depth_model = PathBuf::from(&args[i + 1]); i += 2; }
             "--eye-device" if i + 1 < args.len() => { eye_device = args[i + 1].clone(); i += 2; }
             "--thermal-c" if i + 1 < args.len() => { thermal_c = args[i + 1].parse::<f64>().ok(); i += 2; }
             "--plugin" if i + 1 < args.len() => { plugin_specs.push(args[i + 1].clone()); i += 2; }
@@ -590,6 +592,7 @@ fn main() {
             python_exe: eye_python_exe,
             script_path: eye_script_path,
             model_path: eye_model_path,
+            depth_model: if eye_depth_model.is_dir() { Some(eye_depth_model) } else { None },
             device: eye_device,
             conf_threshold: 0.35,
             imgsz: 640,
@@ -607,6 +610,7 @@ fn main() {
         .as_ref()
         .map(|s| s.active_ep.clone())
         .unwrap_or_else(|| "none".to_string());
+    let eye_depth_ready = eye_sidecar.as_ref().is_some_and(|s| s.depth_ready);
     if let Some(ref sc) = eye_sidecar {
         eye.link.active_ep = sc.execution_provider().to_string();
     }
@@ -832,7 +836,7 @@ fn main() {
     );
 
     println!(
-        "ultron_connectord started body={} endpoint={} logical={}x{} dxgi={} wasapi={} shm={} voice_plugin={} piper={} ear_sidecar={} ear_ep={} eye_sidecar={} eye_ep={} plugins={} tf_edges={} thermal={} target_fps={} depth_supported={} watcher={}",
+        "ultron_connectord started body={} endpoint={} logical={}x{} dxgi={} wasapi={} shm={} voice_plugin={} piper={} ear_sidecar={} ear_ep={} eye_sidecar={} eye_ep={} eye_depth={} plugins={} tf_edges={} thermal={} target_fps={} depth_supported={} watcher={}",
         body_id,
         endpoint,
         lw,
@@ -846,6 +850,7 @@ fn main() {
         ear_ep_str,
         eye_sidecar.is_some(),
         eye_ep_str,
+        eye_depth_ready,
         plugins.len(),
         tf_edges_count,
         thermal_str,

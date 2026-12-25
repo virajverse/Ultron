@@ -44,6 +44,7 @@ pub struct EyeSidecarConfig {
     pub python_exe: PathBuf,
     pub script_path: PathBuf,
     pub model_path: PathBuf,
+    pub depth_model: Option<PathBuf>,
     pub device: String,
     pub conf_threshold: f64,
     pub imgsz: u32,
@@ -61,6 +62,8 @@ pub struct EyeMlSidecar {
     stdout: BufReader<ChildStdout>,
     pub model_id: String,
     pub active_ep: String,
+    pub depth_ready: bool,
+    pub depth_ep: Option<String>,
     pub conf_threshold: f64,
     pub imgsz: u32,
 }
@@ -75,18 +78,25 @@ impl EyeMlSidecar {
                 cfg.model_path.display()
             ));
         }
+        let mut cmd_args = vec![
+            "--model".to_string(),
+            path_str(&cfg.model_path)?.to_string(),
+            "--device".to_string(),
+            cfg.device.clone(),
+            "--conf".to_string(),
+            format!("{:.3}", cfg.conf_threshold.clamp(0.05, 0.99)),
+            "--imgsz".to_string(),
+            cfg.imgsz.clamp(64, 1280).to_string(),
+        ];
+        if let Some(ref dm) = cfg.depth_model {
+            if dm.is_dir() {
+                cmd_args.push("--depth-model".to_string());
+                cmd_args.push(path_str(dm)?.to_string());
+            }
+        }
         let mut child = Command::new(&cfg.python_exe)
             .arg(&cfg.script_path)
-            .args([
-                "--model",
-                path_str(&cfg.model_path)?,
-                "--device",
-                &cfg.device,
-                "--conf",
-                &format!("{:.3}", cfg.conf_threshold.clamp(0.05, 0.99)),
-                "--imgsz",
-                &cfg.imgsz.clamp(64, 1280).to_string(),
-            ])
+            .args(&cmd_args)
             .env("HF_HUB_OFFLINE", "1")
             .env("TRANSFORMERS_OFFLINE", "1")
             .env("YOLO_OFFLINE", "1")
@@ -128,12 +138,22 @@ impl EyeMlSidecar {
             .and_then(JsonVal::as_str)
             .unwrap_or("CPU")
             .to_string();
+        let depth_ready = obj
+            .get("depth_ready")
+            .and_then(JsonVal::as_bool)
+            .unwrap_or(false);
+        let depth_ep = obj
+            .get("depth_ep")
+            .and_then(JsonVal::as_str)
+            .map(str::to_string);
         Ok(Self {
             child,
             stdin,
             stdout,
             model_id,
             active_ep,
+            depth_ready,
+            depth_ep,
             conf_threshold: cfg.conf_threshold.clamp(0.05, 0.99),
             imgsz: cfg.imgsz.clamp(64, 1280),
         })
@@ -244,10 +264,26 @@ impl VisionTeacher for EyeMlSidecar {
                 ],
                 _ => [0.0, 0.0, 0.0, 0.0],
             };
+            let depth_rel_norm = o
+                .get("depth_rel_norm")
+                .and_then(JsonVal::as_f64)
+                .filter(|d| d.is_finite())
+                .map(|d| d.clamp(0.0, 1.0));
+            let depth_is_metric = o
+                .get("depth_is_metric")
+                .and_then(JsonVal::as_bool)
+                .unwrap_or(false);
+            let occluded_by = o
+                .get("occluded_by")
+                .and_then(JsonVal::as_str)
+                .map(str::to_string);
             out.push(VisionDetection {
                 label: label.to_string(),
                 confidence,
                 bbox_norm,
+                depth_rel_norm,
+                depth_is_metric,
+                occluded_by,
             });
         }
         Ok(out)

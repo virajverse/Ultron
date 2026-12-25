@@ -180,17 +180,27 @@ fn test_eye_ml_sidecar_privacy_gate_and_real_yolov8_probe() {
         return;
     }
 
+    let depth_dir = PathBuf::from(r"E:\ULTRON\models\eye\depth-anything-v2-small");
+    let depth_opt = if depth_dir.is_dir() { Some(depth_dir) } else { None };
+    let expect_depth = depth_opt.is_some();
     let mut sidecar = EyeMlSidecar::spawn(&EyeSidecarConfig {
         python_exe: py,
         script_path: script,
         model_path: model,
+        depth_model: depth_opt,
         device: "auto".to_string(),
         conf_threshold: 0.35,
         imgsz: 320,
     })
     .expect("spawn EyeMlSidecar");
-    println!("EYE_VISION_EP={} MODEL={}", sidecar.active_ep, sidecar.model_id);
+    println!(
+        "EYE_VISION_EP={} MODEL={} DEPTH_READY={} DEPTH_EP={:?}",
+        sidecar.active_ep, sidecar.model_id, sidecar.depth_ready, sidecar.depth_ep
+    );
     assert!(sidecar.execution_provider() == "CUDA" || sidecar.execution_provider() == "CPU");
+    if expect_depth {
+        assert!(sidecar.depth_ready, "Depth-Anything-V2-Small failed to initialize");
+    }
 
     // 1. Direct inference on padded BGRA image must succeed without crash or skew.
     let stride = 64 * 4 + 16;

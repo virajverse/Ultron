@@ -225,14 +225,27 @@ impl EyeOrgan {
                     .filter(|c| c.is_finite())
                     .map(|c| json_num(c.clamp(0.0, 1.0)))
                     .unwrap_or_else(|| "null".to_string());
+                let d_json = d
+                    .depth_rel_norm
+                    .filter(|v| v.is_finite())
+                    .map(|v| json_num(v.clamp(0.0, 1.0)))
+                    .unwrap_or_else(|| "null".to_string());
+                let occ_json = d
+                    .occluded_by
+                    .as_deref()
+                    .map(json_escape)
+                    .unwrap_or_else(|| "null".to_string());
                 format!(
-                    "{{\"label\":{},\"confidence\":{},\"bbox_norm\":[{},{},{},{}]}}",
+                    "{{\"label\":{},\"confidence\":{},\"bbox_norm\":[{},{},{},{}],\"depth_rel_norm\":{},\"depth_is_metric\":{},\"occluded_by\":{}}}",
                     json_escape(&d.label),
                     c_json,
                     json_num(d.bbox_norm[0]),
                     json_num(d.bbox_norm[1]),
                     json_num(d.bbox_norm[2]),
                     json_num(d.bbox_norm[3]),
+                    d_json,
+                    d.depth_is_metric,
+                    occ_json,
                 )
             })
             .collect();
