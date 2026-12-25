@@ -377,8 +377,8 @@ impl CommandRunner {
         E: FnOnce(&AtomicBool) -> Result<(), String>,
         O: FnOnce() -> Option<String>,
     {
-        // 1. Live abort / E-stop checks first!
-        if self.e_stop.load(Ordering::Acquire) && cmd.abort_on_reflex {
+        // 1. Hardware E-stop ALWAYS halts unconditionally (`docs/07 §2`), never bypassed by `abort_on_reflex: false`!
+        if self.e_stop.load(Ordering::Acquire) {
             if let Some(ref gid) = cmd.coordination_group_id {
                 self.record_failed_group(gid.clone());
             }
@@ -394,6 +394,9 @@ impl CommandRunner {
             });
         }
         if self.aborted_intents.remove(&cmd.intent_id) {
+            if let Some(ref gid) = cmd.coordination_group_id {
+                self.record_failed_group(gid.clone());
+            }
             return Ok(CommandExecutionOutcome {
                 intent_id: cmd.intent_id.clone(),
                 execution_status: "Cancelled",
@@ -523,19 +526,20 @@ impl CommandRunner {
             if let Some(ref gid) = cmd.coordination_group_id {
                 self.record_failed_group(gid.clone());
             }
+            let post_ref = re_observe_fn().filter(|r| !r.trim().is_empty());
             self.wal.upsert(WalEntry {
                 intent_id: cmd.intent_id.clone(),
                 actuator_id: cmd.actuator_id.clone(),
                 irreversible: cmd.is_irreversible,
                 status: WalStatus::OutcomePendingAck,
                 final_outcome_status: "Failed".to_string(),
-                observed_post_state_ref: None,
+                observed_post_state_ref: post_ref.clone(),
             })?;
             return Ok(CommandExecutionOutcome {
                 intent_id: cmd.intent_id.clone(),
                 execution_status: "Failed",
                 wal_status: Some(WalStatus::OutcomePendingAck),
-                observed_post_state_ref: None,
+                observed_post_state_ref: post_ref,
                 reflex_reason: Some(err),
                 priority: "normal",
                 abort_action_taken: Some(abort_policy_tag(cmd.abort_policy)),
@@ -543,7 +547,7 @@ impl CommandRunner {
             });
         }
 
-        if self.e_stop.load(Ordering::Acquire) && cmd.abort_on_reflex {
+        if self.e_stop.load(Ordering::Acquire) {
             if let Some(ref gid) = cmd.coordination_group_id {
                 self.record_failed_group(gid.clone());
             }

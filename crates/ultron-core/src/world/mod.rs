@@ -63,8 +63,10 @@ fn bloom_insert(bloom: &mut [u64; 4], src: &str) {
 }
 
 fn resolved_status_for_confidence(win_conf: Reliability) -> EpistemicStatus {
+    // Contradiction resolution alone does NOT corroborate into Verified (`docs/01 §3.3`);
+    // require real independent corroboration or post-action confirmation!
     if win_conf.get() >= 0.50 {
-        EpistemicStatus::Verified
+        EpistemicStatus::Observed
     } else {
         EpistemicStatus::Hypothesis
     }
@@ -278,11 +280,19 @@ impl SingleWorld {
             // cannot spoof multi-source corroboration — including sources beyond MAX_TRACKED_SOURCES!
             let source_weight = if is_independent_source { 1.0 } else { 0.15 };
 
-            // `Verified 0.01` must NEVER beat `Observed 0.99`; require non-inferior confidence.
-            let incoming_beats = confidence.get() > existing.confidence.get()
-                || (status == EpistemicStatus::Verified
-                    && existing.status != EpistemicStatus::Verified
-                    && confidence.get() >= existing.confidence.get());
+            // Anti-regression (`docs/03 §4.3`): a single non-Verified conflicting observation
+            // must NEVER silently overwrite a Verified belief — keep the conflict explicit!
+            let incoming_beats = if existing.status == EpistemicStatus::Verified
+                && status != EpistemicStatus::Verified
+                && has_conflict
+            {
+                false
+            } else {
+                confidence.get() > existing.confidence.get()
+                    || (status == EpistemicStatus::Verified
+                        && existing.status != EpistemicStatus::Verified
+                        && confidence.get() >= existing.confidence.get())
+            };
 
             if has_conflict && !incoming_beats {
                 // Penalize existing log-odds by source-weighted opposing evidence, keeping conflict explicit.
@@ -780,6 +790,19 @@ impl SingleWorld {
             .iter()
             .map(|p| p.primitive_name.clone())
             .collect();
+        let mut primitive_meta_map = BTreeMap::new();
+        let mut primitive_meta_vec = Vec::with_capacity(ad.actuation_primitives.len());
+        for p in &ad.actuation_primitives {
+            primitive_meta_map.insert(
+                p.primitive_name.clone(),
+                (p.reversibility, p.constraint_tags.clone()),
+            );
+            primitive_meta_vec.push((
+                p.primitive_name.clone(),
+                p.reversibility,
+                p.constraint_tags.clone(),
+            ));
+        }
         Arc::make_mut(&mut self.bodies).insert(
             ad.body_identity.clone(),
             BodyCapabilityRecord {
@@ -789,6 +812,7 @@ impl SingleWorld {
                 health: ad.dynamic_telemetry.health,
                 modalities: modalities.clone(),
                 primitives: primitives.clone(),
+                primitive_meta: primitive_meta_map,
             },
         );
         self.current_seq = seq;
@@ -800,6 +824,7 @@ impl SingleWorld {
             health: ad.dynamic_telemetry.health,
             modalities,
             primitives,
+            primitive_meta: primitive_meta_vec,
         }
     }
 
@@ -963,7 +988,12 @@ impl SingleWorld {
                 health,
                 modalities,
                 primitives,
+                primitive_meta,
             } => {
+                let mut pm_map = BTreeMap::new();
+                for (name, rev, tags) in primitive_meta {
+                    pm_map.insert(name.clone(), (*rev, tags.clone()));
+                }
                 Arc::make_mut(&mut self.bodies).insert(
                     body_id.clone(),
                     BodyCapabilityRecord {
@@ -973,6 +1003,7 @@ impl SingleWorld {
                         health: *health,
                         modalities: modalities.clone(),
                         primitives: primitives.clone(),
+                        primitive_meta: pm_map,
                     },
                 );
                 self.current_seq = seq;
@@ -1409,7 +1440,19 @@ impl SingleWorld {
                     BodyHealth::Unavailable => 2,
                 });
                 en.write_vec(&b.modalities, |e2, s| e2.write_str(s))?;
-                en.write_vec(&b.primitives, |e2, s| e2.write_str(s))
+                en.write_vec(&b.primitives, |e2, s| e2.write_str(s))?;
+                en.write_map(
+                    &b.primitive_meta,
+                    |e2, k| e2.write_str(k),
+                    |e2, (rev, tags)| {
+                        e2.write_u8(match rev {
+                            ultron_contracts::ReversibilityClass::Reversible => 0,
+                            ultron_contracts::ReversibilityClass::PartiallyReversible => 1,
+                            ultron_contracts::ReversibilityClass::Irreversible => 2,
+                        });
+                        e2.write_vec(tags, |e3, t| e3.write_str(t))
+                    },
+                )
             },
         )?;
         e.write_map(
@@ -1579,6 +1622,24 @@ impl SingleWorld {
                     health,
                     modalities: de.read_vec(|d2| d2.read_str())?,
                     primitives: de.read_vec(|d2| d2.read_str())?,
+                    primitive_meta: de.read_map(
+                        |d2| d2.read_str(),
+                        |d2| {
+                            let rev = match d2.read_u8()? {
+                                0 => ultron_contracts::ReversibilityClass::Reversible,
+                                1 => ultron_contracts::ReversibilityClass::PartiallyReversible,
+                                2 => ultron_contracts::ReversibilityClass::Irreversible,
+                                other => {
+                                    return Err(ultron_contracts::PortError {
+                                        adapter: "ultron-core".into(),
+                                        detail: alloc::format!("invalid ReversibilityClass {}", other),
+                                    });
+                                }
+                            };
+                            let tags = d2.read_vec(|d3| d3.read_str())?;
+                            Ok((rev, tags))
+                        },
+                    )?,
                 })
             },
         )?;

@@ -280,11 +280,11 @@ fn test_tier_two_self_evolution_promotes_improvement_blocks_tier_one_and_rolls_b
 
     // Live BrainKernel priors must stay synchronized with evolved policy!
     assert_eq!(
-        brain.priors.autonomous_commit_confidence_floor,
+        brain.priors().autonomous_commit_confidence_floor,
         after_policy.commit_floor
     );
     assert_eq!(
-        brain.priors.intrinsic_curiosity_weight,
+        brain.priors().intrinsic_curiosity_weight,
         after_policy.curiosity_weight
     );
 

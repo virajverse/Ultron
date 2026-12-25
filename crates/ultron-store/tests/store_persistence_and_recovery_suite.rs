@@ -419,6 +419,11 @@ fn test_crc32c_standard_vector_and_all_43_kernel_event_variants_round_trip() {
             health: BodyHealth::Degraded,
             modalities: vec!["cam".into()],
             primitives: vec!["move".into()],
+            primitive_meta: vec![(
+                "move".into(),
+                ReversibilityClass::Reversible,
+                vec!["bounded".into()],
+            )],
         },
         KernelEvent::ConceptStatsObserved {
             features: fm.clone(),

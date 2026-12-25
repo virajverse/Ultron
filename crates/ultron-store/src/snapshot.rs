@@ -164,13 +164,13 @@ pub fn load_snapshot_verified(path: &Path) -> Result<VerifiedSnapshot, PortError
         return Err(snap_err("invalid snapshot magic bytes"));
     }
     let ver = u32::from_le_bytes([hdr[8], hdr[9], hdr[10], hdr[11]]);
-    if is_v2 && ver != FORMAT_VERSION {
+    if is_v2 && ver != FORMAT_VERSION && ver != 2 {
         return Err(snap_err(format!(
-            "unsupported ULTRSNP2 version {} (expected {})",
+            "unsupported ULTRSNP2 version {} (expected 2 or {})",
             ver, FORMAT_VERSION
         )));
     }
-    if is_v1 && ver != LEGACY_FORMAT_VERSION && ver != FORMAT_VERSION {
+    if is_v1 && ver != LEGACY_FORMAT_VERSION && ver != 2 && ver != FORMAT_VERSION {
         return Err(snap_err(format!("unsupported ULTRSNP1 version {}", ver)));
     }
 

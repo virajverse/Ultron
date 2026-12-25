@@ -124,7 +124,26 @@ impl ManipulatorOrgan {
         target: Point2D,
     ) -> Result<(CommandExecutionOutcome, usize), String> {
         let active_title = backend.active_window_title();
-        let clamped_goal = self.bounds.clamp(target)?;
+        // Reject out-of-bounds Brain targets outright instead of silently clamping and claiming
+        // ObservedEffect against a rewritten goal (`docs/05 §2.3-2.4`)!
+        if !target.x.is_finite()
+            || !target.y.is_finite()
+            || target.x < self.bounds.min_x
+            || target.x > self.bounds.max_x
+            || target.y < self.bounds.min_y
+            || target.y > self.bounds.max_y
+        {
+            return Err(format!(
+                "target ({:.1},{:.1}) outside workspace bounds [{:.1}..={:.1}, {:.1}..={:.1}]",
+                target.x,
+                target.y,
+                self.bounds.min_x,
+                self.bounds.max_x,
+                self.bounds.min_y,
+                self.bounds.max_y
+            ));
+        }
+        let goal = target;
         let tol = self.arrival_tolerance_px;
         let max_step = self.max_step_px;
         let bounds = self.bounds;
@@ -141,18 +160,25 @@ impl ManipulatorOrgan {
                     .try_borrow_mut()
                     .map_err(|_| "actuator backend borrow conflict".to_string())?;
                 let start = b.read_pose()?;
-                let waypoints = plan_min_jerk_path(start, clamped_goal, bounds, max_step)?;
+                let waypoints = plan_min_jerk_path(start, goal, bounds, max_step)?;
                 let deadline = if cmd.max_duration_ms > 0 {
                     Some(Instant::now() + Duration::from_millis(cmd.max_duration_ms))
                 } else {
                     None
                 };
                 for wp in &waypoints {
-                    if e_stop.load(Ordering::Acquire) && cmd.abort_on_reflex {
+                    if e_stop.load(Ordering::Acquire) {
                         return Ok(());
                     }
                     if deadline.is_some_and(|dl| Instant::now() > dl) {
                         return Ok(()); // `CommandRunner` emits `Timeout`!
+                    }
+                    // Re-check active window mid-trajectory so switching to a banking/password app halts immediately!
+                    let live_title = b.active_window_title();
+                    if ultron_connector::consent::is_sensitive_window_title(live_title.as_deref())
+                        && !cmd.human_confirmed
+                    {
+                        return Err("privacy_masked_mid_trajectory".to_string());
                     }
                     b.move_to_waypoint(*wp)?;
                     executed_steps += 1;
@@ -162,9 +188,7 @@ impl ManipulatorOrgan {
             || {
                 let b = backend_cell.try_borrow().ok()?;
                 let actual = b.read_pose().ok()?;
-                let err = ((actual.x - clamped_goal.x).powi(2)
-                    + (actual.y - clamped_goal.y).powi(2))
-                .sqrt();
+                let err = ((actual.x - goal.x).powi(2) + (actual.y - goal.y).powi(2)).sqrt();
                 if err <= tol {
                     Some(format!("pose:{:.1},{:.1}:err={:.2}", actual.x, actual.y, err))
                 } else {

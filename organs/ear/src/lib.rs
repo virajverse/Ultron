@@ -98,8 +98,26 @@ impl EarOrgan {
         let ts = now_unix_ns();
         self.last_shm_error = None;
 
-        // 1. Consent gate FIRST — denied/masked raw audio NEVER touches media ring!
-        match self.link.check_capture_consent(CapabilityKey::MicAmbient, None) {
+        // 1. Consent gate FIRST using live `intra.context` + `mask_screen_and_ocr`!
+        let coup = self.link.coupling_now(intra);
+        if coup.mask_screen_and_ocr {
+            let obs = self.link.build_absent_observation(
+                "audio_field",
+                &self.channel_name,
+                CapabilityKey::MicAmbient,
+                "Occluded",
+                "privacy_masked",
+                "wasapi_pcm",
+                ts,
+                false,
+            );
+            return Ok((None, VadState::Silence, obs));
+        }
+        match self.link.check_capture_consent_in_context(
+            CapabilityKey::MicAmbient,
+            intra.context,
+            None,
+        ) {
             PrivacyCheck::Permitted => {}
             PrivacyCheck::Masked {
                 channel_health,
@@ -133,14 +151,18 @@ impl EarOrgan {
         }
 
         // 2. Permitted -> Cochlea DSP + VAD + media ring (surface errors honestly).
-        let coup = self.link.coupling_now(intra);
         let feat = self.cochlea.analyze_pcm_i16_le(mono_pcm_le)?;
         let vad_state = self.vad.classify(&feat, coup.mic_duck_threshold_db);
 
-        if let Err(e) = self
-            .link
-            .publish_raw_media(MsgType::PcmAudio, 2, ts, mono_pcm_le)
-        {
+        if let Err(e) = self.link.publish_raw_media(
+            CapabilityKey::MicAmbient,
+            intra.context,
+            None,
+            MsgType::PcmAudio,
+            2,
+            ts,
+            mono_pcm_le,
+        ) {
             self.last_shm_error = Some(e);
         }
 
@@ -155,7 +177,7 @@ impl EarOrgan {
         let mel_mean = feat.mel_log_bands.iter().sum::<f64>() / feat.mel_log_bands.len().max(1) as f64;
         let az_json = azimuth_rad.map(json_num).unwrap_or_else(|| "null".to_string());
         let features = format!(
-            "{{\"vad_state\":{},\"rms_db\":{},\"noise_floor_db\":{},\"zcr\":{},\"mel_energy_mean\":{},\"centroid_hz\":{},\"dominant_freq_hz\":{},\"speech_band_ratio\":{},\"spectral_flatness\":{},\"clip_count\":{},\"aec_active\":{},\"ambient_bucket\":{},\"azimuth_rad\":{},\"elevation_rad\":null}}",
+            "{{\"vad_state\":{},\"rms_db\":{},\"noise_floor_db\":{},\"zcr\":{},\"mel_energy_mean\":{},\"centroid_hz\":{},\"dominant_freq_hz\":{},\"speech_band_ratio\":{},\"spectral_flatness\":{},\"clip_count\":{},\"ducking_active\":{},\"ambient_bucket\":{},\"azimuth_rad\":{},\"elevation_rad\":null}}",
             json_escape(vad_state.as_str()),
             json_num(feat.rms_db),
             json_num(feat.noise_floor_db),

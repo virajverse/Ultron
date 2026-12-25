@@ -29,6 +29,7 @@ pub struct EdgeTtsPluginConfig {
     pub pitch: String,
     pub connect_timeout: Duration,
     pub read_timeout: Duration,
+    pub allow_non_loopback: bool,
 }
 
 impl EdgeTtsPluginConfig {
@@ -40,8 +41,21 @@ impl EdgeTtsPluginConfig {
             pitch: "+0Hz".to_string(),
             connect_timeout: Duration::from_millis(350),
             read_timeout: Duration::from_secs(10),
+            allow_non_loopback: false,
         }
     }
+}
+
+fn is_loopback_host_port(host_port: &str) -> bool {
+    let host = if let Some(rest) = host_port.strip_prefix('[') {
+        rest.split(']').next().unwrap_or("")
+    } else {
+        host_port.split(':').next().unwrap_or("")
+    };
+    matches!(
+        host.to_ascii_lowercase().as_str(),
+        "127.0.0.1" | "localhost" | "::1"
+    )
 }
 
 /// Decodes HTTP/1.1 `Transfer-Encoding: chunked` body bytes safely with a strict size cap.
@@ -84,6 +98,12 @@ pub fn fetch_edge_mp3(cfg: &EdgeTtsPluginConfig, text: &str) -> Result<Vec<u8>, 
         .trim_end_matches('/');
     if cfg.endpoint.trim().starts_with("https://") {
         return Err("HTTPS unsupported in zero-dep EdgeTtsPlugin".to_string());
+    }
+    if !cfg.allow_non_loopback && !is_loopback_host_port(clean) {
+        return Err(format!(
+            "refusing plaintext HTTP egress to non-loopback endpoint '{}'",
+            clean
+        ));
     }
     let addr: SocketAddr = clean
         .to_socket_addrs()
@@ -164,7 +184,9 @@ fn play_mp3_killable(
         .map_err(|e| (0, format!("ffplay unavailable: {}", e)))?;
 
     if let Some(mut stdin) = child.stdin.take() {
-        let _ = stdin.write_all(mp3_bytes);
+        stdin
+            .write_all(mp3_bytes)
+            .map_err(|e| (0, format!("ffplay stdin write failed: {}", e)))?;
         drop(stdin);
     }
     loop {
@@ -199,6 +221,8 @@ pub struct HybridMouthSynth {
     pub online_enabled: bool,
     pub privacy_sensitive: bool,
     pub last_backend_used: &'static str,
+    pub last_fallback_error: Option<String>,
+    last_actual_lightweight: bool,
     offline: WindowsSapiSynth,
 }
 
@@ -208,20 +232,25 @@ impl HybridMouthSynth {
             plugin: None,
             piper: None,
             online_enabled: false,
-            privacy_sensitive: false,
+            privacy_sensitive: true,
             last_backend_used: "none",
+            last_fallback_error: None,
+            last_actual_lightweight: false,
             offline: WindowsSapiSynth,
         }
     }
 
     pub fn with_optional_plugin(plugin: Option<EdgeTtsPluginConfig>) -> Self {
-        let enabled = plugin.is_some();
+        // Fail-closed defaults (`docs/07 §4.1`): online cloud egress stays OFF and privacy_sensitive
+        // stays TRUE until explicitly opted in by authorized operator policy!
         Self {
             plugin,
             piper: None,
-            online_enabled: enabled,
-            privacy_sensitive: false,
+            online_enabled: false,
+            privacy_sensitive: true,
             last_backend_used: "none",
+            last_fallback_error: None,
+            last_actual_lightweight: false,
             offline: WindowsSapiSynth,
         }
     }
@@ -250,7 +279,6 @@ impl HybridMouthSynth {
         lightweight: bool,
     ) -> Result<Option<Vec<u8>>, String> {
         if !self.should_try_online(lightweight) {
-            self.last_backend_used = "windows_sapi5_offline";
             return Ok(None);
         }
         let cfg = self.plugin.as_ref().expect("checked in should_try_online");
@@ -260,8 +288,17 @@ impl HybridMouthSynth {
 
 impl SpeechSynthesizer for HybridMouthSynth {
     fn supports_lightweight(&self) -> bool {
-        // When thermal/battery pressure sets lightweight=true, we really switch from online plugin -> offline SAPI5!
-        self.plugin.is_some() && self.online_enabled
+        // True when switching from online/neural TTS down to lightweight offline SAPI5!
+        (self.plugin.is_some() && self.online_enabled && !self.privacy_sensitive)
+            || self.piper.as_ref().is_some_and(PiperConfig::is_available)
+    }
+
+    fn last_outcome_meta(&self) -> (&'static str, Option<String>) {
+        (self.last_backend_used, self.last_fallback_error.clone())
+    }
+
+    fn last_used_lightweight(&self, _requested_lightweight: bool) -> bool {
+        self.last_actual_lightweight
     }
 
     fn speak(
@@ -271,45 +308,63 @@ impl SpeechSynthesizer for HybridMouthSynth {
         cancel_gen: &AtomicU64,
         expected_gen: u64,
     ) -> Result<u64, (u64, String)> {
+        self.last_backend_used = "none";
+        self.last_fallback_error = None;
+        self.last_actual_lightweight = false;
         if cancel_gen.load(Ordering::Acquire) != expected_gen {
             return Err((0, "cancelled_before_speak".to_string()));
         }
-        if let Ok(Some(mp3)) = self.try_fetch_online_mp3(text, lightweight) {
-            if cancel_gen.load(Ordering::Acquire) != expected_gen {
-                return Err((0, "barge_in_cancelled".to_string()));
-            }
-            match play_mp3_killable(&mp3, cancel_gen, expected_gen) {
-                Ok(ms) => {
+        let mut fallback_notes = Vec::new();
+        match self.try_fetch_online_mp3(text, lightweight) {
+            Ok(Some(mp3)) => {
+                if cancel_gen.load(Ordering::Acquire) != expected_gen {
                     self.last_backend_used = "edge_tts_plugin";
-                    return Ok(ms);
+                    return Err((0, "barge_in_cancelled".to_string()));
                 }
-                Err((ms, e)) if e.contains("cancelled") => {
-                    self.last_backend_used = "edge_tts_plugin";
-                    return Err((ms, e));
-                }
-                Err(_) => {
-                    // `ffplay` failed -> fall through seamlessly to offline SAPI5!
-                }
-            }
-        }
-        // Prefer local offline neural Piper VITS if downloaded; fall back to Windows SAPI5!
-        if let Some(ref pcfg) = self.piper {
-            if pcfg.is_available() {
-                let mut piper = PiperOfflineSynth::new(pcfg.clone());
-                match piper.speak(text, true, cancel_gen, expected_gen) {
+                match play_mp3_killable(&mp3, cancel_gen, expected_gen) {
                     Ok(ms) => {
-                        self.last_backend_used = "piper_vits_offline";
+                        self.last_backend_used = "edge_tts_plugin";
                         return Ok(ms);
                     }
                     Err((ms, e)) if e.contains("cancelled") => {
-                        self.last_backend_used = "piper_vits_offline";
+                        self.last_backend_used = "edge_tts_plugin";
                         return Err((ms, e));
                     }
-                    Err(_) => {}
+                    Err((_, e)) => fallback_notes.push(format!("edge_play:{}", e)),
+                }
+            }
+            Ok(None) => {}
+            Err(e) => fallback_notes.push(format!("edge_fetch:{}", e)),
+        }
+        // Under thermal/battery lightweight pressure, skip CPU-heavy ONNX Piper straight to SAPI5!
+        if !lightweight {
+            if let Some(ref pcfg) = self.piper {
+                if pcfg.is_available() {
+                    let mut piper = PiperOfflineSynth::new(pcfg.clone());
+                    match piper.speak(text, false, cancel_gen, expected_gen) {
+                        Ok(ms) => {
+                            self.last_backend_used = "piper_vits_offline";
+                            self.last_actual_lightweight = false;
+                            if !fallback_notes.is_empty() {
+                                self.last_fallback_error = Some(fallback_notes.join("; "));
+                            }
+                            return Ok(ms);
+                        }
+                        Err((ms, e)) if e.contains("cancelled") => {
+                            self.last_backend_used = "piper_vits_offline";
+                            return Err((ms, e));
+                        }
+                        Err((_, e)) => fallback_notes.push(format!("piper:{}", e)),
+                    }
                 }
             }
         }
+        let res = self.offline.speak(text, true, cancel_gen, expected_gen);
         self.last_backend_used = "windows_sapi5_offline";
-        self.offline.speak(text, true, cancel_gen, expected_gen)
+        self.last_actual_lightweight = res.is_ok();
+        if !fallback_notes.is_empty() {
+            self.last_fallback_error = Some(fallback_notes.join("; "));
+        }
+        res
     }
 }

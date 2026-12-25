@@ -113,6 +113,9 @@ fn test_mouth_no_self_cancel_fifo_priority_honest_lightweight_and_panic_guard() 
                         let _ = sock.read(&mut buf);
                         let _ = sock.write_all(&resp_bytes);
                         let _ = sock.flush();
+                        let _ = sock.shutdown(std::net::Shutdown::Write);
+                        // Drain/ignore client close so Windows TCP doesn't emit RST (10053) mid-read.
+                        let _ = sock.read(&mut buf);
                     }
                     Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
                         std::thread::sleep(std::time::Duration::from_millis(5));
@@ -124,10 +127,11 @@ fn test_mouth_no_self_cancel_fifo_priority_honest_lightweight_and_panic_guard() 
         (addr, hits, stop, th)
     };
 
-    // 1. Privacy sensitive + runtime disabled MUST send ZERO TCP connections to the server!
+    // 1. Fail-closed defaults MUST block network, privacy, AND non-loopback HTTP!
     let (addr_p, hits_p, stop_p, th_p) = spawn_once(b"HTTP/1.1 500 Err\r\nContent-Length: 0\r\n\r\n".to_vec());
     let mut hybrid = HybridMouthSynth::with_optional_plugin(Some(EdgeTtsPluginConfig::local_default(&addr_p)));
-    hybrid.privacy_sensitive = true;
+    assert!(!hybrid.online_enabled, "cloud TTS MUST default fail-closed to false!");
+    assert!(hybrid.privacy_sensitive, "privacy_sensitive MUST default fail-closed to true!");
     assert!(hybrid.try_fetch_online_mp3("OTP 9999", false).unwrap().is_none());
     hybrid.privacy_sensitive = false;
     hybrid.set_online_enabled(false);
@@ -137,6 +141,12 @@ fn test_mouth_no_self_cancel_fifo_priority_honest_lightweight_and_panic_guard() 
     assert_eq!(hits_p.load(Ordering::Acquire), 0, "private or disabled call MUST NOT hit server!");
     stop_p.store(true, Ordering::Release);
     let _ = th_p.join();
+
+    // Non-loopback plaintext HTTP rejected!
+    let mut bad_remote = HybridMouthSynth::with_optional_plugin(Some(EdgeTtsPluginConfig::local_default("example.com:5050")));
+    bad_remote.privacy_sensitive = false;
+    bad_remote.set_online_enabled(true);
+    assert!(bad_remote.try_fetch_online_mp3("secret", false).is_err());
 
     // 2. Re-enable -> `HTTP 200` + `0-byte` chunked body (`server.js:146` bug) returns Err!
     let (addr_z, hits_z, stop_z, th_z) = spawn_once(

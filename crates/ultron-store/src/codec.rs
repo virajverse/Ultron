@@ -20,7 +20,7 @@ use ultron_contracts::{
 };
 use ultron_core::InnatePriors;
 
-pub const FORMAT_VERSION: u32 = 2;
+pub const FORMAT_VERSION: u32 = 3;
 pub const LEGACY_FORMAT_VERSION: u32 = 1;
 pub const MAX_FRAME_BYTES: usize = 16 * 1024 * 1024;
 const MAX_COLLECTION_LEN: usize = 1_000_000;
@@ -623,6 +623,7 @@ impl Encoder {
                 health,
                 modalities,
                 primitives,
+                primitive_meta,
             } => {
                 self.write_u8(20);
                 self.write_str(body_id.as_str())?;
@@ -635,6 +636,15 @@ impl Encoder {
                 });
                 self.write_vec(modalities, |e, s| e.write_str(s))?;
                 self.write_vec(primitives, |e, s| e.write_str(s))?;
+                self.write_vec(primitive_meta, |e, (name, rev, tags)| {
+                    e.write_str(name)?;
+                    e.write_u8(match rev {
+                        ReversibilityClass::Reversible => 0,
+                        ReversibilityClass::PartiallyReversible => 1,
+                        ReversibilityClass::Irreversible => 2,
+                    });
+                    e.write_vec(tags, |e2, t| e2.write_str(t))
+                })?;
             }
             KernelEvent::ConceptStatsObserved { features } => {
                 self.write_u8(21);
@@ -1092,16 +1102,16 @@ impl<'a> Decoder<'a> {
     fn read_evolved_snapshot(&mut self) -> Result<EvolvedPolicySnapshot, PortError> {
         let mut attention_weights = [0.0f64; 4];
         for slot in &mut attention_weights {
-            *slot = self.read_f64()?;
+            *slot = self.read_finite_f64()?;
         }
         Ok(EvolvedPolicySnapshot {
             attention_weights,
-            curiosity_weight: self.read_f64()?,
-            passive_observation_weight: self.read_f64()?,
-            staleness_threshold: self.read_f64()?,
-            min_grounding_score: self.read_f64()?,
-            ambiguity_margin: self.read_f64()?,
-            commit_floor: self.read_f64()?,
+            curiosity_weight: self.read_finite_f64()?,
+            passive_observation_weight: self.read_finite_f64()?,
+            staleness_threshold: self.read_finite_f64()?,
+            min_grounding_score: self.read_finite_f64()?,
+            ambiguity_margin: self.read_finite_f64()?,
+            commit_floor: self.read_finite_f64()?,
             generation: self.read_u64()?,
         })
     }
@@ -1327,20 +1337,20 @@ impl<'a> Decoder<'a> {
             17 => {
                 let domain_key = self.read_str()?;
                 let predictions_count = self.read_u64()?;
-                let cumulative_stated_confidence = self.read_f64()?;
-                let cumulative_verified_success = self.read_f64()?;
-                let cumulative_brier = self.read_f64()?;
+                let cumulative_stated_confidence = self.read_finite_f64()?;
+                let cumulative_verified_success = self.read_finite_f64()?;
+                let cumulative_brier = self.read_finite_f64()?;
                 let mut bin_counts = [0u64; 10];
                 let mut bin_conf_sum = [0.0f64; 10];
                 let mut bin_acc_sum = [0.0f64; 10];
                 for i in 0..10 {
                     bin_counts[i] = self.read_u64()?;
-                    bin_conf_sum[i] = self.read_f64()?;
-                    bin_acc_sum[i] = self.read_f64()?;
+                    bin_conf_sum[i] = self.read_finite_f64()?;
+                    bin_acc_sum[i] = self.read_finite_f64()?;
                 }
-                let cusum_pos = self.read_f64()?;
+                let cusum_pos = self.read_finite_f64()?;
                 let (cusum_neg, ema_gap) = if self.format_version >= 2 {
-                    (self.read_f64()?, self.read_f64()?)
+                    (self.read_finite_f64()?, self.read_finite_f64()?)
                 } else {
                     let avg = if predictions_count > 0 {
                         (cumulative_stated_confidence - cumulative_verified_success)
@@ -1439,19 +1449,48 @@ impl<'a> Decoder<'a> {
                 rules_merged: self.read_usize()?,
                 trigger_backlog_score: self.read_f64()?,
             }),
-            20 => Ok(KernelEvent::BodyCapabilityUpdated {
-                body_id: BodyId::new(self.read_str()?),
-                origin_label: self.read_str()?,
-                trust_tier: self.read_reliability()?,
-                health: match self.read_u8()? {
+            20 => {
+                let body_id = BodyId::new(self.read_str()?);
+                let origin_label = self.read_str()?;
+                let trust_tier = self.read_reliability()?;
+                let health = match self.read_u8()? {
                     0 => BodyHealth::Ready,
                     1 => BodyHealth::Degraded,
                     2 => BodyHealth::Unavailable,
                     other => return Err(err(format!("invalid BodyHealth tag {}", other))),
-                },
-                modalities: self.read_vec(|d| d.read_str())?,
-                primitives: self.read_vec(|d| d.read_str())?,
-            }),
+                };
+                let modalities = self.read_vec(|d| d.read_str())?;
+                let primitives = self.read_vec(|d| d.read_str())?;
+                let primitive_meta = if self.format_version >= 3 {
+                    self.read_vec(|d| {
+                        let name = d.read_str()?;
+                        let rev = match d.read_u8()? {
+                            0 => ReversibilityClass::Reversible,
+                            1 => ReversibilityClass::PartiallyReversible,
+                            2 => ReversibilityClass::Irreversible,
+                            other => {
+                                return Err(err(format!(
+                                    "invalid ReversibilityClass tag {}",
+                                    other
+                                )));
+                            }
+                        };
+                        let tags = d.read_vec(|d2| d2.read_str())?;
+                        Ok((name, rev, tags))
+                    })?
+                } else {
+                    Vec::new()
+                };
+                Ok(KernelEvent::BodyCapabilityUpdated {
+                    body_id,
+                    origin_label,
+                    trust_tier,
+                    health,
+                    modalities,
+                    primitives,
+                    primitive_meta,
+                })
+            }
             21 => Ok(KernelEvent::ConceptStatsObserved {
                 features: self.read_feature_map()?,
             }),

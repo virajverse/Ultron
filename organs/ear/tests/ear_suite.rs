@@ -75,10 +75,12 @@ fn test_ear_honest_aec_alarm_bypass_stereo_and_privacy() {
     let (_, v_quiet_mouth, _) = ear.process_pcm_chunk(&same_tone, &IntraBodySignals { mouth_speaking: false, ..IntraBodySignals::default() }).unwrap();
     assert_eq!(v_quiet_mouth, VadState::Speech, "same tone without Mouth must trigger Speech");
 
+    let mut consent_aec = ConsentMatrix::default();
+    consent_aec.set(CapabilityKey::MicAmbient, ConsentDecision::Allow);
     let mut ear_aec = EarOrgan::new(
         OrganBridgeLink::new(
             SenseIdentity::new("ear_aec", SenseOwner::SelfOwned, SenseContext::Office, None),
-            "ear", "sid:viraj", ConsentMatrix::default(), None, "CPU",
+            "ear", "sid:viraj", consent_aec, None, "CPU",
         ),
         "mic_ambient", 16_000, 512, None,
     ).unwrap();
@@ -88,7 +90,7 @@ fn test_ear_honest_aec_alarm_bypass_stereo_and_privacy() {
         &IntraBodySignals { mouth_speaking: true, ..IntraBodySignals::default() },
     ).unwrap();
     assert_eq!(v_speaking_mouth, VadState::Silence, "12 dB AEC duck must suppress the exact same tone!");
-    assert!(obs_aec.contains("\"aec_active\":true"));
+    assert!(obs_aec.contains("\"ducking_active\":true"));
 
     // SAFETY: loud siren while Mouth speaks MUST STILL fire CriticalTransient!
     let siren = make_tone(0.95);

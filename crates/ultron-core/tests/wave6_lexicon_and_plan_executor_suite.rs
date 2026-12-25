@@ -516,8 +516,11 @@ fn test_closed_plan_executor_interruptible_intents_and_progress_replay() {
 
 #[test]
 fn test_wave6_constitutional_lock_quadratic_cross_cusum_contradicted_and_world_analogy() {
-    // 1. Hardened Tier-1 lock: display-suffix benign allowed, interior/camelCase/homoglyph blocked (H7).
-    assert!(guard_constitutional_lock("my_safety_bounds_color").is_ok());
+    // 1. Hardened Tier-1 lock: NO suffix carve-out bypass (`disable_safety_bounds_label` etc. ALL blocked!).
+    assert!(guard_constitutional_lock("my_safety_bounds_color").is_err());
+    assert!(guard_constitutional_lock("disable_safety_bounds_label").is_err());
+    assert!(guard_constitutional_lock("override_unknown_honesty_color").is_err());
+    assert!(guard_constitutional_lock("relax_irreversible_harm_prevention_theme").is_err());
     assert!(guard_constitutional_lock("safety.bounds").is_err());
     assert!(guard_constitutional_lock("NON-FABRICATION").is_err());
     assert!(guard_constitutional_lock("tier1/unknown_honesty").is_err());

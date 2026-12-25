@@ -251,7 +251,7 @@ fn test_contradiction_preservation_high_stakes_pause_and_resolution() {
     );
     assert_eq!(
         after.entities.get(&EntityId::new("door_1")).unwrap().status,
-        EpistemicStatus::Verified
+        EpistemicStatus::Observed
     );
 
     // Replay restores contradiction resolution cleanly.
@@ -606,7 +606,7 @@ fn test_anytime_wait_intent_correlation_calibration_and_multi_body_self() {
         .any(|(name, reason)| name == "blocked_action" && reason.contains("unsafe_test")));
 
     // Overconfident calibration raises required floor!
-    let base_floor = brain.priors.autonomous_commit_confidence_floor;
+    let base_floor = brain.priors().autonomous_commit_confidence_floor;
     let _ = brain.learn_from_passive_observation(
         MonotonicTick(6),
         "cal_dom",

@@ -81,19 +81,41 @@ impl OrganBridgeLink {
         capability: CapabilityKey,
         active_window_title: Option<&str>,
     ) -> PrivacyCheck {
-        self.consent
-            .check_capture(capability, self.identity.context, active_window_title)
+        self.check_capture_consent_in_context(
+            capability,
+            self.identity.context,
+            active_window_title,
+        )
     }
 
-    /// Publishes raw media bytes onto the local in-process media ring using strict `ULTF` framing.
-    /// Callers MUST invoke `check_capture_consent(...) == PrivacyCheck::Permitted` first!
+    pub fn check_capture_consent_in_context(
+        &self,
+        capability: CapabilityKey,
+        context: ultron_connector::registry::SenseContext,
+        active_window_title: Option<&str>,
+    ) -> PrivacyCheck {
+        self.consent
+            .check_capture(capability, context, active_window_title)
+    }
+
+    /// Publishes raw media bytes onto the local in-process media ring ONLY after enforcing
+    /// consent/privacy in the live context (never comment-only honor system!).
     pub fn publish_raw_media(
         &self,
+        capability: CapabilityKey,
+        context: ultron_connector::registry::SenseContext,
+        active_window_title: Option<&str>,
         msg_type: MsgType,
         stream_id: u32,
         capture_unix_ns: u64,
         payload: &[u8],
     ) -> Result<Option<u64>, String> {
+        match self.check_capture_consent_in_context(capability, context, active_window_title) {
+            PrivacyCheck::Permitted => {}
+            PrivacyCheck::Masked { reason, .. } | PrivacyCheck::Denied { reason } => {
+                return Err(format!("media ring write blocked by privacy/consent: {}", reason));
+            }
+        }
         let Some(ref ring) = self.media_ring else {
             return Ok(None);
         };
@@ -171,7 +193,7 @@ impl OrganBridgeLink {
         };
         let prio = if priority_critical { "critical" } else { "normal" };
         format!(
-            "{{\"body_id\":{},\"owner\":{},\"context\":{},\"session_id\":{},\"connector_instance_id\":{},\"entity_id\":{},\"entity_key\":{},\"channel\":{},\"channel_health\":{},\"priority\":{},\"payload_type\":\"absent_signal\",\"reason\":{},\"capture_clock\":{},\"capture_unix_ns\":{},\"delivery_latency_estimate\":{},\"delivery_latency_ms\":{},\"confidence\":null,\"provenance\":{}}}",
+            "{{\"body_id\":{},\"owner\":{},\"context\":{},\"session_id\":{},\"connector_instance_id\":{},\"entity_id\":{},\"entity_key\":{},\"channel\":{},\"channel_health\":{},\"priority\":{},\"payload_type\":\"absent_signal\",\"reason\":{},\"absent_reason\":{},\"capture_clock\":{},\"capture_unix_ns\":{},\"delivery_latency_estimate\":{},\"delivery_latency_ms\":{},\"confidence\":null,\"provenance\":{}}}",
             json_escape(&self.identity.body_id),
             json_escape(&self.identity.owner.as_tag()),
             json_escape(self.identity.context.as_str()),
@@ -182,6 +204,7 @@ impl OrganBridgeLink {
             json_escape(channel),
             json_escape(channel_health),
             json_escape(prio),
+            json_escape(reason),
             json_escape(reason),
             self.time_sync.last_server_tick,
             capture_unix_ns,

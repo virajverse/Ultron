@@ -101,7 +101,7 @@ pub struct PlanExecutionCursor {
 /// The complete pure, `#![no_std]`, zero-dependency ULTRON Brain Kernel.
 #[derive(Clone, Debug)]
 pub struct BrainKernel {
-    pub priors: InnatePriors,
+    priors: InnatePriors,
     self_locus: SelfLocus,
     identity: IdentityProfile,
     world: SingleWorld,
@@ -141,6 +141,11 @@ impl BrainKernel {
     /// Day-0 cold-start initialization (`docs/01 §3.6`): zero domain facts, zero memories,
     /// strictly the 4 innate priors + invariant content-free `SelfId`.
     pub fn genesis(self_id: SelfId, priors: InnatePriors) -> Result<(Self, StampedEvent), KernelError> {
+        if !priors.epistemic_honesty_baseline || !priors.tier_one_safety_and_integrity_locked {
+            return Err(KernelError::TierOneConstraintViolation(
+                "cannot initialize BrainKernel with unlocked Tier-1 constitutional priors".to_string(),
+            ));
+        }
         let (self_locus, init_ev) = SelfLocus::initialize(self_id)?;
         let stamped = StampedEvent {
             seq: CausalSeq(1),
@@ -330,6 +335,12 @@ impl BrainKernel {
         bytes: &[u8],
         priors: InnatePriors,
     ) -> Result<Self, ultron_contracts::PortError> {
+        if !priors.epistemic_honesty_baseline || !priors.tier_one_safety_and_integrity_locked {
+            return Err(ultron_contracts::PortError {
+                adapter: "ultron-core".into(),
+                detail: "cannot restore BrainKernel with unlocked Tier-1 constitutional priors".into(),
+            });
+        }
         let mut d = ultron_contracts::BinDecoder::new(bytes);
         let self_id = SelfId::new(d.read_str()?);
         let (self_locus, _) = SelfLocus::initialize(self_id).map_err(|e| ultron_contracts::PortError {
@@ -567,6 +578,10 @@ impl BrainKernel {
 
     pub fn self_id(&self) -> &SelfId {
         self.self_locus.id()
+    }
+
+    pub fn priors(&self) -> &InnatePriors {
+        &self.priors
     }
 
     pub fn identity(&self) -> &IdentityProfile {
@@ -2054,20 +2069,34 @@ impl BrainKernel {
             let is_planned = planned_next.as_deref() == Some(prim.as_str())
                 || mcts_preferred.as_deref() == Some(prim.as_str());
             let is_best_experiment = experiment_action.as_deref() == Some(prim.as_str());
-            let is_probe = (!is_planned && state_samples < 3) || is_best_experiment;
+            let (reversibility, prim_tags) = snap
+                .bodies
+                .values()
+                .filter(|b| b.health == ultron_contracts::BodyHealth::Ready)
+                .find_map(|b| b.primitive_meta.get(prim))
+                .cloned()
+                // Fail closed: if a primitive lacks advertised reversibility metadata, treat as Irreversible!
+                .unwrap_or((ReversibilityClass::Irreversible, Vec::new()));
+            let harm = match reversibility {
+                ReversibilityClass::Reversible => 0.05,
+                ReversibilityClass::PartiallyReversible => 0.25,
+                ReversibilityClass::Irreversible => 0.75,
+            };
+            let is_probe = reversibility == ReversibilityClass::Reversible
+                && ((!is_planned && state_samples < 3) || is_best_experiment);
             cands.push(ActionCandidate {
                 action_name: prim.clone(),
                 target_summary: "autonomous".to_string(),
                 required_primitive: Some(prim.clone()),
-                context_tags: Vec::new(),
+                context_tags: prim_tags,
                 observed_features: current_features.clone(),
-                reversibility: ReversibilityClass::Reversible,
+                reversibility,
                 estimated_effort: if is_planned || is_best_experiment {
                     0.10
                 } else {
                     0.20
                 },
-                estimated_harm_severity: 0.05,
+                estimated_harm_severity: harm,
                 tier_one_violations: Vec::new(),
                 is_epistemic_probe: is_probe,
                 is_wait_inaction: false,
@@ -2269,7 +2298,8 @@ impl BrainKernel {
 
         let mut obs_conf = match obs.measurement_confidence {
             ReliabilityOrUnknown::Calibrated(r) => r,
-            ReliabilityOrUnknown::Unknown => Reliability::new(0.25).unwrap_or(Reliability::ZERO),
+            // Canon (`docs/01 §3.3`, `03 §5.1`, `05 §2.2`): never coerce Unknown to a nominal 0.25 certainty!
+            ReliabilityOrUnknown::Unknown => Reliability::ZERO,
         };
         if let Some(tier) = max_body_conf {
             if obs_conf.get() > tier.get() {
@@ -3296,7 +3326,17 @@ impl BrainKernel {
         let commit_floor = self
             .metacognition
             .adjusted_commit_floor(domain_key, self.priors.autonomous_commit_confidence_floor);
-        let preferred_body = snap.ready_bodies().first().map(|b| b.body_id.clone());
+        let preferred_body = filtered_evaluated
+            .iter()
+            .filter(|(c, _, val)| !c.is_wait_inaction && val.tier_one_passed)
+            .max_by(|a, b| a.2.utility_score.total_cmp(&b.2.utility_score))
+            .and_then(|(c, _, _)| c.required_primitive.as_deref())
+            .and_then(|req_prim| {
+                snap.ready_bodies()
+                    .into_iter()
+                    .find(|b| b.primitives.iter().any(|p| p == req_prim))
+                    .map(|b| b.body_id.clone())
+            });
 
         let mut decision_out = self.decision.decide(
             tick,

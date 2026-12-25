@@ -40,8 +40,8 @@ pub fn prepare_inbound_for_mind(candidate: &LanguageInboundCandidate) -> Inbound
     InboundProposal {
         surface_text: candidate.surface_text.clone(),
         candidate_tokens: tokens,
-        // External statements NEVER bypass Mind verification!
-        treat_as_unverified_hypothesis: candidate.is_external_claim,
+        // External statements crossing the boundary NEVER bypass Mind verification (`docs/03 §4.2`, `docs/06 §5.15`)!
+        treat_as_unverified_hypothesis: true,
         ambiguity_markers: candidate.ambiguity_markers.clone(),
         is_question: candidate.is_question,
         encoding_confidence: candidate.encoding_confidence,

@@ -1,6 +1,7 @@
 //! `ultron_pair` — Generates a real OS-CSPRNG 32-byte (`64` hex char) body secret using
 //! Windows `BCryptGenRandom` and optionally registers it with `ultron-runtime` via operator Bearer.
 
+use ultron_connector::json::json_escape;
 use ultron_connector::transport::{ConnectorTransport, HttpAuthConfig, HttpJsonV1Transport};
 use ultron_win32_bridge::csprng::csprng_secret_hex_32;
 
@@ -57,8 +58,10 @@ fn main() {
             }
         };
         let payload = format!(
-            "{{\"body_id\":\"{}\",\"kid\":\"{}\",\"secret_hex\":\"{}\"}}",
-            body_id, kid, secret_hex
+            "{{\"body_id\":{},\"kid\":{},\"secret_hex\":{}}}",
+            json_escape(&body_id),
+            json_escape(&kid),
+            json_escape(&secret_hex)
         );
         match client.post_json("/body/auth/register", &payload) {
             Ok(resp) if resp.status == 200 => {

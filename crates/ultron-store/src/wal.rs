@@ -576,9 +576,9 @@ fn validate_wal_header(hdr: &[u8; WAL_HEADER_LEN]) -> Result<u32, PortError> {
         return Err(wal_err("invalid WAL magic bytes"));
     }
     let ver = u32::from_le_bytes([hdr[8], hdr[9], hdr[10], hdr[11]]);
-    if ver != FORMAT_VERSION && ver != LEGACY_FORMAT_VERSION {
+    if ver != FORMAT_VERSION && ver != 2 && ver != LEGACY_FORMAT_VERSION {
         return Err(wal_err(format!(
-            "unsupported WAL format version {} (expected {} or {})",
+            "unsupported WAL format version {} (expected {}, 2, or {})",
             ver, LEGACY_FORMAT_VERSION, FORMAT_VERSION
         )));
     }

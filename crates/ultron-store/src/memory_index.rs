@@ -45,6 +45,7 @@ pub enum MemoryDocKind {
     Principle = 4,
     Contradiction = 5,
     Fault = 6,
+    Goal = 7,
 }
 
 impl MemoryDocKind {
@@ -57,6 +58,7 @@ impl MemoryDocKind {
             MemoryDocKind::Principle => "principle",
             MemoryDocKind::Contradiction => "contradiction",
             MemoryDocKind::Fault => "fault",
+            MemoryDocKind::Goal => "goal",
         }
     }
 
@@ -79,6 +81,7 @@ impl MemoryDocKind {
             4 => Ok(MemoryDocKind::Principle),
             5 => Ok(MemoryDocKind::Contradiction),
             6 => Ok(MemoryDocKind::Fault),
+            7 => Ok(MemoryDocKind::Goal),
             other => Err(idx_err(format!("invalid MemoryDocKind tag {}", other))),
         }
     }
@@ -571,7 +574,7 @@ fn extract_indexable(ev: &StampedEvent) -> Option<(MemoryDocKind, String, String
             rationale,
             ..
         } => Some((
-            MemoryDocKind::Principle,
+            MemoryDocKind::Goal,
             goal_id.as_str().to_string(),
             format!("{:?}", state),
             format!("goal={} rationale={}", summary, rationale),

@@ -82,6 +82,10 @@ impl HttpJsonV1Transport {
         })
     }
 
+    pub fn current_nonce(&self) -> u64 {
+        self.nonce.load(Ordering::Acquire)
+    }
+
     pub fn set_hmac_key(&mut self, kid: Option<String>, secret: Vec<u8>) {
         if let Some(ref mut a) = self.auth {
             a.key_id = kid;
@@ -249,17 +253,41 @@ impl HttpJsonV1Transport {
         self.post_json("/observe", body)
     }
 
+    fn body_id_query_suffix(&self) -> String {
+        if let Some(ref auth) = self.auth {
+            let bid = auth.body_id.trim();
+            if !bid.is_empty() {
+                let mut enc = String::with_capacity(bid.len());
+                for b in bid.bytes() {
+                    if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'~') {
+                        enc.push(b as char);
+                    } else {
+                        enc.push('%');
+                        enc.push_str(&format!("{:02X}", b));
+                    }
+                }
+                return format!("&body_id={}", enc);
+            }
+        }
+        String::new()
+    }
+
     pub fn poll_intents(&self, limit: usize) -> Result<TransportResponse, String> {
-        let path = format!("/intents/poll?limit={}", limit.clamp(1, 64));
+        let path = format!(
+            "/intents/poll?limit={}{}",
+            limit.clamp(1, 64),
+            self.body_id_query_suffix()
+        );
         self.get(&path, self.read_timeout)
     }
 
     /// Push/long-poll route waking immediately (`<5 ms` localhost) on intent, comm, or abort.
     pub fn wait_intents(&self, limit: usize, timeout_ms: u64) -> Result<TransportResponse, String> {
         let path = format!(
-            "/intents/wait?timeout_ms={}&limit={}",
+            "/intents/wait?timeout_ms={}&limit={}{}",
             timeout_ms.min(25_000),
-            limit.clamp(1, 64)
+            limit.clamp(1, 64),
+            self.body_id_query_suffix()
         );
         self.get(
             &path,

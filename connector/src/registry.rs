@@ -250,10 +250,22 @@ impl BodyProfile {
             .and_then(JsonVal::as_obj)
             .ok_or("missing thermal_limits_c")?;
         let thermal_limits_c = ThermalLimitsC {
-            warm: t.get("warm").and_then(JsonVal::as_f64).unwrap_or(70.0),
-            hot: t.get("hot").and_then(JsonVal::as_f64).unwrap_or(78.0),
-            critical: t.get("critical").and_then(JsonVal::as_f64).unwrap_or(85.0),
-            emergency: t.get("emergency").and_then(JsonVal::as_f64).unwrap_or(92.0),
+            warm: t
+                .get("warm")
+                .and_then(JsonVal::as_f64)
+                .ok_or("missing thermal_limits_c.warm")?,
+            hot: t
+                .get("hot")
+                .and_then(JsonVal::as_f64)
+                .ok_or("missing thermal_limits_c.hot")?,
+            critical: t
+                .get("critical")
+                .and_then(JsonVal::as_f64)
+                .ok_or("missing thermal_limits_c.critical")?,
+            emergency: t
+                .get("emergency")
+                .and_then(JsonVal::as_f64)
+                .ok_or("missing thermal_limits_c.emergency")?,
         };
         let mut max_fps_by_tier = BTreeMap::new();
         if let Some(m) = o.get("max_fps_by_tier").and_then(JsonVal::as_obj) {
@@ -290,12 +302,12 @@ impl BodyProfile {
             default_context: o
                 .get("default_context")
                 .and_then(JsonVal::as_str)
-                .unwrap_or("office")
+                .ok_or("missing default_context")?
                 .to_string(),
             auth_mode: o
                 .get("auth_mode")
                 .and_then(JsonVal::as_str)
-                .unwrap_or("hmac_sha256")
+                .ok_or("missing auth_mode")?
                 .to_string(),
             consent_defaults,
         })

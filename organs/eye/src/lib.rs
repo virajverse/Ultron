@@ -50,11 +50,26 @@ impl EyeOrgan {
         let ts = now_unix_ns();
         self.last_shm_error = None;
 
-        // 1. Consent & privacy gate FIRST — before touching media ring OR leaking lens state!
-        match self
-            .link
-            .check_capture_consent(capability, active_window_title.as_deref())
-        {
+        // 1. Consent & privacy gate FIRST using live `intra.context` + `mask_screen_and_ocr`!
+        let coup = self.link.coupling_now(intra);
+        if coup.mask_screen_and_ocr {
+            let obs = self.link.build_absent_observation(
+                "visual_field",
+                &self.channel_name,
+                capability,
+                "Occluded",
+                "privacy_masked",
+                "raw_frame",
+                ts,
+                false,
+            );
+            return Ok((None, obs));
+        }
+        match self.link.check_capture_consent_in_context(
+            capability,
+            intra.context,
+            active_window_title.as_deref(),
+        ) {
             PrivacyCheck::Permitted => {}
             PrivacyCheck::Masked {
                 channel_health,
@@ -88,23 +103,35 @@ impl EyeOrgan {
         }
 
         // 2. Permitted -> run Retina DSP & publish to media ring (surface error honestly).
-        let coup = self.link.coupling_now(intra);
         let summary = self.retina.process(
             img,
             coup.camera_blur_health_threshold * 0.01,
             self.motion_cell_threshold,
         )?;
-        if let Err(e) = self.link.publish_raw_media(MsgType::TensorBlob, 1, ts, img.data) {
+        if let Err(e) = self.link.publish_raw_media(
+            capability,
+            intra.context,
+            active_window_title.as_deref(),
+            MsgType::TensorBlob,
+            1,
+            ts,
+            img.data,
+        ) {
             self.last_shm_error = Some(e);
         }
 
         if summary.is_occluded {
+            let reason = if capability == CapabilityKey::ScreenCapture {
+                "solid_uniform_frame"
+            } else {
+                "lens_occluded_or_solid_cover"
+            };
             let obs = self.link.build_absent_observation(
                 "visual_field",
                 &self.channel_name,
                 capability,
                 "Occluded",
-                "lens_occluded_or_solid_cover",
+                reason,
                 "raw_frame",
                 ts,
                 false,

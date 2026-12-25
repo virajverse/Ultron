@@ -168,7 +168,9 @@ impl Default for ConsentMatrix {
         for cap in CapabilityKey::ALL {
             let def = match cap {
                 CapabilityKey::IrreversibleActuation => ConsentDecision::Deny,
-                CapabilityKey::SpeakerTts | CapabilityKey::MicAmbient => ConsentDecision::Allow,
+                // Ambient microphone MUST default fail-closed to Ask (never silently Allow!).
+                // Offline local SpeakerTts stays Allow; cloud egress TTS is gated separately by NetworkControl.
+                CapabilityKey::SpeakerTts => ConsentDecision::Allow,
                 _ => ConsentDecision::Ask,
             };
             decisions.insert(cap, def);
@@ -296,7 +298,14 @@ impl ConsentMatrix {
             }
         }
         if context.is_privacy_sensitive()
-            && matches!(cap, CapabilityKey::MouseKeyboard | CapabilityKey::AccessibilityUi)
+            && matches!(
+                cap,
+                CapabilityKey::MouseKeyboard
+                    | CapabilityKey::AccessibilityUi
+                    | CapabilityKey::FileWrite
+                    | CapabilityKey::SmsComms
+                    | CapabilityKey::NetworkControl
+            )
             && !human_confirmed
         {
             return PrivacyCheck::Masked {
@@ -305,7 +314,14 @@ impl ConsentMatrix {
             };
         }
         if is_sensitive_window_title(active_window_title)
-            && matches!(cap, CapabilityKey::MouseKeyboard | CapabilityKey::AccessibilityUi)
+            && matches!(
+                cap,
+                CapabilityKey::MouseKeyboard
+                    | CapabilityKey::AccessibilityUi
+                    | CapabilityKey::FileWrite
+                    | CapabilityKey::SmsComms
+                    | CapabilityKey::NetworkControl
+            )
             && !human_confirmed
         {
             return PrivacyCheck::Masked {

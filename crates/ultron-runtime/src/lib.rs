@@ -189,14 +189,11 @@ impl UltronRuntime {
             health.report_fault(&f);
         }
         if let Err(e) = body_auth.attach_state_store(data_dir_ref.join("body_auth_state.json")) {
-            let f = HealthFault {
-                subsystem: "runtime:body_auth".to_string(),
-                severity: FaultSeverity::Warning,
-                code: "BODY_AUTH_STATE_LOAD_FAILED".to_string(),
-                detail: e,
-                tick: MonotonicTick(initial_tick),
-            };
-            health.report_fault(&f);
+            // Fail closed on corrupt persisted auth state so revoked bodies can never resurrect!
+            return Err(ultron_contracts::PortError {
+                adapter: "ultron-runtime:body_auth".to_string(),
+                detail: format!("failed to load persisted body auth state: {}", e),
+            });
         }
         let mut calibration = calibration::BodyCalibrationRegistry::new();
         if let Err(e) = calibration.load_from_path(&data_dir_ref.join("calibrations.json")) {
@@ -1018,19 +1015,35 @@ impl UltronRuntime {
         comm: Option<LanguageOutboundSpec>,
     ) {
         let mut pushed = false;
+        let mut overflow_intents = 0usize;
         for intent in intents {
             if self.pending_outbound_intents.len() >= MAX_PENDING_OUTBOUND_INTENTS {
                 self.pending_outbound_intents.pop_front();
+                overflow_intents += 1;
             }
             self.pending_outbound_intents.push_back(intent);
             pushed = true;
         }
+        let mut overflow_comm = 0usize;
         if let Some(c) = comm {
             if self.pending_outbound_comm.len() >= MAX_PENDING_OUTBOUND_COMM {
                 self.pending_outbound_comm.pop_front();
+                overflow_comm += 1;
             }
             self.pending_outbound_comm.push_back(c);
             pushed = true;
+        }
+        if overflow_intents > 0 || overflow_comm > 0 {
+            self.health.report_fault(&HealthFault {
+                subsystem: "runtime:outbound_queue".to_string(),
+                severity: FaultSeverity::Warning,
+                code: "OUTBOUND_QUEUE_OVERFLOW".to_string(),
+                detail: format!(
+                    "evicted oldest outbound items (intents={}, comm={})",
+                    overflow_intents, overflow_comm
+                ),
+                tick: MonotonicTick(self.server_tick),
+            });
         }
         if pushed {
             self.notify_outbound();
@@ -1421,7 +1434,7 @@ impl UltronRuntime {
         if trimmed.is_empty() || trimmed.contains('/') {
             return Err((400, "invalid body_id for revocation".to_string()));
         }
-        let revoked = self.body_auth.revoke_body(trimmed);
+        let revoked = self.body_auth.revoke_body(trimmed).map_err(|e| (500, e))?;
         Ok(format!(
             "{{\"ok\":true,\"body_id\":{},\"revoked\":{},\"enforced\":{},\"registered_count\":{}}}",
             json_escape(trimmed),
@@ -3119,6 +3132,11 @@ pub fn handle_connection_with_inbox(
             | ("POST", "/backup")
             | ("POST", "/shutdown")
             | ("GET", "/memory/search")
+            | ("POST", "/goals")
+            | ("POST", "/contradictions/resolve")
+            | ("POST", "/decision")
+            | ("POST", "/relation")
+            | ("POST", "/language/teach")
     ) || (method == "DELETE" && path.starts_with("/body/auth/"));
     let body_auth_exempt = operator_only_route
         || matches!(
@@ -3381,7 +3399,48 @@ pub fn handle_connection_with_inbox(
         if !f_faults.is_empty() {
             rt.record_watchdog_faults(f_faults);
         }
-        let (status, json) = match rt.handle_step_json(&body, f_obs, f_stakes, f_out, f_goals) {
+        // Enforce `outcomes[].intent_id` owner binding & operator-only `goal_predicates` on `/step` when body auth is active.
+        let step_auth_check: Result<(), (u16, String)> = if let Some(req_bid) = authed_body_id.as_deref() {
+            if !body.trim().is_empty() {
+                parse_json(&body)
+                    .map_err(|e| (400, e))
+                    .and_then(|v| {
+                        let Some(obj) = v.as_obj() else { return Ok(()); };
+                        if obj.get("goal_predicates").and_then(JsonVal::as_arr).is_some_and(|a| !a.is_empty()) {
+                            return Err((
+                                403,
+                                "goal_predicates on /step require operator Bearer auth when body auth is enforced".to_string(),
+                            ));
+                        }
+                        if let Some(arr) = obj.get("outcomes").and_then(JsonVal::as_arr) {
+                            for item in arr {
+                                if let Some(iid) = item.as_obj().and_then(|o| o.get("intent_id")).and_then(JsonVal::as_str) {
+                                    if let Some(owner) = rt
+                                        .brain
+                                        .decision()
+                                        .pending(&ultron_contracts::IntentId::new(iid))
+                                        .and_then(|p| p.intent.target_body_selection.as_ref())
+                                        .map(|b| b.as_str())
+                                    {
+                                        if owner != req_bid {
+                                            return Err((
+                                                403,
+                                                format!("body '{}' cannot report outcome for intent owned by '{}'", req_bid, owner),
+                                            ));
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        Ok(())
+                    })
+            } else {
+                Ok(())
+            }
+        } else {
+            Ok(())
+        };
+        let (status, json) = match step_auth_check.and_then(|_| rt.handle_step_json(&body, f_obs, f_stakes, f_out, f_goals)) {
             Ok(s) => (200, s),
             Err((code, msg)) => (code, format!("{{\"error\":{}}}", json_escape(&msg))),
         };
@@ -3586,10 +3645,30 @@ pub fn handle_connection_with_inbox(
                 Err((code, msg)) => (code, format!("{{\"error\":{}}}", json_escape(&msg))),
             }
         }
-        ("POST", "/body/calibration") => match rt.handle_body_calibration_json(&body) {
-            Ok(s) => (200, s),
-            Err((code, msg)) => (code, format!("{{\"error\":{}}}", json_escape(&msg))),
-        },
+        ("POST", "/body/calibration") => {
+            let cal_check = if let Some(req_bid) = authed_body_id.as_deref() {
+                parse_json(&body)
+                    .ok()
+                    .and_then(|v| v.as_obj().and_then(|o| o.get("body_id")).and_then(JsonVal::as_str).map(str::to_string))
+                    .map(|bid| {
+                        if bid == req_bid {
+                            Ok(())
+                        } else {
+                            Err((
+                                403,
+                                format!("body '{}' cannot overwrite calibration for '{}'", req_bid, bid),
+                            ))
+                        }
+                    })
+                    .unwrap_or(Ok(()))
+            } else {
+                Ok(())
+            };
+            match cal_check.and_then(|_| rt.handle_body_calibration_json(&body)) {
+                Ok(s) => (200, s),
+                Err((code, msg)) => (code, format!("{{\"error\":{}}}", json_escape(&msg))),
+            }
+        }
         ("GET", "/body/calibration") => (200, rt.calibration.list_json()),
         ("POST", "/body/auth/register") => match rt.handle_body_auth_register_json(&body) {
             Ok(s) => (200, s),
@@ -3793,10 +3872,8 @@ fn parse_observation_obj(
     let conf = parse_opt_reliability_or_unknown(obj.get("confidence"))?;
     let (feat_status, feat_conf) = match conf.calibrated() {
         Some(r) => (EpistemicStatus::Observed, r),
-        None => (
-            EpistemicStatus::Hypothesis,
-            Reliability::new(0.5).map_err(|_| (500, "invalid neutral prior".to_string()))?,
-        ),
+        // Never invent a 0.5 prior when confidence is absent/Unknown (`docs/01 §3.3`, `03 §5.1`).
+        None => (EpistemicStatus::Hypothesis, Reliability::ZERO),
     };
     let high_stakes = obj
         .get("high_stakes")

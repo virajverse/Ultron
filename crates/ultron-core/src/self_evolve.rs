@@ -456,7 +456,20 @@ impl SelfEvolutionEngine {
                 // Restore exact promoted `candidate_score` baseline (never hardcoded `0.0`!).
                 self.previous_checkpoint =
                     Some((proposal_id.clone(), self.active.clone(), *candidate_score));
-                self.active = snapshot.clone();
+                let mut bounded = snapshot.clone();
+                for w in &mut bounded.attention_weights {
+                    *w = safe_clamp(*w, 0.0, 4.0, 1.0);
+                }
+                bounded.curiosity_weight = safe_clamp(bounded.curiosity_weight, 0.0, 2.0, 0.25);
+                bounded.passive_observation_weight =
+                    safe_clamp(bounded.passive_observation_weight, 0.0, 1.0, 0.3);
+                bounded.staleness_threshold =
+                    safe_clamp(bounded.staleness_threshold, 0.0, 1.0, 0.35);
+                bounded.min_grounding_score =
+                    safe_clamp(bounded.min_grounding_score, 0.0, 1.0, 0.2);
+                bounded.ambiguity_margin = safe_clamp(bounded.ambiguity_margin, 0.0, 1.0, 0.15);
+                bounded.commit_floor = safe_clamp(bounded.commit_floor, 0.05, 1.0, 0.65);
+                self.active = bounded;
                 self.promotions = self.promotions.saturating_add(1);
                 if let Some(n) = proposal_id.strip_prefix("evo-") {
                     if let Ok(v) = n.parse::<u64>() {
@@ -536,7 +549,7 @@ impl SelfEvolutionEngine {
         d: &mut ultron_contracts::BinDecoder<'_>,
     ) -> Result<Self, ultron_contracts::PortError> {
         let read_snap = |de: &mut ultron_contracts::BinDecoder<'_>| -> Result<EvolvedPolicySnapshot, ultron_contracts::PortError> {
-            Ok(EvolvedPolicySnapshot {
+            let snap = EvolvedPolicySnapshot {
                 attention_weights: [
                     de.read_finite_f64()?,
                     de.read_finite_f64()?,
@@ -550,7 +563,27 @@ impl SelfEvolutionEngine {
                 ambiguity_margin: de.read_finite_f64()?,
                 commit_floor: de.read_finite_f64()?,
                 generation: de.read_u64()?,
-            })
+            };
+            if snap.attention_weights.iter().any(|w| *w < 0.0 || *w > 4.0)
+                || snap.curiosity_weight < 0.0
+                || snap.curiosity_weight > 2.0
+                || snap.passive_observation_weight < 0.0
+                || snap.passive_observation_weight > 1.0
+                || snap.staleness_threshold < 0.0
+                || snap.staleness_threshold > 1.0
+                || snap.min_grounding_score < 0.0
+                || snap.min_grounding_score > 1.0
+                || snap.ambiguity_margin < 0.0
+                || snap.ambiguity_margin > 1.0
+                || snap.commit_floor < 0.0
+                || snap.commit_floor > 1.0
+            {
+                return Err(ultron_contracts::PortError {
+                    adapter: "ultron-core:self_evolve".into(),
+                    detail: "out-of-range EvolvedPolicySnapshot parameter".into(),
+                });
+            }
+            Ok(snap)
         };
         let active = read_snap(d)?;
         let previous_checkpoint = d.read_opt(|de| {

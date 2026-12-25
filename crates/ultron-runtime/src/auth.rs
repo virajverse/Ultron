@@ -44,9 +44,13 @@ impl BodyAuthRegistry {
                 .map_err(|e| format!("failed to read nonce store '{}': {}", path.display(), e))?;
             if let Ok(JsonVal::Obj(map)) = parse_json(&text) {
                 for (bid, v) in map {
-                    if let Some(n) = v.as_f64().filter(|x| x.is_finite() && *x >= 0.0) {
+                    let parsed = v
+                        .as_str()
+                        .and_then(|s| s.parse::<u64>().ok())
+                        .or_else(|| v.as_f64().filter(|x| x.is_finite() && *x >= 0.0).map(|x| x as u64));
+                    if let Some(n) = parsed {
                         let cur = self.last_nonces.get(&bid).copied().unwrap_or(0);
-                        self.last_nonces.insert(bid.clone(), cur.max(n as u64));
+                        self.last_nonces.insert(bid.clone(), cur.max(n));
                         // Cold restart fail-closed: treat all nonces <= persisted high-water mark as seen!
                         self.nonce_windows.insert(bid, u64::MAX);
                     }
@@ -159,7 +163,7 @@ impl BodyAuthRegistry {
         let entries: Vec<String> = self
             .last_nonces
             .iter()
-            .map(|(k, v)| format!("{}:{}", json_escape(k), v))
+            .map(|(k, v)| format!("{}:{}", json_escape(k), json_escape(&v.to_string())))
             .collect();
         let content = format!("{{{}}}", entries.join(","));
         let tmp = path.with_extension(format!("{}.tmp", std::process::id()));
@@ -186,7 +190,8 @@ impl BodyAuthRegistry {
     }
 
     pub fn set_require_auth(&mut self, require: bool) {
-        self.require_when_empty = require;
+        // Fail-closed latch: once auth enforcement is turned on, never silently unlatch it to false!
+        self.require_when_empty = self.require_when_empty || require;
     }
 
     pub fn is_enforced(&self) -> bool {
@@ -221,6 +226,8 @@ impl BodyAuthRegistry {
         if secret.len() < 16 {
             return Err("body secret must be at least 16 bytes".to_string());
         }
+        let prev_ring = self.keys.get(trimmed).cloned();
+        let prev_had_nonce = self.last_nonces.contains_key(trimmed);
         let ring = self.keys.entry(trimmed.to_string()).or_default();
         ring.retain(|(existing_kid, _)| existing_kid != kid_trimmed);
         ring.insert(0, (kid_trimmed.to_string(), secret));
@@ -228,20 +235,38 @@ impl BodyAuthRegistry {
             ring.truncate(MAX_ACTIVE_KEYS_PER_BODY);
         }
         self.last_nonces.entry(trimmed.to_string()).or_insert(0);
-        let _ = self.persist_state();
+        if let Err(e) = self.persist_state() {
+            match prev_ring {
+                Some(old) => {
+                    self.keys.insert(trimmed.to_string(), old);
+                }
+                None => {
+                    self.keys.remove(trimmed);
+                }
+            }
+            if !prev_had_nonce {
+                self.last_nonces.remove(trimmed);
+            }
+            return Err(format!("failed to persist registered body key: {}", e));
+        }
         Ok(())
     }
 
     /// Immediately revokes all active credentials for `body_id`.
     /// Keeps auth enforcement latched on so revoking the final body never fails open.
-    pub fn revoke_body(&mut self, body_id: &str) -> bool {
+    pub fn revoke_body(&mut self, body_id: &str) -> Result<bool, String> {
         let trimmed = body_id.trim();
-        let removed = self.keys.remove(trimmed).is_some();
-        if removed {
-            self.require_when_empty = true;
-            let _ = self.persist_state();
+        let Some(prev_ring) = self.keys.remove(trimmed) else {
+            return Ok(false);
+        };
+        let prev_req = self.require_when_empty;
+        self.require_when_empty = true;
+        if let Err(e) = self.persist_state() {
+            self.keys.insert(trimmed.to_string(), prev_ring);
+            self.require_when_empty = prev_req;
+            return Err(format!("failed to persist revocation for '{}': {}", trimmed, e));
         }
-        removed
+        Ok(true)
     }
 
     /// Loads `{"body_id":"<even-hex-secret>", ...}` from `ULTRON_BODY_SECRETS_JSON`.

@@ -91,6 +91,7 @@ pub struct BodyCapabilityRecord {
     pub health: BodyHealth,
     pub modalities: Vec<String>,
     pub primitives: Vec<String>,
+    pub primitive_meta: BTreeMap<String, (ultron_contracts::ReversibilityClass, Vec<String>)>,
 }
 
 /// O(1) structural-sharing immutable snapshot handed to read-only cognition (`docs/01 §3.5`).

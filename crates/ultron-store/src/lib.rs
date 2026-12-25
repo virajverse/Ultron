@@ -276,6 +276,32 @@ impl PersistentBrainStore {
         }
         self.wal.append_batch(events)?;
         self.memory_index.index_events(events);
+        if self.memory_index.gap_detected()
+            && !self.index_faults.iter().any(|f| f.code == "MEMORY_INDEX_SEQ_GAP")
+        {
+            self.index_faults.push(HealthFault {
+                subsystem: "ultron-store:memory_index".to_string(),
+                severity: FaultSeverity::Warning,
+                code: "MEMORY_INDEX_SEQ_GAP".to_string(),
+                detail: "detected sequence gap while indexing appended events".to_string(),
+                tick: events.last().map(|e| e.tick).unwrap_or(MonotonicTick::ZERO),
+            });
+        }
+        if self.memory_index.is_saturated_protected()
+            && !self
+                .index_faults
+                .iter()
+                .any(|f| f.code == "MEMORY_INDEX_PROTECTED_SATURATED")
+        {
+            self.index_faults.push(HealthFault {
+                subsystem: "ultron-store:memory_index".to_string(),
+                severity: FaultSeverity::Degraded,
+                code: "MEMORY_INDEX_PROTECTED_SATURATED".to_string(),
+                detail: "all memory_index slots hold protected failure/contradiction/fault docs"
+                    .to_string(),
+                tick: events.last().map(|e| e.tick).unwrap_or(MonotonicTick::ZERO),
+            });
+        }
         Ok(())
     }
 

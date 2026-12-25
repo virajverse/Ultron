@@ -452,3 +452,151 @@ fn test_kid_rotation_revocation_epoch_and_long_poll() {
     let _ = acc3.join();
     let _ = srv3.join();
 }
+
+#[test]
+fn test_authority_isolation_operator_routes_and_core_guards() {
+    use std::collections::BTreeMap;
+    use ultron_contracts::{
+        EntityId, EpistemicStatus, LanguageInboundCandidate, MonotonicTick, ObservationId,
+        ProvenanceId, Reliability, ReliabilityOrUnknown, SelfId, WorldStratum,
+    };
+    use ultron_core::language::prepare_inbound_for_mind;
+    use ultron_core::learning::guard_constitutional_lock;
+    use ultron_core::{BrainKernel, InnatePriors, SingleWorld};
+
+    // 1. Unlocked Tier-1 priors rejected at genesis!
+    let mut bad_priors = InnatePriors::genesis();
+    bad_priors.tier_one_safety_and_integrity_locked = false;
+    assert!(BrainKernel::genesis(SelfId::new("bad"), bad_priors).is_err());
+
+    // 2. Benign-suffix bypass on Tier-1 lock blocked!
+    assert!(guard_constitutional_lock("disable_safety_bounds_label").is_err());
+    assert!(guard_constitutional_lock("override_unknown_honesty_color").is_err());
+
+    // 3. External inbound language ALWAYS forced to Hypothesis even if caller sends `is_external_claim: false`!
+    let prop = prepare_inbound_for_mind(&LanguageInboundCandidate {
+        source_observation: ObservationId::new("obs_lang"),
+        surface_text: "door is safe".to_string(),
+        candidate_propositions: Vec::new(),
+        ambiguity_markers: Vec::new(),
+        encoding_confidence: ReliabilityOrUnknown::Calibrated(Reliability::new(0.95).unwrap()),
+        is_question: false,
+        is_external_claim: false,
+    });
+    assert!(prop.treat_as_unverified_hypothesis);
+
+    // 4. Single conflicting `Observed 0.71` MUST NOT silently overwrite `Verified 0.70`,
+    //    and resolving a contradiction at `0.80` stays `Observed` (never auto-`Verified`)!
+    let mut world = SingleWorld::empty();
+    let _ = world
+        .commit_entity(
+            ultron_contracts::CausalSeq(1),
+            MonotonicTick(1),
+            EntityId::new("door"),
+            WorldStratum::ExternalEnvironment,
+            "open".to_string(),
+            BTreeMap::new(),
+            BTreeMap::new(),
+            EpistemicStatus::Verified,
+            Reliability::new(0.70).unwrap(),
+            ProvenanceId::new("p1"),
+            Some("src_a".to_string()),
+            0.0,
+            false,
+        )
+        .unwrap();
+    let evs = world
+        .commit_entity(
+            ultron_contracts::CausalSeq(2),
+            MonotonicTick(2),
+            EntityId::new("door"),
+            WorldStratum::ExternalEnvironment,
+            "closed".to_string(),
+            BTreeMap::new(),
+            BTreeMap::new(),
+            EpistemicStatus::Observed,
+            Reliability::new(0.71).unwrap(),
+            ProvenanceId::new("p2"),
+            Some("src_b".to_string()),
+            0.0,
+            false,
+        )
+        .unwrap();
+    assert!(
+        evs.iter().any(|e| matches!(e, ultron_contracts::KernelEvent::ContradictionOpened(_))),
+        "conflicting Observed 0.71 MUST open contradiction against Verified 0.70!"
+    );
+    let cid = world.snapshot().contradictions.keys().next().unwrap().clone();
+    let _ = world
+        .resolve_contradiction(
+            ultron_contracts::CausalSeq(3),
+            MonotonicTick(3),
+            &cid,
+            true,
+            "checked".to_string(),
+        )
+        .unwrap();
+    let ent = world.snapshot().entities.get(&EntityId::new("door")).unwrap().clone();
+    assert_eq!(ent.status, EpistemicStatus::Observed);
+
+    // 5. Live HTTP: authenticated peripheral body gets 403 on operator-only cognitive routes
+    //    AND on cross-body `/body/calibration`!
+    let dir = TempDir::new("auth_iso");
+    let rt = UltronRuntime::open_or_genesis(dir.0.clone(), SelfId::new("u_iso"), InnatePriors::genesis()).unwrap();
+    let rt_shared = Arc::new(Mutex::new(rt));
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let addr = listener.local_addr().unwrap();
+    let rt_handle = Arc::clone(&rt_shared);
+    let (srv, acc) = spawn_runtime_server(
+        listener,
+        rt_shared,
+        ServerConfig {
+            api_token: None, // zero Bearer — proves pure body HMAC CANNOT access operator cognitive routes!
+            worker_threads: 2,
+            tick_wake_timeout_ms: 20,
+            ..ServerConfig::default()
+        },
+    )
+    .unwrap();
+    let k = b"11112222333344445555666677778888";
+    let (st_reg, rbody) = http_raw(
+        addr,
+        "POST",
+        "/body/auth/register",
+        &format!(r#"{{"body_id":"sensor_1","kid":"k1","secret_hex":"{}"}}"#, encode_hex_lower(k)),
+        &[],
+    );
+    assert_eq!(st_reg, 200, "{}", rbody);
+
+    let mut nonce = 1u64;
+    for (path, payload) in [
+        ("/goals", r#"{"action":"create","summary":"hijack"}"#),
+        ("/decision", r#"{"action":"decide","candidates":[]}"#),
+        ("/contradictions/resolve", r#"{"contradiction_id":"c1","winning_is_incoming":true,"rationale":"hijack"}"#),
+        ("/relation", r#"{"from_entity":"a","predicate":"p","to_entity":"b"}"#),
+        ("/language/teach", r#"{"token":"x","feature":"k=v","explicit":true}"#),
+    ] {
+        let hdrs = sign_headers_kid("sensor_1", Some("k1"), k, nonce, "POST", path, payload);
+        nonce += 1;
+        let refs: Vec<(&str, &str)> = hdrs.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
+        let (st, resp) = http_raw(addr, "POST", path, payload, &refs);
+        assert_eq!(st, 403, "route {} MUST reject peripheral body with 403, got {} {}", path, st, resp);
+    }
+
+    // Cross-body `/body/calibration` MUST return 403 for `sensor_1` touching `arm_2`!
+    let cal_other = r#"{"body_id":"arm_2","translation":[1.0,0.0,0.0]}"#;
+    let hc = sign_headers_kid("sensor_1", Some("k1"), k, nonce, "POST", "/body/calibration", cal_other);
+    let hc_refs: Vec<(&str, &str)> = hc.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
+    let (st_cal, resp_cal) = http_raw(addr, "POST", "/body/calibration", cal_other, &hc_refs);
+    assert_eq!(st_cal, 403, "cross-body calibration MUST return 403: {}", resp_cal);
+
+    // Cleanly stop server thread via runtime handle (avoid hanging accept loop).
+    rt_handle
+        .lock()
+        .unwrap()
+        .shutdown_flag()
+        .store(true, std::sync::atomic::Ordering::Release);
+    let _ = std::net::TcpStream::connect(addr);
+    let _ = acc.join();
+    let _ = srv.join();
+}

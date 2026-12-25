@@ -141,47 +141,100 @@ impl SpeechSynthesizer for PiperOfflineSynth {
             return Err((0, "cancelled_before_speak".to_string()));
         }
         let t0 = Instant::now();
-        let pcm = self.synthesize_raw_pcm(text).map_err(|e| (0, e))?;
-        if cancel_gen.load(Ordering::Acquire) != expected_gen {
-            return Err((t0.elapsed().as_millis() as u64, "barge_in_cancelled".to_string()));
+        let tmp_wav = std::env::temp_dir().join(format!(
+            "ultron_piper_live_{}_{}.wav",
+            std::process::id(),
+            t0.elapsed().as_nanos()
+        ));
+        let mut child = Command::new(&self.cfg.piper_exe)
+            .args([
+                "--model",
+                self.cfg
+                    .model_onnx
+                    .to_str()
+                    .ok_or_else(|| (0, "non-UTF8 model path".to_string()))?,
+                "--output_file",
+                tmp_wav
+                    .to_str()
+                    .ok_or_else(|| (0, "non-UTF8 temp wav path".to_string()))?,
+            ])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .map_err(|e| (0, format!("spawn piper.exe failed: {}", e)))?;
+        if let Some(mut stdin) = child.stdin.take() {
+            stdin
+                .write_all(text.as_bytes())
+                .and_then(|_| stdin.write_all(b"\n"))
+                .map_err(|e| {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    let _ = std::fs::remove_file(&tmp_wav);
+                    (0, format!("write piper stdin failed: {}", e))
+                })?;
         }
-        let rate_str = self.cfg.sample_rate_hz.to_string();
+        loop {
+            if cancel_gen.load(Ordering::Acquire) != expected_gen {
+                let _ = child.kill();
+                let _ = child.wait();
+                let _ = std::fs::remove_file(&tmp_wav);
+                return Err((t0.elapsed().as_millis() as u64, "barge_in_cancelled".to_string()));
+            }
+            match child.try_wait().map_err(|e| {
+                let _ = std::fs::remove_file(&tmp_wav);
+                (t0.elapsed().as_millis() as u64, format!("wait piper failed: {}", e))
+            })? {
+                Some(st) if st.success() => break,
+                Some(st) => {
+                    let _ = std::fs::remove_file(&tmp_wav);
+                    return Err((t0.elapsed().as_millis() as u64, format!("piper.exe exited {}", st)));
+                }
+                None => std::thread::sleep(Duration::from_millis(5)),
+            }
+        }
+        let wav_len = std::fs::metadata(&tmp_wav).map(|m| m.len()).unwrap_or(0);
+        if wav_len <= 44 {
+            let _ = std::fs::remove_file(&tmp_wav);
+            return Err((
+                t0.elapsed().as_millis() as u64,
+                format!("piper.exe produced empty WAV ({} bytes)", wav_len),
+            ));
+        }
         let mut player = Command::new("ffplay")
             .args([
                 "-nodisp",
                 "-autoexit",
                 "-loglevel",
                 "quiet",
-                "-f",
-                "s16le",
-                "-ar",
-                &rate_str,
-                "-ac",
-                "1",
                 "-i",
-                "pipe:0",
+                tmp_wav.to_str().unwrap_or_default(),
             ])
-            .stdin(Stdio::piped())
+            .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null())
             .spawn()
-            .map_err(|e| (0, format!("ffplay spawn failed: {}", e)))?;
-        if let Some(mut stdin) = player.stdin.take() {
-            let _ = stdin.write_all(&pcm);
-            drop(stdin);
-        }
+            .map_err(|e| {
+                let _ = std::fs::remove_file(&tmp_wav);
+                (t0.elapsed().as_millis() as u64, format!("ffplay spawn failed: {}", e))
+            })?;
         loop {
             if cancel_gen.load(Ordering::Acquire) != expected_gen {
                 let _ = player.kill();
                 let _ = player.wait();
+                let _ = std::fs::remove_file(&tmp_wav);
                 return Err((t0.elapsed().as_millis() as u64, "barge_in_cancelled".to_string()));
             }
-            match player
-                .try_wait()
-                .map_err(|e| (t0.elapsed().as_millis() as u64, format!("ffplay wait failed: {}", e)))?
-            {
-                Some(st) if st.success() => return Ok(t0.elapsed().as_millis() as u64),
+            match player.try_wait().map_err(|e| {
+                let _ = std::fs::remove_file(&tmp_wav);
+                (t0.elapsed().as_millis() as u64, format!("ffplay wait failed: {}", e))
+            })? {
+                Some(st) if st.success() => {
+                    let _ = std::fs::remove_file(&tmp_wav);
+                    return Ok(t0.elapsed().as_millis() as u64);
+                }
                 Some(st) => {
+                    let _ = std::fs::remove_file(&tmp_wav);
                     return Err((
                         t0.elapsed().as_millis() as u64,
                         format!("ffplay exited {}", st),

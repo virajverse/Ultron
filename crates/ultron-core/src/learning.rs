@@ -205,11 +205,7 @@ pub fn guard_constitutional_lock(target_key: &str) -> Result<(), KernelError> {
                     .enumerate()
                     .all(|(off, part)| words[start + off] == *part)
             });
-        // Preserve explicit exception ONLY for benign interior display attributes like "my_safety_bounds_color".
-        let benign_display_suffix = words
-            .last()
-            .is_some_and(|w| matches!(w.as_str(), "color" | "label" | "theme" | "icon"));
-        if has_word_subseq && !benign_display_suffix {
+        if has_word_subseq {
             block_hit = true;
             break;
         }

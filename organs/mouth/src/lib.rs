@@ -10,7 +10,7 @@ pub mod piper_offline;
 use std::collections::VecDeque;
 use std::process::Command;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering};
 use std::time::Instant;
 
 use ultron_connector::consent::{CapabilityKey, PrivacyCheck};
@@ -40,6 +40,7 @@ pub struct SpeechResult {
     pub execution_status: &'static str,
     pub played_ms: u64,
     pub used_lightweight_voice: bool,
+    pub backend_used: &'static str,
     pub detail: Option<String>,
 }
 
@@ -47,6 +48,16 @@ pub trait SpeechSynthesizer: Send {
     /// Returns `true` only if the backend actually switches to a lighter offline voice.
     fn supports_lightweight(&self) -> bool {
         false
+    }
+
+    /// Reports the actual backend name & optional fallback error from the most recent `speak()` call.
+    fn last_outcome_meta(&self) -> (&'static str, Option<String>) {
+        ("custom", None)
+    }
+
+    /// Reports whether the most recent `speak()` call actually ran a lightweight voice.
+    fn last_used_lightweight(&self, requested_lightweight: bool) -> bool {
+        requested_lightweight && self.supports_lightweight()
     }
 
     /// Cancels when `cancel_gen.load(Acquire) != expected_gen`.
@@ -114,6 +125,7 @@ pub struct MouthOrgan {
     q_normal: VecDeque<UtteranceRequest>,
     pub speaking_flag: Arc<AtomicBool>,
     pub cancel_gen: Arc<AtomicU64>,
+    active_priority: Arc<AtomicU8>,
 }
 
 impl MouthOrgan {
@@ -125,6 +137,15 @@ impl MouthOrgan {
             q_normal: VecDeque::new(),
             speaking_flag: Arc::new(AtomicBool::new(false)),
             cancel_gen: Arc::new(AtomicU64::new(0)),
+            active_priority: Arc::new(AtomicU8::new(0)),
+        }
+    }
+
+    fn prio_code(p: SpeechPriority) -> u8 {
+        match p {
+            SpeechPriority::Normal => 0,
+            SpeechPriority::High => 1,
+            SpeechPriority::SafetyCritical => 2,
         }
     }
 
@@ -141,19 +162,23 @@ impl MouthOrgan {
             }
         }
         if self.pending_len() >= MAX_SPEECH_QUEUE {
-            // Drop oldest Normal before High; never drop SafetyCritical unless critical queue itself is full.
-            if self.q_normal.pop_front().is_none()
-                && req.priority == SpeechPriority::SafetyCritical
-            {
-                let _ = self.q_high.pop_front();
-            } else if req.priority != SpeechPriority::SafetyCritical && self.pending_len() >= MAX_SPEECH_QUEUE {
+            // Drop oldest Normal before High; enforce strict cap on SafetyCritical too!
+            if req.priority == SpeechPriority::SafetyCritical {
+                if self.q_normal.pop_front().is_some() || self.q_high.pop_front().is_some() {
+                    self.link.dropped_frames.fetch_add(1, Ordering::Relaxed);
+                } else {
+                    self.link.dropped_frames.fetch_add(1, Ordering::Relaxed);
+                    return false;
+                }
+            } else {
+                self.link.dropped_frames.fetch_add(1, Ordering::Relaxed);
                 return false;
             }
         }
         match req.priority {
             SpeechPriority::SafetyCritical => {
                 if self.speaking_flag.load(Ordering::Acquire) {
-                    self.trigger_barge_in();
+                    self.trigger_force_abort();
                 }
                 self.q_critical.push_back(req);
             }
@@ -163,6 +188,14 @@ impl MouthOrgan {
         true
     }
 
+    pub fn peek_next_id(&self) -> Option<&str> {
+        self.q_critical
+            .front()
+            .or_else(|| self.q_high.front())
+            .or_else(|| self.q_normal.front())
+            .map(|r| r.utterance_id.as_str())
+    }
+
     fn pop_next(&mut self) -> Option<UtteranceRequest> {
         self.q_critical
             .pop_front()
@@ -170,8 +203,15 @@ impl MouthOrgan {
             .or_else(|| self.q_normal.pop_front())
     }
 
-    /// Advances generation token so ONLY the currently-playing utterance stops (never next queued ones!).
+    /// Advances generation token for normal speech barge-in — does NOT cancel `SafetyCritical`!
     pub fn trigger_barge_in(&self) {
+        if self.active_priority.load(Ordering::Acquire) < Self::prio_code(SpeechPriority::SafetyCritical) {
+            self.cancel_gen.fetch_add(1, Ordering::AcqRel);
+        }
+    }
+
+    /// Forced abort for operator E-stop, explicit Brain `aborted_intents`, or incoming `SafetyCritical`.
+    pub fn trigger_force_abort(&self) {
         self.cancel_gen.fetch_add(1, Ordering::AcqRel);
     }
 
@@ -181,55 +221,80 @@ impl MouthOrgan {
         intra: &IntraBodySignals,
     ) -> Option<SpeechResult> {
         let req = self.pop_next()?;
-        let consent = self
-            .link
-            .consent
-            .check_actuation(CapabilityKey::SpeakerTts, false, false);
+        let consent = self.link.consent.check_actuation_in_context(
+            CapabilityKey::SpeakerTts,
+            false,
+            false,
+            intra.context,
+            None,
+        );
         if consent != PrivacyCheck::Permitted {
+            let reason = match consent {
+                PrivacyCheck::Denied { reason } => reason,
+                PrivacyCheck::Masked { reason, .. } => reason,
+                PrivacyCheck::Permitted => unreachable!(),
+            };
             return Some(SpeechResult {
                 utterance_id: req.utterance_id,
                 execution_status: "RejectedPrecondition",
                 played_ms: 0,
                 used_lightweight_voice: false,
-                detail: Some("speaker_tts_consent_denied".to_string()),
+                backend_used: "none",
+                detail: Some(reason.to_string()),
             });
         }
         let coup = self.link.coupling_now(intra);
-        let lightweight_used = coup.tts_use_lightweight_voice && synth.supports_lightweight();
+        let req_lightweight = coup.tts_use_lightweight_voice;
         let expected_gen = self.cancel_gen.load(Ordering::Acquire);
 
+        self.active_priority
+            .store(Self::prio_code(req.priority), Ordering::Release);
         self.speaking_flag.store(true, Ordering::Release);
         let _guard = SpeakingFlagGuard(Arc::clone(&self.speaking_flag));
-        let res = synth.speak(&req.text, lightweight_used, &self.cancel_gen, expected_gen);
+        let res = synth.speak(&req.text, req_lightweight, &self.cancel_gen, expected_gen);
         let cancelled_after = self.cancel_gen.load(Ordering::Acquire) != expected_gen;
+        let (backend_used, fallback_detail) = synth.last_outcome_meta();
+        let actual_lightweight = synth.last_used_lightweight(req_lightweight);
 
         match res {
-            Ok(ms) if !cancelled_after => Some(SpeechResult {
+            Ok(ms) if !cancelled_after && ms > 0 => Some(SpeechResult {
                 utterance_id: req.utterance_id,
                 execution_status: "ObservedEffect",
                 played_ms: ms,
-                used_lightweight_voice: lightweight_used,
-                detail: None,
+                used_lightweight_voice: actual_lightweight,
+                backend_used,
+                detail: fallback_detail,
+            }),
+            Ok(ms) if !cancelled_after => Some(SpeechResult {
+                utterance_id: req.utterance_id,
+                execution_status: "NoObservableChange",
+                played_ms: ms,
+                used_lightweight_voice: actual_lightweight,
+                backend_used,
+                detail: fallback_detail.or_else(|| Some("zero_playback_ms".to_string())),
             }),
             Ok(ms) => Some(SpeechResult {
                 utterance_id: req.utterance_id,
                 execution_status: "Cancelled",
                 played_ms: ms,
-                used_lightweight_voice: lightweight_used,
+                used_lightweight_voice: actual_lightweight,
+                backend_used,
                 detail: Some("barge_in_cancelled".to_string()),
             }),
             Err((ms, e)) if e.contains("cancelled") => Some(SpeechResult {
                 utterance_id: req.utterance_id,
                 execution_status: "Cancelled",
                 played_ms: ms,
-                used_lightweight_voice: lightweight_used,
+                used_lightweight_voice: actual_lightweight,
+                backend_used,
                 detail: Some(e),
             }),
             Err((ms, e)) => Some(SpeechResult {
                 utterance_id: req.utterance_id,
                 execution_status: "Failed",
                 played_ms: ms,
-                used_lightweight_voice: lightweight_used,
+                used_lightweight_voice: actual_lightweight,
+                backend_used,
                 detail: Some(e),
             }),
         }

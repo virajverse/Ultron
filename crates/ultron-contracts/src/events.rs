@@ -162,6 +162,7 @@ pub enum KernelEvent {
         health: crate::envelopes::BodyHealth,
         modalities: Vec<String>,
         primitives: Vec<String>,
+        primitive_meta: Vec<(String, crate::envelopes::ReversibilityClass, Vec<String>)>,
     },
 
     // --- Self-Evolution: Latent Concepts, Macro-Skills & Tier-2 Policy (Laws 7, 10, 16, 19) ---

@@ -44,7 +44,7 @@
 | `entity_id` | string | No | Optional entity hint (`"cup_1"`, `"valve_live"`). Preserved on both `structured_features` and `attributes` (see §4). |
 | `capture_clock` | uint | No | Alias: `tick`. Must be `<= server_tick`; future values are clamped + emit `CLIENT_CLOCK_CLAMPED`. |
 | `delivery_latency_estimate` | uint | No | Transport delay estimate in ticks (default `0`). |
-| `confidence` | float \| `null` | No | `[0.0, 1.0]` calibrated reliability, or `null` = `Unknown` (defaults to `0.25` floor inside kernel). |
+| `confidence` | float \| `null` | No | `[0.0, 1.0]` calibrated reliability, or `null` = `Unknown` (`0.0` certainty floor inside kernel & runtime — never coerced to `0.25`/`0.5`). |
 | `channel_health` | enum | No | `"Ok"` (default), `"Degraded"`, `"Occluded"`, `"Unavailable"`, `"Unknown"`. |
 | `priority` | enum | No | `"normal"` (default, latest-wins coalesced), `"high"`, `"critical"` (zero-drop priority lane; **bypasses mute**). |
 | `enqueue` | bool | No | `true` = `202 Accepted` latest-wins coalescing per `(body_id, channel, entity_key)`; `false` = sync `200 OK`. |
