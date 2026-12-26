@@ -67,6 +67,79 @@ def _bbox_iou(a, b) -> float:
     return inter / (aa + ab - inter)
 
 
+def _containment_ratio(inner, outer) -> float:
+    """Fraction of `inner`'s area covered by `outer` (`[0, 1]`)."""
+    ix1 = max(inner[0], outer[0])
+    iy1 = max(inner[1], outer[1])
+    ix2 = min(inner[2], outer[2])
+    iy2 = min(inner[3], outer[3])
+    iw = max(0.0, ix2 - ix1)
+    ih = max(0.0, iy2 - iy1)
+    inter = iw * ih
+    area_in = max(1e-9, (inner[2] - inner[0]) * (inner[3] - inner[1]))
+    return inter / area_in
+
+
+def normalize_relative_depth(pred_up: np.ndarray):
+    """Robust p2/p98 percentile normalization so single outlier pixels never crush depth (`AUD-M01`)."""
+    finite_mask = np.isfinite(pred_up)
+    if not finite_mask.any():
+        return None
+    finite_vals = pred_up[finite_mask]
+    d_lo, d_hi = np.percentile(finite_vals, [2.0, 98.0])
+    span = max(1e-6, float(d_hi - d_lo))
+    return np.where(
+        finite_mask,
+        np.clip((pred_up - float(d_lo)) / span, 0.0, 1.0),
+        np.nan,
+    )
+
+
+def infer_pairwise_occlusions(dets: list):
+    """Pairs detections with closer occluders while suppressing containment false positives (`AUD-M01`)."""
+    for i in range(len(dets)):
+        dets[i]["occluded_by"] = None
+        dets[i]["occluder_det_idx"] = None
+    if len(dets) < 2:
+        return dets
+    for i in range(len(dets)):
+        di = dets[i].get("depth_rel_norm")
+        if di is None:
+            continue
+        best_d = di
+        occ_label = None
+        occ_idx = None
+        for j in range(len(dets)):
+            if i == j:
+                continue
+            dj = dets[j].get("depth_rel_norm")
+            if dj is None:
+                continue
+            iou = _bbox_iou(dets[i]["bbox_norm"], dets[j]["bbox_norm"])
+            if iou <= 0.10:
+                continue
+            contained = (
+                _containment_ratio(dets[i]["bbox_norm"], dets[j]["bbox_norm"]) >= 0.85
+                or _containment_ratio(dets[j]["bbox_norm"], dets[i]["bbox_norm"]) >= 0.85
+            )
+            min_gap = 0.22 if contained else 0.08
+            if dj > di + min_gap and dj > best_d:
+                best_d = dj
+                occ_label = dets[j]["label"]
+                occ_idx = j
+        dets[i]["occluded_by"] = occ_label
+        dets[i]["occluder_det_idx"] = occ_idx
+    return dets
+
+
+def _is_cuda_oom(exc: Exception) -> bool:
+    oom_cls = getattr(getattr(torch, "cuda", None), "OutOfMemoryError", ())
+    if isinstance(exc, oom_cls):
+        return True
+    msg = str(exc).lower()
+    return "out of memory" in msg and "cuda" in msg
+
+
 def load_yolo(model_path: str, prefer_device: str):
     if not os.path.isfile(model_path):
         raise FileNotFoundError(f"missing local vision model '{model_path}'")
@@ -180,33 +253,64 @@ def main():
                 emit({"ok": False, "error": f"unsupported format '{fmt}'"})
                 continue
 
-            results = model.predict(
-                source=bgr,
-                device=dev,
-                conf=max(0.05, min(0.99, float(req.get("conf", args.conf)))),
-                imgsz=max(64, min(1280, int(req.get("imgsz", args.imgsz)))),
-                verbose=False,
-            )
-            depth_norm = None
-            if depth_model is not None and depth_proc is not None:
-                rgb_img = Image.fromarray(bgr[:, :, ::-1])
-                inp = depth_proc(images=rgb_img, return_tensors="pt").to(depth_dev)
-                with torch.no_grad():
-                    pred = depth_model(**inp).predicted_depth
-                pred_up = torch.nn.functional.interpolate(
-                    pred.unsqueeze(1), size=(h, w), mode="bicubic", align_corners=False
-                ).squeeze(0).squeeze(0).cpu().numpy().astype(np.float32)
-                finite_mask = np.isfinite(pred_up)
-                if finite_mask.any():
-                    finite_vals = pred_up[finite_mask]
-                    d_min = float(np.min(finite_vals))
-                    d_max = float(np.max(finite_vals))
-                    span = max(1e-6, d_max - d_min)
-                    depth_norm = np.where(
-                        finite_mask,
-                        np.clip((pred_up - d_min) / span, 0.0, 1.0),
-                        np.nan,
+            conf_req = max(0.05, min(0.99, float(req.get("conf", args.conf))))
+            imgsz_req = max(64, min(1280, int(req.get("imgsz", args.imgsz))))
+            try:
+                results = model.predict(
+                    source=bgr,
+                    device=dev,
+                    conf=conf_req,
+                    imgsz=imgsz_req,
+                    verbose=False,
+                )
+            except Exception as pred_exc:
+                if dev != "cpu" and _is_cuda_oom(pred_exc):
+                    if torch.cuda.is_available():
+                        torch.cuda.empty_cache()
+                    dev = "cpu"
+                    ep_label = "CPU"
+                    fallbacks.append(f"yolo_oom_fallback: {pred_exc}")
+                    results = model.predict(
+                        source=bgr,
+                        device="cpu",
+                        conf=conf_req,
+                        imgsz=min(imgsz_req, 640),
+                        verbose=False,
                     )
+                else:
+                    raise
+
+            depth_norm = None
+            depth_wh = None
+            if depth_model is not None and depth_proc is not None:
+                # Cap depth interpolation at <= 640px max side to avoid 64MB FP32 spikes on 4K frames (`AUD-H03`).
+                scale = min(1.0, 640.0 / float(max(w, h)))
+                dw = max(1, int(round(w * scale)))
+                dh = max(1, int(round(h * scale)))
+                rgb_img = Image.fromarray(bgr[:, :, ::-1])
+                if scale < 1.0:
+                    rgb_img = rgb_img.resize((dw, dh))
+                try:
+                    inp = depth_proc(images=rgb_img, return_tensors="pt").to(depth_dev)
+                    with torch.no_grad():
+                        pred = depth_model(**inp).predicted_depth
+                except Exception as depth_exc:
+                    if depth_dev != "cpu" and _is_cuda_oom(depth_exc):
+                        if torch.cuda.is_available():
+                            torch.cuda.empty_cache()
+                        depth_model = depth_model.to("cpu")
+                        depth_dev = "cpu"
+                        fallbacks.append(f"depth_oom_fallback: {depth_exc}")
+                        inp = depth_proc(images=rgb_img, return_tensors="pt").to("cpu")
+                        with torch.no_grad():
+                            pred = depth_model(**inp).predicted_depth
+                    else:
+                        raise
+                pred_up = torch.nn.functional.interpolate(
+                    pred.unsqueeze(1), size=(dh, dw), mode="bicubic", align_corners=False
+                ).squeeze(0).squeeze(0).cpu().numpy().astype(np.float32)
+                depth_norm = normalize_relative_depth(pred_up)
+                depth_wh = (dw, dh)
 
             dets = []
             total_dets_raw = 0
@@ -232,11 +336,12 @@ def main():
                             max(0.0, min(1.0, float(y2) / h)),
                         ]
                         d_rel = None
-                        if depth_norm is not None:
-                            ix1 = max(0, min(w - 1, int(round(x1))))
-                            iy1 = max(0, min(h - 1, int(round(y1))))
-                            ix2 = max(ix1 + 1, min(w, int(round(x2))))
-                            iy2 = max(iy1 + 1, min(h, int(round(y2))))
+                        if depth_norm is not None and depth_wh is not None:
+                            dw, dh = depth_wh
+                            ix1 = max(0, min(dw - 1, int(round(bx[0] * dw))))
+                            iy1 = max(0, min(dh - 1, int(round(bx[1] * dh))))
+                            ix2 = max(ix1 + 1, min(dw, int(round(bx[2] * dw))))
+                            iy2 = max(iy1 + 1, min(dh, int(round(bx[3] * dh))))
                             patch = depth_norm[iy1:iy2, ix1:ix2]
                             if patch.size > 0 and np.isfinite(patch).any():
                                 val = float(np.nanmedian(patch))
@@ -250,36 +355,23 @@ def main():
                                 "depth_rel_norm": d_rel,
                                 "depth_is_metric": False,
                                 "occluded_by": None,
+                                "occluder_det_idx": None,
                             }
                         )
-            # Pairwise relative behind-object inference (`IoU > 0.10` and clearly closer occluder).
             if depth_norm is not None and len(dets) >= 2:
-                for i in range(len(dets)):
-                    di = dets[i]["depth_rel_norm"]
-                    if di is None:
-                        continue
-                    best_d = di
-                    occ_label = None
-                    for j in range(len(dets)):
-                        if i == j:
-                            continue
-                        dj = dets[j]["depth_rel_norm"]
-                        if dj is None or dj <= di + 0.08:
-                            continue
-                        if _bbox_iou(dets[i]["bbox_norm"], dets[j]["bbox_norm"]) > 0.10 and dj > best_d:
-                            best_d = dj
-                            occ_label = dets[j]["label"]
-                    dets[i]["occluded_by"] = occ_label
+                infer_pairwise_occlusions(dets)
             emit(
                 {
                     "ok": True,
                     "detections": dets,
                     "total_detections_raw": total_dets_raw,
                     "truncated_detections": total_dets_raw > len(dets),
-                    "occlusion_method": "iou_2d_depth_heuristic" if depth_norm is not None else "none",
+                    "occlusion_method": "p2_p98_containment_depth_heuristic" if depth_norm is not None else "none",
                     "active_ep": f"{ep_label}:{dev}",
                     "depth_ready": depth_norm is not None,
+                    "depth_ep": depth_dev,
                     "depth_is_metric": False,
+                    "ep_fallbacks": fallbacks,
                 }
             )
         except Exception as exc:

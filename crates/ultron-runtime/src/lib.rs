@@ -4305,6 +4305,7 @@ fn parse_signal_payload(
     let entity_hint = obj
         .get("entity_id")
         .or_else(|| obj.get("entity_key"))
+        .or_else(|| obj.get("entity_hint"))
         .and_then(JsonVal::as_str)
         .filter(|s| !s.is_empty())
         .map(EntityId::new);

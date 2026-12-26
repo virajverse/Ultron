@@ -142,7 +142,9 @@ fn main() {
             "--endpoint" if cmd_idx + 1 < raw.len() => cmd_idx += 2,
             "--token" if cmd_idx + 1 < raw.len() => {
                 eprintln!("warning: --token exposes secret in process list; prefer ULTRON_API_TOKEN env var");
-                token = Some(raw[cmd_idx + 1].clone()).filter(|s| !s.is_empty());
+                if !raw[cmd_idx + 1].is_empty() {
+                    token = Some(raw[cmd_idx + 1].clone());
+                }
                 cmd_idx += 2;
             }
             _ => break,

@@ -18,7 +18,7 @@ use std::sync::{Arc, Mutex, mpsc};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use ultron_connector::command_runner::{AbortPolicyMode, CommandRunner, ExecutableCommand};
+use ultron_connector::command_runner::{CommandRunner, ExecutableCommand};
 use ultron_connector::consent::{CapabilityKey, ConsentDecision, ConsentMatrix, PrivacyCheck};
 use ultron_connector::coupling::IntraBodySignals;
 use ultron_connector::diagnostics::{LatencyPercentiles, OrganTelemetrySnapshot, write_rolling_report};
@@ -28,7 +28,7 @@ use ultron_connector::lifecycle::{HEARTBEAT_INTERVAL_MS, OrganFsm, OrganState};
 use ultron_connector::negotiation::{CapacityState, ThermalTier, effective_fps, negotiate_modality};
 use ultron_connector::organ_memory::{LinkHwStats, OrganHwPreset, OrganMemoryStore};
 use ultron_connector::plugin_host::{PluginChannelHealth, SidecarPlugin};
-use ultron_connector::registry::{BodyProfile, SenseContext, SenseIdentity, SenseOwner};
+use ultron_connector::registry::{BodyProfile, SenseIdentity, SenseOwner};
 use ultron_connector::sensory_bridge::SaliencyGate;
 use ultron_connector::tf_tree::{Pose3D, TfTree};
 use ultron_connector::time_sync::TimeSync;
@@ -46,6 +46,9 @@ use ultron_organ_manipulator::trajectory::{Point2D, WorkspaceBounds2D};
 use ultron_organ_mouth::edge_plugin::{EdgeTtsPluginConfig, HybridMouthSynth};
 use ultron_organ_mouth::{MouthOrgan, SpeechPriority, SpeechResult, UtteranceRequest};
 use ultron_win32_bridge::audio_wasapi::WasapiCapture;
+use ultron_win32_bridge::daemon_proto::{
+    DownlinkMsg, decode_hex, parse_downlink_messages, parse_sense_context, validate_body_id,
+};
 use ultron_win32_bridge::desktop::{
     DpiScale, Win32DesktopBackend, get_active_window_title, get_cursor_pos, get_screen_resolution,
     is_kill_switch_pressed,
@@ -53,19 +56,6 @@ use ultron_win32_bridge::desktop::{
 use ultron_win32_bridge::power_hotplug::{OsEventWatcher, OsLifecycleEvent};
 use ultron_win32_bridge::screen_dxgi::{DxgiCaptureOutcome, DxgiDuplicator};
 use ultron_win32_bridge::shm_win32::OsShmChannel;
-
-fn decode_hex(hex: &str) -> Option<Vec<u8>> {
-    let b = hex.trim().as_bytes();
-    if b.len() % 2 != 0 || b.is_empty() {
-        return None;
-    }
-    let mut out = Vec::with_capacity(b.len() / 2);
-    for i in (0..b.len()).step_by(2) {
-        let s = std::str::from_utf8(&b[i..i + 2]).ok()?;
-        out.push(u8::from_str_radix(s, 16).ok()?);
-    }
-    Some(out)
-}
 
 struct LiveMouthEnv {
     identity: SenseIdentity,
@@ -81,168 +71,6 @@ enum MouthCmd {
     },
     Cancel(String),
     Stop,
-}
-
-enum DownlinkMsg {
-    AbortIntent(String),
-    Speak {
-        id: String,
-        text: String,
-        priority: SpeechPriority,
-        target_body_id: Option<String>,
-    },
-    Action {
-        intent_id: String,
-        effect: String,
-        x: Option<f64>,
-        y: Option<f64>,
-        coords_physical: bool,
-        text: Option<String>,
-        is_irreversible: bool,
-        allow_irreversible: bool,
-        max_effort: Option<f64>,
-        max_duration_ms: u64,
-        abort_on_reflex: bool,
-        abort_policy: AbortPolicyMode,
-        coordination_group_id: Option<String>,
-        target_body_selection: Option<String>,
-    },
-}
-
-fn parse_sense_context(raw: &str) -> SenseContext {
-    match raw.trim().to_ascii_lowercase().as_str() {
-        "bedroom" => SenseContext::Bedroom,
-        "office" => SenseContext::Office,
-        "public" => SenseContext::Public,
-        "transit" => SenseContext::Transit,
-        "industrial" => SenseContext::Industrial,
-        "payment" => SenseContext::Payment,
-        "simulation" => SenseContext::Simulation,
-        _ => SenseContext::Public, // fail conservatively when unrecognized
-    }
-}
-
-fn parse_abort_policy_mode(raw: Option<&str>) -> AbortPolicyMode {
-    match raw.unwrap_or("HaltImmediately") {
-        "ReturnToSafeState" => AbortPolicyMode::ReturnToSafeState,
-        "PauseAndReport" => AbortPolicyMode::PauseAndReport,
-        _ => AbortPolicyMode::HaltImmediately,
-    }
-}
-
-fn parse_downlink_messages(json_text: &str) -> Vec<DownlinkMsg> {
-    let Ok(val) = parse_json(json_text) else {
-        eprintln!("warning: failed to parse /intents/wait JSON payload");
-        return Vec::new();
-    };
-    let Some(obj) = val.as_obj() else {
-        return Vec::new();
-    };
-    let mut out = Vec::new();
-
-    if let Some(arr) = obj.get("aborted_intents").and_then(JsonVal::as_arr) {
-        for item in arr {
-            if let Some(iid) = item.as_obj().and_then(|o| o.get("intent_id")).and_then(JsonVal::as_str) {
-                out.push(DownlinkMsg::AbortIntent(iid.to_string()));
-            }
-        }
-    }
-    if let Some(arr) = obj.get("outbound_comm").and_then(JsonVal::as_arr) {
-        for (idx, item) in arr.iter().enumerate() {
-            let Some(co) = item.as_obj() else { continue; };
-            let target = co.get("target_body_selection").and_then(JsonVal::as_str).map(str::to_string);
-            let kind = co.get("intent_kind").and_then(JsonVal::as_str).unwrap_or("Report");
-            let mut parts: Vec<String> = Vec::new();
-            if let Some(q) = co.get("question_to_ask").and_then(JsonVal::as_str).filter(|s| !s.trim().is_empty()) {
-                parts.push(q.trim().to_string());
-            }
-            if let Some(claims) = co.get("grounded_claims").and_then(JsonVal::as_arr) {
-                for c in claims {
-                    if let Some(clo) = c.as_obj() {
-                        if let Some(stmt) = clo.get("statement").and_then(JsonVal::as_str).filter(|s| !s.trim().is_empty()) {
-                            let status = clo.get("status").and_then(JsonVal::as_str).unwrap_or("Unknown");
-                            if status == "Verified" {
-                                parts.push(stmt.trim().to_string());
-                            } else {
-                                parts.push(format!("[{}] {}", status, stmt.trim()));
-                            }
-                        }
-                    }
-                }
-            }
-            if let Some(unknowns) = co.get("explicit_unknowns").and_then(JsonVal::as_arr) {
-                let u: Vec<&str> = unknowns.iter().filter_map(JsonVal::as_str).filter(|s| !s.trim().is_empty()).collect();
-                if !u.is_empty() {
-                    parts.push(format!("Unknown: {}", u.join("; ")));
-                }
-            }
-            if let Some(caveats) = co.get("caveats").and_then(JsonVal::as_arr) {
-                let cv: Vec<&str> = caveats.iter().filter_map(JsonVal::as_str).filter(|s| !s.trim().is_empty()).collect();
-                if !cv.is_empty() {
-                    parts.push(format!("Caveat: {}", cv.join("; ")));
-                }
-            }
-            if !parts.is_empty() {
-                let priority = if kind == "RefuseSafeHold" {
-                    SpeechPriority::SafetyCritical
-                } else {
-                    SpeechPriority::Normal
-                };
-                out.push(DownlinkMsg::Speak {
-                    id: format!("comm_{}_{}", now_unix_ms(), idx),
-                    text: parts.join(" "),
-                    priority,
-                    target_body_id: target,
-                });
-            }
-        }
-    }
-    if let Some(arr) = obj.get("outbound_intents").and_then(JsonVal::as_arr) {
-        for item in arr {
-            let Some(io) = item.as_obj() else { continue; };
-            let Some(iid) = io.get("intent_id").and_then(JsonVal::as_str) else { continue; };
-            let effect = io.get("desired_effect").and_then(JsonVal::as_str).unwrap_or("");
-            let params = io.get("parameters").and_then(JsonVal::as_obj);
-            let num_param = |k: &str| -> Option<f64> {
-                params.and_then(|p| p.get(k)).and_then(|v| {
-                    v.as_f64().or_else(|| v.as_str().and_then(|s| s.parse::<f64>().ok()))
-                })
-            };
-            let str_param = |k: &str| -> Option<String> {
-                params.and_then(|p| p.get(k)).and_then(JsonVal::as_str).map(str::to_string)
-            };
-            let coords_physical = str_param("coord_space").as_deref() == Some("physical");
-            let rev_str = io.get("reversibility_class").and_then(JsonVal::as_str);
-            // Fail closed on missing/unrecognized reversibility_class!
-            let is_irreversible = !matches!(rev_str, Some("Reversible") | Some("PartiallyReversible"));
-            let sb = io.get("safety_bounds").and_then(JsonVal::as_obj);
-            let allow_irrev = sb.and_then(|s| s.get("allow_irreversible")).and_then(JsonVal::as_bool).unwrap_or(false);
-            let max_effort = sb.and_then(|s| s.get("max_effort_ratio")).and_then(JsonVal::as_f64);
-            let max_dur_ticks = sb.and_then(|s| s.get("max_duration_ticks")).and_then(JsonVal::as_u64).unwrap_or(10);
-            let max_duration_ms = max_dur_ticks.saturating_mul(250).clamp(250, 30_000);
-            let abort_on_reflex = sb.and_then(|s| s.get("abort_on_reflex")).and_then(JsonVal::as_bool).unwrap_or(true);
-            let abort_policy = parse_abort_policy_mode(io.get("abort_policy").and_then(JsonVal::as_str));
-            let coordination_group_id = io.get("coordination_group_id").and_then(JsonVal::as_str).map(str::to_string);
-            let target_body_selection = io.get("target_body_selection").and_then(JsonVal::as_str).map(str::to_string);
-            out.push(DownlinkMsg::Action {
-                intent_id: iid.to_string(),
-                effect: effect.to_string(),
-                x: num_param("x"),
-                y: num_param("y"),
-                coords_physical,
-                text: str_param("text"),
-                is_irreversible,
-                allow_irreversible: allow_irrev,
-                max_effort,
-                max_duration_ms,
-                abort_on_reflex,
-                abort_policy,
-                coordination_group_id,
-                target_body_selection,
-            });
-        }
-    }
-    out
 }
 
 fn post_outcome_report(
@@ -307,6 +135,7 @@ fn main() {
     let mut eye_depth_model = PathBuf::from(r"E:\ULTRON\models\eye\depth-anything-v2-small");
     let mut eye_device = String::from("auto");
     let mut thermal_c: Option<f64> = None;
+    let mut vram_budget_mb = 7168.0f64;
     let mut plugin_specs: Vec<String> = Vec::new();
     let mut sample_interval_ms = 500u64;
 
@@ -336,6 +165,14 @@ fn main() {
             "--eye-depth-model" if i + 1 < args.len() => { eye_depth_model = PathBuf::from(&args[i + 1]); i += 2; }
             "--eye-device" if i + 1 < args.len() => { eye_device = args[i + 1].clone(); i += 2; }
             "--thermal-c" if i + 1 < args.len() => { thermal_c = args[i + 1].parse::<f64>().ok(); i += 2; }
+            "--vram-mb" if i + 1 < args.len() => {
+                if let Ok(v) = args[i + 1].parse::<f64>() {
+                    if v.is_finite() && v >= 0.0 {
+                        vram_budget_mb = v;
+                    }
+                }
+                i += 2;
+            }
             "--plugin" if i + 1 < args.len() => { plugin_specs.push(args[i + 1].clone()); i += 2; }
             "--allow-screen" => { allow_screen = true; i += 1; }
             "--allow-mic" => { allow_mic = true; i += 1; }
@@ -348,12 +185,7 @@ fn main() {
     }
 
     // Reject path traversal / namespace injection inside `body_id` (`AUD-H38d`)!
-    if body_id.is_empty()
-        || body_id.len() > 64
-        || !body_id
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
-    {
+    if !validate_body_id(&body_id) {
         eprintln!("invalid --body-id '{}' (allowed: 1..64 of [A-Za-z0-9_-])", body_id);
         std::process::exit(2);
     }
@@ -691,20 +523,50 @@ fn main() {
         OrganBridgeLink::new(base_id.clone(), "eye", "local", consent.clone(), None, "CPU"),
         "screen_capture",
     );
+    // Reserve VRAM budget cleanly BEFORE spawning co-located GPU sidecars (`AUD-H03`, 8 GB RTX 5060 headroom).
+    const EYE_YOLO_DEPTH_VRAM_MB: f64 = 1800.0;
+    const EAR_INT8_VRAM_MB: f64 = 1100.0;
+    const EAR_FP16_VRAM_MB: f64 = 1800.0;
+    let mut capacity = CapacityState::new(4096.0, vram_budget_mb, 100.0, 16.0);
+    let mut eye_vram_reserved = 0.0f64;
+    let mut ear_vram_reserved = 0.0f64;
     let mut eye_sidecar = if enable_eye_sidecar && dxgi.is_some() {
-        match EyeMlSidecar::spawn(&EyeSidecarConfig {
-            python_exe: eye_python_exe,
-            script_path: eye_script_path,
-            model_path: eye_model_path,
-            depth_model: if eye_depth_model.is_dir() { Some(eye_depth_model) } else { None },
-            device: eye_device,
-            conf_threshold: 0.35,
-            imgsz: 640,
-        }) {
-            Ok(sc) => Some(sc),
-            Err(e) => {
-                eprintln!("warning: Eye ML sidecar failed to start (continuing DSP-only): {}", e);
-                None
+        let want_eye_gpu = eye_device != "cpu";
+        let can_spawn_eye = !want_eye_gpu || capacity.vram_mb.try_reserve(EYE_YOLO_DEPTH_VRAM_MB);
+        if !can_spawn_eye {
+            eprintln!(
+                "warning: insufficient VRAM budget ({:.0} MB free) for Eye ML sidecar; continuing DSP-only",
+                capacity.vram_mb.available()
+            );
+            None
+        } else {
+            if want_eye_gpu {
+                eye_vram_reserved = EYE_YOLO_DEPTH_VRAM_MB;
+            }
+            match EyeMlSidecar::spawn(&EyeSidecarConfig {
+                python_exe: eye_python_exe,
+                script_path: eye_script_path,
+                model_path: eye_model_path,
+                depth_model: if eye_depth_model.is_dir() { Some(eye_depth_model) } else { None },
+                device: eye_device,
+                conf_threshold: 0.35,
+                imgsz: 640,
+            }) {
+                Ok(sc) => {
+                    if !sc.active_ep.starts_with("CUDA") && eye_vram_reserved > 0.0 {
+                        capacity.vram_mb.release(eye_vram_reserved);
+                        eye_vram_reserved = 0.0;
+                    }
+                    Some(sc)
+                }
+                Err(e) => {
+                    if eye_vram_reserved > 0.0 {
+                        capacity.vram_mb.release(eye_vram_reserved);
+                        eye_vram_reserved = 0.0;
+                    }
+                    eprintln!("warning: Eye ML sidecar failed to start (continuing DSP-only): {}", e);
+                    None
+                }
             }
         }
     } else {
@@ -721,7 +583,6 @@ fn main() {
 
     // Wire `negotiation` (`CapacityState`, modality honesty, thermal governor),
     // `tf_tree` (synced with `/body/calibration`), `plugin_host`, and `diagnostics`!
-    let mut capacity = CapacityState::new(4096.0, 4096.0, 100.0, 16.0);
     if dxgi.is_some() {
         let _ = capacity.sensor_channels.try_reserve(1.0);
     }
@@ -846,16 +707,53 @@ fn main() {
     )
     .expect("valid ear config");
     let mut ear_sidecar = if enable_ear_sidecar && wasapi.is_some() {
+        // Default co-located Whisper to `int8_float16` when Vision GPU sidecar is active (`AUD-H03`).
+        let colocated_gpu = eye_vram_reserved > 0.0;
+        let need_ear_vram = if colocated_gpu {
+            EAR_INT8_VRAM_MB
+        } else {
+            EAR_FP16_VRAM_MB
+        };
+        let (eff_dev, eff_ct) = if ear_whisper_device == "cpu" {
+            ("cpu".to_string(), Some("int8".to_string()))
+        } else if capacity.vram_mb.try_reserve(need_ear_vram) {
+            ear_vram_reserved = need_ear_vram;
+            (
+                ear_whisper_device.clone(),
+                if colocated_gpu {
+                    Some("int8_float16".to_string())
+                } else {
+                    None
+                },
+            )
+        } else {
+            eprintln!(
+                "warning: insufficient VRAM budget ({:.0} MB free) for Whisper GPU; falling back to CPU int8",
+                capacity.vram_mb.available()
+            );
+            ("cpu".to_string(), Some("int8".to_string()))
+        };
         match EarMlSidecar::spawn(&EarSidecarConfig {
             python_exe: ear_python_exe,
             script_path: ear_script_path,
             vad_model: ear_vad_model,
             whisper_model: ear_whisper_model,
-            device: ear_whisper_device,
+            device: eff_dev,
+            compute_type: eff_ct,
             language_hint: ear_whisper_lang,
         }) {
-            Ok(sc) => Some(sc),
+            Ok(sc) => {
+                if !sc.active_ep.starts_with("cuda") && ear_vram_reserved > 0.0 {
+                    capacity.vram_mb.release(ear_vram_reserved);
+                    ear_vram_reserved = 0.0;
+                }
+                Some(sc)
+            }
             Err(e) => {
+                if ear_vram_reserved > 0.0 {
+                    capacity.vram_mb.release(ear_vram_reserved);
+                    ear_vram_reserved = 0.0;
+                }
                 eprintln!("warning: Ear ML sidecar failed to start (continuing with DSP-only ear): {}", e);
                 None
             }
@@ -1919,6 +1817,10 @@ fn main() {
                                 ear_in_speech = false;
                                 ear_silence_chunks = 0;
                                 ear_sidecar = None;
+                                if ear_vram_reserved > 0.0 {
+                                    capacity.vram_mb.release(ear_vram_reserved);
+                                    ear_vram_reserved = 0.0;
+                                }
                             }
                         } else if ear_in_speech || !ear_speech_buf.is_empty() {
                             // Never retain buffered audio after consent revocation or privacy masking!
@@ -1985,6 +1887,10 @@ fn main() {
                                 e
                             );
                             eye_sidecar = None;
+                            if eye_vram_reserved > 0.0 {
+                                capacity.vram_mb.release(eye_vram_reserved);
+                                eye_vram_reserved = 0.0;
+                            }
                             eye_ep_str = "CPU".to_string();
                             eye.link.active_ep = "CPU".to_string();
                             eye_res = eye.process_frame_with_teacher(

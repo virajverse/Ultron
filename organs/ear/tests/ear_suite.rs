@@ -175,6 +175,7 @@ fn test_real_offline_silero_vad_and_faster_whisper_roundtrip() {
         vad_model: vad,
         whisper_model: whisper,
         device: "auto".to_string(),
+        compute_type: None,
         language_hint: Some("en".to_string()),
     })
     .expect("spawn EarMlSidecar");
@@ -275,6 +276,7 @@ fn test_hung_sidecar_rpc_times_out_and_kills_child() {
             vad_model: vad,
             whisper_model: whisper,
             device: "cpu".to_string(),
+            compute_type: None,
             language_hint: None,
         },
         Duration::from_secs(5),

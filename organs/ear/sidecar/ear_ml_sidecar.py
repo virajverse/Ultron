@@ -159,13 +159,20 @@ def _cuda12_cublas_available() -> tuple[bool, str]:
     return True, ""
 
 
-def load_whisper(model_dir: str, prefer_device: str):
+def load_whisper(model_dir: str, prefer_device: str, compute_type: str = "auto"):
     candidates = []
     fallback_reasons = []
     if prefer_device in ("auto", "cuda"):
         ok, reason = _cuda12_cublas_available()
         if ok:
-            candidates.extend([("cuda", "float16"), ("cuda", "int8_float16")])
+            if compute_type == "int8_float16":
+                candidates.extend([("cuda", "int8_float16"), ("cuda", "float16")])
+            elif compute_type == "float16":
+                candidates.extend([("cuda", "float16"), ("cuda", "int8_float16")])
+            elif compute_type == "int8":
+                candidates.append(("cuda", "int8_float16"))
+            else:
+                candidates.extend([("cuda", "float16"), ("cuda", "int8_float16")])
         else:
             fallback_reasons.append(f"cuda skipped: {reason}")
     candidates.append(("cpu", "int8"))
@@ -225,6 +232,11 @@ def main():
     ap.add_argument("--vad-model", required=True)
     ap.add_argument("--whisper-model", required=True)
     ap.add_argument("--device", default="auto", choices=["auto", "cuda", "cpu"])
+    ap.add_argument(
+        "--compute-type",
+        default="auto",
+        choices=["auto", "int8_float16", "float16", "int8"],
+    )
     args = ap.parse_args()
 
     vad = SileroVadOnnx(args.vad_model)
@@ -233,7 +245,9 @@ def main():
     whisper_err = None
     ep_fallbacks = []
     try:
-        whisper_model, active_ep, ep_fallbacks = load_whisper(args.whisper_model, args.device)
+        whisper_model, active_ep, ep_fallbacks = load_whisper(
+            args.whisper_model, args.device, args.compute_type
+        )
     except Exception as exc:
         whisper_err = str(exc)
 

@@ -72,6 +72,7 @@ pub struct EarSidecarConfig {
     pub vad_model: PathBuf,
     pub whisper_model: PathBuf,
     pub device: String,
+    pub compute_type: Option<String>,
     pub language_hint: Option<String>,
 }
 
@@ -118,16 +119,23 @@ impl EarMlSidecar {
                 cfg.whisper_model.display()
             ));
         }
+        let mut args = vec![
+            path_str(&cfg.script_path)?.to_string(),
+            "--vad-model".to_string(),
+            path_str(&cfg.vad_model)?.to_string(),
+            "--whisper-model".to_string(),
+            path_str(&cfg.whisper_model)?.to_string(),
+            "--device".to_string(),
+            cfg.device.clone(),
+        ];
+        if let Some(ref ct) = cfg.compute_type {
+            if matches!(ct.as_str(), "auto" | "int8_float16" | "float16" | "int8") {
+                args.push("--compute-type".to_string());
+                args.push(ct.clone());
+            }
+        }
         let mut child = Command::new(&cfg.python_exe)
-            .arg(&cfg.script_path)
-            .args([
-                "--vad-model",
-                path_str(&cfg.vad_model)?,
-                "--whisper-model",
-                path_str(&cfg.whisper_model)?,
-                "--device",
-                &cfg.device,
-            ])
+            .args(&args)
             .env("HF_HUB_OFFLINE", "1")
             .env("TRANSFORMERS_OFFLINE", "1")
             .env("PYTHONUTF8", "1")

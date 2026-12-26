@@ -4,6 +4,7 @@
 
 pub mod audio_wasapi;
 pub mod csprng;
+pub mod daemon_proto;
 pub mod desktop;
 pub mod power_hotplug;
 pub mod screen_dxgi;

@@ -233,6 +233,60 @@ fn test_eye_ml_sidecar_privacy_gate_and_real_yolov8_probe() {
     let dets = sidecar.detect(&img).expect("YOLO detect");
     println!("EYE_DETS_COUNT={}", dets.len());
 
+    // 1b. AUD-T03: Real multi-object photo probe (bundled ultralytics sample `bus.jpg` or ULTRON_EYE_TEST_IMAGE)
+    //     verifying non-empty detections, bounded p2/p98 `depth_rel_norm`, and `depth_is_metric == false`!
+    let sample_img = std::env::var_os("ULTRON_EYE_TEST_IMAGE")
+        .map(PathBuf::from)
+        .filter(|p| p.is_file())
+        .or_else(|| {
+            let p = PathBuf::from(
+                r"E:\Taliyo Tech\VirajVerse\Brain_Mind\.venv\Lib\site-packages\ultralytics\assets\bus.jpg",
+            );
+            p.is_file().then_some(p)
+        });
+    if let Some(ref img_path) = sample_img {
+        let py_conv = std::process::Command::new(
+            r"E:\Taliyo Tech\VirajVerse\Brain_Mind\.venv\Scripts\python.exe",
+        )
+        .args([
+            "-c",
+            "import sys; from PIL import Image; im=Image.open(sys.argv[1]).convert('RGB'); im.thumbnail((640,640)); sys.stdout.buffer.write(im.width.to_bytes(4,'little')+im.height.to_bytes(4,'little')+im.tobytes())",
+            img_path.to_str().unwrap(),
+        ])
+        .output()
+        .expect("decode sample image");
+        assert!(py_conv.status.success() && py_conv.stdout.len() > 8);
+        let sw = u32::from_le_bytes(py_conv.stdout[0..4].try_into().unwrap());
+        let sh = u32::from_le_bytes(py_conv.stdout[4..8].try_into().unwrap());
+        let rgb = &py_conv.stdout[8..];
+        let real_img = RawImage {
+            width: sw,
+            height: sh,
+            row_pitch: None,
+            format: PixelFormat::Rgb24,
+            data: rgb,
+        };
+        let real_dets = sidecar.detect(&real_img).expect("YOLO+Depth detect on multi-object photo");
+        println!(
+            "EYE_REAL_DETS_COUNT={} SAMPLE_SIZE={}x{}",
+            real_dets.len(),
+            sw,
+            sh
+        );
+        assert!(
+            real_dets.len() >= 2,
+            "expected >=2 detections on multi-object photo, got {:?}",
+            real_dets
+        );
+        for d in &real_dets {
+            assert!(!d.depth_is_metric, "monocular depth must NEVER claim metric");
+            if expect_depth {
+                let dr = d.depth_rel_norm.expect("depth_rel_norm expected when Depth-Anything-V2 loaded");
+                assert!((0.0..=1.0).contains(&dr), "depth_rel_norm out of [0,1]: {}", dr);
+            }
+        }
+    }
+
     // 2. Payment / UPI context MUST NEVER invoke VisionTeacher!
     let mut allow_c = ConsentMatrix::default();
     allow_c.set(CapabilityKey::ScreenCapture, ConsentDecision::Allow);
