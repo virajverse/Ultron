@@ -64,6 +64,7 @@ pub struct WalEntry {
 pub struct IntentWal {
     path: PathBuf,
     entries: Vec<WalEntry>,
+    blocked_groups: BTreeSet<String>,
 }
 
 impl IntentWal {
@@ -73,6 +74,7 @@ impl IntentWal {
             return Ok(Self {
                 path: p,
                 entries: Vec::new(),
+                blocked_groups: BTreeSet::new(),
             });
         }
         let raw = fs::read(&p).map_err(|e| format!("read intent WAL failed: {}", e))?;
@@ -88,7 +90,15 @@ impl IntentWal {
         let text = std::str::from_utf8(payload).map_err(|_| "intent WAL invalid UTF-8")?;
         let val = parse_json(text)?;
         let root = val.as_obj().ok_or("intent WAL root must be object")?;
-        reject_unknown_fields(root, &["entries"], "IntentWal")?;
+        reject_unknown_fields(root, &["entries", "blocked_groups"], "IntentWal")?;
+        let mut blocked_groups = BTreeSet::new();
+        if let Some(groups) = root.get("blocked_groups") {
+            for group in groups.as_arr().ok_or("blocked_groups must be array")? {
+                blocked_groups.insert(group.as_str().filter(|g| !g.is_empty())
+                    .ok_or("invalid blocked group")?.to_string());
+            }
+            if blocked_groups.len() > MAX_FAILED_GROUPS { return Err("too many blocked groups".into()); }
+        }
         let arr = root
             .get("entries")
             .and_then(JsonVal::as_arr)
@@ -126,7 +136,7 @@ impl IntentWal {
                     .map(|s| s.to_string()),
             });
         }
-        Ok(Self { path: p, entries })
+        Ok(Self { path: p, entries, blocked_groups })
     }
 
     pub fn lookup(&self, intent_id: &str) -> Option<&WalEntry> {
@@ -191,7 +201,8 @@ impl IntentWal {
                 )
             })
             .collect();
-        let json = format!("{{\"entries\":[{}]}}", items.join(","));
+        let groups = self.blocked_groups.iter().map(|g| json_escape(g)).collect::<Vec<_>>().join(",");
+        let json = format!("{{\"entries\":[{}],\"blocked_groups\":[{}]}}", items.join(","), groups);
         let crc = crc32c(json.as_bytes());
         let mut bytes = Vec::with_capacity(8 + json.len());
         bytes.extend_from_slice(b"IWAL");
@@ -309,7 +320,6 @@ pub struct CommandRunner {
     locks: ActuatorLockTable,
     aborted_intents: BTreeSet<String>,
     aborted_order: VecDeque<String>,
-    failed_groups: VecDeque<String>,
     pub e_stop: Arc<AtomicBool>,
 }
 
@@ -320,23 +330,37 @@ impl CommandRunner {
             locks: ActuatorLockTable::default(),
             aborted_intents: BTreeSet::new(),
             aborted_order: VecDeque::new(),
-            failed_groups: VecDeque::new(),
             e_stop: Arc::new(AtomicBool::new(false)),
         })
     }
 
-    fn record_failed_group(&mut self, gid: String) {
-        if self.failed_groups.iter().any(|g| g == &gid) {
-            return;
+    // Persist a group barrier before dispatch and retain it after failure or uncertain crash.
+    fn record_failed_group(&mut self, gid: String) -> Result<(), String> {
+        if self.wal.blocked_groups.contains(&gid) { return Ok(()); }
+        if self.wal.blocked_groups.len() >= MAX_FAILED_GROUPS {
+            return Err("coordination barrier capacity exhausted; reconciliation required".into());
         }
-        if self.failed_groups.len() >= MAX_FAILED_GROUPS {
-            self.failed_groups.pop_front();
+        self.wal.blocked_groups.insert(gid);
+        if let Err(error) = self.wal.persist_atomic() {
+            self.trigger_e_stop();
+            return Err(error);
         }
-        self.failed_groups.push_back(gid);
+        Ok(())
+    }
+
+    fn complete_group(&mut self, gid: &str) -> Result<(), String> {
+        if self.wal.blocked_groups.remove(gid) {
+            if let Err(error) = self.wal.persist_atomic() {
+                self.wal.blocked_groups.insert(gid.to_string());
+                self.trigger_e_stop();
+                return Err(error);
+            }
+        }
+        Ok(())
     }
 
     fn is_group_failed(&self, gid: &str) -> bool {
-        self.failed_groups.iter().any(|g| g == gid)
+        self.wal.blocked_groups.contains(gid)
     }
 
     pub fn locks(&self) -> ActuatorLockTable {
@@ -392,7 +416,7 @@ impl CommandRunner {
     ) -> Result<Option<CommandExecutionOutcome>, String> {
         if self.e_stop.load(Ordering::Acquire) {
             if let Some(ref gid) = cmd.coordination_group_id {
-                self.record_failed_group(gid.clone());
+                self.record_failed_group(gid.clone())?;
             }
             return Ok(Some(CommandExecutionOutcome {
                 intent_id: cmd.intent_id.clone(),
@@ -407,7 +431,7 @@ impl CommandRunner {
         }
         if self.take_aborted(&cmd.intent_id) {
             if let Some(ref gid) = cmd.coordination_group_id {
-                self.record_failed_group(gid.clone());
+                self.record_failed_group(gid.clone())?;
             }
             return Ok(Some(CommandExecutionOutcome {
                 intent_id: cmd.intent_id.clone(),
@@ -418,6 +442,34 @@ impl CommandRunner {
                 priority: "critical",
                 abort_action_taken: Some(abort_policy_tag(cmd.abort_policy)),
                 skipped_duplicate: false,
+            }));
+        }
+        if let Some(prev) = self.wal.lookup(&cmd.intent_id) {
+            let status = match prev.status {
+                WalStatus::Dispatched => "Unknown",
+                WalStatus::OutcomePendingAck | WalStatus::Acked => {
+                    match prev.final_outcome_status.as_str() {
+                        "ObservedEffect" => "ObservedEffect",
+                        "NoObservableChange" => "NoObservableChange",
+                        "RejectedPrecondition" => "RejectedPrecondition",
+                        "LocalReflexOverride" => "LocalReflexOverride",
+                        "Timeout" => "Timeout",
+                        "Failed" => "Failed",
+                        "Cancelled" => "Cancelled",
+                        "Preempted" => "Preempted",
+                        _ => "Unknown",
+                    }
+                }
+            };
+            return Ok(Some(CommandExecutionOutcome {
+                intent_id: cmd.intent_id.clone(),
+                execution_status: status,
+                wal_status: Some(prev.status),
+                observed_post_state_ref: prev.observed_post_state_ref.clone(),
+                reflex_reason: Some("deduped_from_durable_wal".to_string()),
+                priority: "normal",
+                abort_action_taken: None,
+                skipped_duplicate: true,
             }));
         }
         if let Some(ref gid) = cmd.coordination_group_id {
@@ -431,31 +483,6 @@ impl CommandRunner {
                     priority: "normal",
                     abort_action_taken: Some(abort_policy_tag(cmd.abort_policy)),
                     skipped_duplicate: false,
-                }));
-            }
-        }
-        if let Some(prev) = self.wal.lookup(&cmd.intent_id) {
-            if cmd.is_irreversible || prev.irreversible {
-                let status = match prev.final_outcome_status.as_str() {
-                    "ObservedEffect" => "ObservedEffect",
-                    "NoObservableChange" => "NoObservableChange",
-                    "RejectedPrecondition" => "RejectedPrecondition",
-                    "LocalReflexOverride" => "LocalReflexOverride",
-                    "Timeout" => "Timeout",
-                    "Failed" => "Failed",
-                    "Cancelled" => "Cancelled",
-                    "Preempted" => "Preempted",
-                    _ => "Unknown",
-                };
-                return Ok(Some(CommandExecutionOutcome {
-                    intent_id: cmd.intent_id.clone(),
-                    execution_status: status,
-                    wal_status: Some(prev.status),
-                    observed_post_state_ref: prev.observed_post_state_ref.clone(),
-                    reflex_reason: Some("deduped_from_durable_wal".to_string()),
-                    priority: "normal",
-                    abort_action_taken: None,
-                    skipped_duplicate: true,
                 }));
             }
         }
@@ -509,6 +536,9 @@ impl CommandRunner {
                 }));
             }
         }
+        if let Some(ref gid) = cmd.coordination_group_id {
+            self.record_failed_group(gid.clone())?;
+        }
         self.wal.upsert(WalEntry {
             intent_id: cmd.intent_id.clone(),
             actuator_id: cmd.actuator_id.clone(),
@@ -540,7 +570,7 @@ impl CommandRunner {
         };
         if final_status != "ObservedEffect" {
             if let Some(ref gid) = cmd.coordination_group_id {
-                self.record_failed_group(gid.clone());
+                self.record_failed_group(gid.clone())?;
             }
         }
         self.wal.upsert(WalEntry {
@@ -551,6 +581,9 @@ impl CommandRunner {
             final_outcome_status: final_status.to_string(),
             observed_post_state_ref: post_ref.clone(),
         })?;
+        if final_status == "ObservedEffect" {
+            if let Some(ref gid) = cmd.coordination_group_id { self.complete_group(gid)?; }
+        }
         Ok(CommandExecutionOutcome {
             intent_id: cmd.intent_id.clone(),
             execution_status: final_status,
@@ -616,7 +649,7 @@ impl CommandRunner {
         // 1. Hardware E-stop ALWAYS halts unconditionally (`docs/07 §2`), never bypassed by `abort_on_reflex: false`!
         if self.e_stop.load(Ordering::Acquire) {
             if let Some(ref gid) = cmd.coordination_group_id {
-                self.record_failed_group(gid.clone());
+                self.record_failed_group(gid.clone())?;
             }
             return Ok(CommandExecutionOutcome {
                 intent_id: cmd.intent_id.clone(),
@@ -631,7 +664,7 @@ impl CommandRunner {
         }
         if self.take_aborted(&cmd.intent_id) {
             if let Some(ref gid) = cmd.coordination_group_id {
-                self.record_failed_group(gid.clone());
+                self.record_failed_group(gid.clone())?;
             }
             return Ok(CommandExecutionOutcome {
                 intent_id: cmd.intent_id.clone(),
@@ -645,7 +678,44 @@ impl CommandRunner {
             });
         }
 
-        // 2. Cross-organ coordination barrier!
+        // 2. Durable crash-safe idempotency check (NEVER double-execute ANY already-dispatched intent_id!).
+        if let Some(prev) = self.wal.lookup(&cmd.intent_id).cloned() {
+            let (status, post_ref) = match prev.status {
+                WalStatus::Dispatched => {
+                    // Crash occurred after `Dispatched` WAL write; reconcile post-state WITHOUT re-running driver!
+                    let reconciled_ref = prev
+                        .observed_post_state_ref
+                        .or_else(|| re_observe_fn().filter(|r| !r.trim().is_empty()));
+                    ("Unknown", reconciled_ref)
+                }
+                WalStatus::OutcomePendingAck | WalStatus::Acked => {
+                    let s = match prev.final_outcome_status.as_str() {
+                        "ObservedEffect" => "ObservedEffect",
+                        "NoObservableChange" => "NoObservableChange",
+                        "RejectedPrecondition" => "RejectedPrecondition",
+                        "LocalReflexOverride" => "LocalReflexOverride",
+                        "Timeout" => "Timeout",
+                        "Failed" => "Failed",
+                        "Cancelled" => "Cancelled",
+                        "Preempted" => "Preempted",
+                        _ => "Unknown",
+                    };
+                    (s, prev.observed_post_state_ref)
+                }
+            };
+            return Ok(CommandExecutionOutcome {
+                intent_id: cmd.intent_id.clone(),
+                execution_status: status,
+                wal_status: Some(prev.status),
+                observed_post_state_ref: post_ref,
+                reflex_reason: Some("deduped_from_durable_wal".to_string()),
+                priority: "normal",
+                abort_action_taken: None,
+                skipped_duplicate: true,
+            });
+        }
+
+        // 3. Cross-organ coordination barrier!
         if let Some(ref gid) = cmd.coordination_group_id {
             if self.is_group_failed(gid) {
                 return Ok(CommandExecutionOutcome {
@@ -657,33 +727,6 @@ impl CommandRunner {
                     priority: "normal",
                     abort_action_taken: Some(abort_policy_tag(cmd.abort_policy)),
                     skipped_duplicate: false,
-                });
-            }
-        }
-
-        // 3. Durable crash-safe idempotency check (NEVER double-execute irreversible actions!).
-        if let Some(prev) = self.wal.lookup(&cmd.intent_id) {
-            if cmd.is_irreversible || prev.irreversible {
-                let status = match prev.final_outcome_status.as_str() {
-                    "ObservedEffect" => "ObservedEffect",
-                    "NoObservableChange" => "NoObservableChange",
-                    "RejectedPrecondition" => "RejectedPrecondition",
-                    "LocalReflexOverride" => "LocalReflexOverride",
-                    "Timeout" => "Timeout",
-                    "Failed" => "Failed",
-                    "Cancelled" => "Cancelled",
-                    "Preempted" => "Preempted",
-                    _ => "Unknown",
-                };
-                return Ok(CommandExecutionOutcome {
-                    intent_id: cmd.intent_id.clone(),
-                    execution_status: status,
-                    wal_status: Some(prev.status),
-                    observed_post_state_ref: prev.observed_post_state_ref.clone(),
-                    reflex_reason: Some("deduped_from_durable_wal".to_string()),
-                    priority: "normal",
-                    abort_action_taken: None,
-                    skipped_duplicate: true,
                 });
             }
         }
@@ -744,6 +787,9 @@ impl CommandRunner {
         let _guard = self.locks.acquire(&cmd.actuator_id, &cmd.intent_id)?;
 
         // 6. Persist WAL BEFORE invoking driver!
+        if let Some(ref gid) = cmd.coordination_group_id {
+            self.record_failed_group(gid.clone())?;
+        }
         self.wal.upsert(WalEntry {
             intent_id: cmd.intent_id.clone(),
             actuator_id: cmd.actuator_id.clone(),
@@ -760,7 +806,7 @@ impl CommandRunner {
             && start.elapsed() > Duration::from_millis(cmd.max_duration_ms);
         if let Err(err) = exec_res {
             if let Some(ref gid) = cmd.coordination_group_id {
-                self.record_failed_group(gid.clone());
+                self.record_failed_group(gid.clone())?;
             }
             let post_ref = re_observe_fn().filter(|r| !r.trim().is_empty());
             self.wal.upsert(WalEntry {
@@ -785,7 +831,7 @@ impl CommandRunner {
 
         if self.e_stop.load(Ordering::Acquire) {
             if let Some(ref gid) = cmd.coordination_group_id {
-                self.record_failed_group(gid.clone());
+                self.record_failed_group(gid.clone())?;
             }
             // Still re-observe reality even if E-stop fired after partial execution!
             let post_ref = re_observe_fn().filter(|r| !r.trim().is_empty());
@@ -811,7 +857,7 @@ impl CommandRunner {
 
         if timed_out {
             if let Some(ref gid) = cmd.coordination_group_id {
-                self.record_failed_group(gid.clone());
+                self.record_failed_group(gid.clone())?;
             }
             let post_ref = re_observe_fn().filter(|r| !r.trim().is_empty());
             self.wal.upsert(WalEntry {
@@ -842,7 +888,7 @@ impl CommandRunner {
         };
         if status == "NoObservableChange" {
             if let Some(ref gid) = cmd.coordination_group_id {
-                self.record_failed_group(gid.clone());
+                self.record_failed_group(gid.clone())?;
             }
         }
         self.wal.upsert(WalEntry {
@@ -853,6 +899,9 @@ impl CommandRunner {
             final_outcome_status: status.to_string(),
             observed_post_state_ref: post_ref.clone(),
         })?;
+        if status == "ObservedEffect" {
+            if let Some(ref gid) = cmd.coordination_group_id { self.complete_group(gid)?; }
+        }
         Ok(CommandExecutionOutcome {
             intent_id: cmd.intent_id.clone(),
             execution_status: status,

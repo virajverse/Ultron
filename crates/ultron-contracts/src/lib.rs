@@ -39,7 +39,7 @@ pub use events::{
     PrincipleOrigin, RootCauseClass, ScmEquationEvent, ScmEquationKind, SpatialPoseEvent,
     StampedEvent, TopicBoundaryEvent, WorldEntityEvent, WorldRelationEvent, WorldStratum,
 };
-pub use features::{FeatureEffect, FeatureMap, FeaturePredicate, FeatureValue};
+pub use features::{FeatureEffect, FeatureMap, FeaturePredicate, FeatureValue, GoalCriterion};
 pub use ids::{
     BodyId, CausalSeq, EntityId, EpisodeId, GoalId, HypothesisId, IntentId, MonotonicTick,
     ObservationId, PrincipleId, ProvenanceId, RelationId, SelfId,

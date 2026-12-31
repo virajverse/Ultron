@@ -24,7 +24,9 @@ pub enum DownlinkMsg {
         x: Option<f64>,
         y: Option<f64>,
         coords_physical: bool,
+        button: Option<String>,
         text: Option<String>,
+        issued_at_tick: Option<u64>,
         is_irreversible: bool,
         allow_irreversible: bool,
         max_effort: Option<f64>,
@@ -192,7 +194,21 @@ pub fn parse_downlink_messages(json_text: &str) -> Vec<DownlinkMsg> {
                     .and_then(JsonVal::as_str)
                     .map(str::to_string)
             };
-            let coords_physical = str_param("coord_space").as_deref() == Some("physical");
+            let bool_param = |k: &str| -> Option<bool> {
+                params.and_then(|p| p.get(k)).and_then(|v| {
+                    v.as_bool().or_else(|| {
+                        v.as_str().and_then(|s| match s {
+                            "true" | "1" => Some(true),
+                            "false" | "0" => Some(false),
+                            _ => None,
+                        })
+                    })
+                })
+            };
+            let coords_physical = str_param("coord_space").as_deref() == Some("physical")
+                || bool_param("coords_physical") == Some(true);
+            let button = str_param("button");
+            let issued_at_tick = io.get("issued_at_tick").and_then(JsonVal::as_u64);
             let rev_str = io.get("reversibility_class").and_then(JsonVal::as_str);
             // Fail closed on missing/unrecognized reversibility_class!
             let is_irreversible =
@@ -230,7 +246,9 @@ pub fn parse_downlink_messages(json_text: &str) -> Vec<DownlinkMsg> {
                 x: num_param("x"),
                 y: num_param("y"),
                 coords_physical,
+                button,
                 text: str_param("text"),
+                issued_at_tick,
                 is_irreversible,
                 allow_irreversible: allow_irrev,
                 max_effort,

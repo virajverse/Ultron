@@ -25,7 +25,7 @@ use ultron_contracts::{
     ActionIntent, ActionOutcomeReport, CapabilityAdvertisement, CausalSeq, ChannelHealth,
     DecisionRegime, EntityId, EpisodeId, EpisodeOutcomeKind, EpisodeRecordEvent, EpistemicStatus,
     ExecutionStatus, FaultSeverity, FeatureEffect, FeatureMap, FeaturePredicate, FeatureValue,
-    GoalId, GoalOrigin, GoalState, GroundedAssertion, HealthFault, HypothesisId,
+    GoalCriterion, GoalId, GoalOrigin, GoalState, GroundedAssertion, HealthFault, HypothesisId,
     IdentityComponentKind, IntentId, KernelError, KernelEvent, LanguageInboundCandidate,
     LanguageOutboundSpec, MonotonicTick, ObservationEnvelope, ObservationId, OutboundCommKind,
     ProvenanceId, RelationId, Reliability, ReliabilityOrUnknown, ReversibilityClass, SelfId,
@@ -1774,15 +1774,174 @@ impl BrainKernel {
             }
         }
 
-        // 6. Spawn intrinsic epistemic goals on open contradictions or drift alarms.
-        if self.world.snapshot().open_contradiction_count() > 0 {
-            if let Some(gev) = self.goals.ensure_epistemic_goal(
-                GoalId::new("epistemic-resolve-contradictions"),
-                "Resolve open World contradiction via probing".to_string(),
-                "Prevent decisions over contradictory World state (Law 12)".to_string(),
-                "open_contradiction_count == 0 verified by observation".to_string(),
-            ) {
-                emitted.push(self.stamp(tick, gev));
+        // 6. Auto-close resolved epistemic inquiry goals, spawn per-contradiction inquiry goals,
+        //    evaluate active goal completion criteria in grounded World, and synthesize effective
+        //    goal predicates (persisting goal intent across cold restarts without caller repetition!).
+        let snap_after_obs = self.world.snapshot();
+        let freshest_grounded_obs = snap_after_obs
+            .entities
+            .values()
+            .filter(|e| matches!(e.status, EpistemicStatus::Observed | EpistemicStatus::Verified))
+            .max_by(|a, b| {
+                a.last_observed_tick
+                    .0
+                    .cmp(&b.last_observed_tick.0)
+                    .then_with(|| a.id.cmp(&b.id))
+            })
+            .map(|e| ObservationId::new(e.provenance.as_str()));
+
+        let active_goal_records: Vec<crate::goals::GoalRecord> = self
+            .goals
+            .all()
+            .filter(|g| g.state == GoalState::Active)
+            .cloned()
+            .collect();
+        let mut effective_goal_predicates: Vec<FeaturePredicate> = Vec::new();
+        for g in active_goal_records {
+            let gid_str = g.id.as_str();
+            let base_gid = gid_str
+                .split_once('#')
+                .map(|(b, _)| b)
+                .unwrap_or(gid_str);
+            if let Some(cid) = base_gid.strip_prefix("epistemic-resolve-ctr:") {
+                let resolved_obs = snap_after_obs
+                    .contradictions
+                    .get(cid)
+                    .filter(|c| c.resolved)
+                    .and_then(|c| {
+                        let ent_prefix = c
+                            .target_key
+                            .split_once('.')
+                            .map(|(e, _)| e)
+                            .unwrap_or(c.target_key.as_str());
+                        snap_after_obs
+                            .entities
+                            .get(&EntityId::new(ent_prefix))
+                            .filter(|e| {
+                                matches!(
+                                    e.status,
+                                    EpistemicStatus::Observed | EpistemicStatus::Verified
+                                )
+                            })
+                            .map(|e| ObservationId::new(e.provenance.as_str()))
+                            .or_else(|| freshest_grounded_obs.clone())
+                    });
+                if let Some(obs_ref) = resolved_obs {
+                    if let Ok(gev) = self.goals.transition(
+                        &g.id,
+                        GoalState::Achieved,
+                        format!("contradiction_resolved:{}", cid),
+                        Some(obs_ref),
+                    ) {
+                        emitted.push(self.stamp(tick, gev));
+                        if self.goals.stack_depth() > 0 {
+                            if let Ok(pop_evs) = self.goals.pop_and_resume() {
+                                for pev in pop_evs {
+                                    emitted.push(self.stamp(tick, pev));
+                                }
+                            }
+                        }
+                    }
+                }
+                continue;
+            }
+            if base_gid == "epistemic-resolve-contradictions" {
+                if snap_after_obs.open_contradiction_count() == 0 {
+                    if let Some(obs_ref) = freshest_grounded_obs.clone() {
+                        if let Ok(gev) = self.goals.transition(
+                            &g.id,
+                            GoalState::Achieved,
+                            "all_open_contradictions_resolved".to_string(),
+                            Some(obs_ref),
+                        ) {
+                            emitted.push(self.stamp(tick, gev));
+                        }
+                    }
+                }
+                continue;
+            }
+            if base_gid == "epistemic-verify-drift" {
+                if !self.metacognition.has_any_drift_alarm() {
+                    if let Some(obs_ref) = freshest_grounded_obs.clone() {
+                        if let Ok(gev) = self.goals.transition(
+                            &g.id,
+                            GoalState::Achieved,
+                            "drift_alarm_cleared_on_verified_outcomes".to_string(),
+                            Some(obs_ref),
+                        ) {
+                            emitted.push(self.stamp(tick, gev));
+                        }
+                    }
+                }
+                continue;
+            }
+
+            let criteria = GoalCriterion::parse_criteria(&g.success_criteria);
+            if !criteria.is_empty() {
+                if let Some(verified_obs) =
+                    Self::evaluate_goal_criteria_in_world(&snap_after_obs, &criteria)
+                {
+                    if let Ok(gev) = self.goals.transition(
+                        &g.id,
+                        GoalState::Achieved,
+                        "goal_criteria_verified_in_grounded_world".to_string(),
+                        Some(verified_obs),
+                    ) {
+                        emitted.push(self.stamp(tick, gev));
+                        let superseded_ids: Vec<IntentId> = self
+                            .decision
+                            .pending_all()
+                            .filter(|p| p.parent_goal.as_ref() == Some(&g.id))
+                            .map(|p| p.intent.intent_id.clone())
+                            .collect();
+                        for iid in superseded_ids {
+                            if let Ok((_p, cev)) = self.decision.cancel_intent(
+                                &iid,
+                                format!("goal_achieved:{}", g.id.as_str()),
+                            ) {
+                                self.clear_active_plan_if_intent(&iid);
+                                emitted.push(self.stamp(tick, cev));
+                            }
+                        }
+                        if self.goals.stack_depth() > 0 {
+                            if let Ok(pop_evs) = self.goals.pop_and_resume() {
+                                for pev in pop_evs {
+                                    emitted.push(self.stamp(tick, pev));
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    for c in criteria {
+                        if !effective_goal_predicates
+                            .iter()
+                            .any(|p| p.canonical_string() == c.predicate.canonical_string())
+                        {
+                            effective_goal_predicates.push(c.predicate);
+                        }
+                    }
+                }
+            }
+        }
+        for gp in goal_predicates {
+            if !effective_goal_predicates
+                .iter()
+                .any(|p| p.canonical_string() == gp.canonical_string())
+            {
+                effective_goal_predicates.push(gp.clone());
+            }
+        }
+
+        for ctr in snap_after_obs.contradictions.values() {
+            if !ctr.resolved {
+                if let Some(gev) = self.goals.ensure_epistemic_goal(
+                    GoalId::new(format!("epistemic-resolve-ctr:{}", ctr.id)),
+                    format!("Resolve World contradiction {} on {}", ctr.id, ctr.target_key),
+                    "Prevent decisions over contradictory World state (Law 12)".to_string(),
+                    format!("contradiction {} resolved by observation", ctr.id),
+                ) {
+                    emitted.push(self.stamp(tick, gev));
+                }
             }
         }
         if self.metacognition.has_any_drift_alarm() {
@@ -1798,11 +1957,11 @@ impl BrainKernel {
 
         // 6b. Auto-synthesize or reinforce multi-step macro-skill STRICTLY when every step
         //     actually executed & succeeded AND all goal predicates hold in Reality!
-        if !goal_predicates.is_empty()
-            && goal_predicates
+        let all_effective_predicates_satisfied = !effective_goal_predicates.is_empty()
+            && effective_goal_predicates
                 .iter()
-                .all(|g| g.evaluate(&augmented_features) == Some(true))
-        {
+                .all(|g| g.evaluate(&augmented_features) == Some(true));
+        if all_effective_predicates_satisfied {
             if let Some(cursor) = self.active_plan_cursor.take() {
                 if cursor.verified_steps_executed.len() == cursor.plan.steps.len()
                     && !cursor.plan.steps.is_empty()
@@ -1829,17 +1988,57 @@ impl BrainKernel {
             }
         }
 
+        // Stop-after-completion discipline (`docs/04 §2.2`, `§4.3`): once active/caller goal
+        // predicates already hold in Reality (or all extrinsic directive goals have completed
+        // with zero remaining active goals, contradictions, or drift alarms), select explicit
+        // `NoActionWait` instead of firing post-completion exploratory probes!
+        let directive_completed_and_idle = effective_goal_predicates.is_empty()
+            && self.goals.active_summaries().is_empty()
+            && self.world.snapshot().open_contradiction_count() == 0
+            && !self.metacognition.has_any_drift_alarm()
+            && self.goals.all().any(|g| {
+                g.origin == GoalOrigin::ExtrinsicDirective && g.state == GoalState::Achieved
+            });
+        let hold_at_wait_after_goal =
+            (all_effective_predicates_satisfied && self.world.snapshot().open_contradiction_count() == 0 && !self.metacognition.has_any_drift_alarm())
+                || directive_completed_and_idle;
+
         // 7. Autonomously generate candidates strictly from Ready Body primitives + closed multi-step
         //    plan cursor + hierarchical planner + stochastic MCTS/UCT + Lindley active experiments!
-        let (candidates, planned_plan, mcts_preferred) =
-            self.generate_autonomous_candidates_with_full_plan(&augmented_features, goal_predicates);
+        let (candidates, planned_plan, mcts_preferred) = if hold_at_wait_after_goal {
+            self.active_plan_cursor = None;
+            let wait_only = if self.world.snapshot().ready_bodies().is_empty() {
+                Vec::new()
+            } else {
+                alloc::vec![ActionCandidate {
+                    action_name: "wait".to_string(),
+                    target_summary: "self".to_string(),
+                    required_primitive: None,
+                    context_tags: Vec::new(),
+                    observed_features: augmented_features.clone(),
+                    reversibility: ReversibilityClass::Reversible,
+                    estimated_effort: 0.0,
+                    estimated_harm_severity: 0.0,
+                    tier_one_violations: Vec::new(),
+                    is_epistemic_probe: false,
+                    is_wait_inaction: true,
+                    horizon_depth: 1,
+                }]
+            };
+            (wait_only, None, None)
+        } else {
+            self.generate_autonomous_candidates_with_full_plan(
+                &augmented_features,
+                &effective_goal_predicates,
+            )
+        };
         // Clear stale active plan cursor if active goal predicates changed mid-plan (C1).
         if let Some(cursor) = &self.active_plan_cursor {
-            let same_goal = cursor.goal_predicates.len() == goal_predicates.len()
+            let same_goal = cursor.goal_predicates.len() == effective_goal_predicates.len()
                 && cursor
                     .goal_predicates
                     .iter()
-                    .zip(goal_predicates.iter())
+                    .zip(effective_goal_predicates.iter())
                     .all(|(a, b)| a.canonical_string() == b.canonical_string());
             if !same_goal {
                 self.active_plan_cursor = None;
@@ -1898,7 +2097,7 @@ impl BrainKernel {
                 if plan.steps.len() >= 2 && plan.goal_reached {
                     self.active_plan_cursor = Some(PlanExecutionCursor {
                         plan,
-                        goal_predicates: goal_predicates.to_vec(),
+                        goal_predicates: effective_goal_predicates.clone(),
                         next_step_idx: 0,
                         last_dispatched_intent_id: None,
                         verified_steps_executed: Vec::new(),
@@ -2213,8 +2412,9 @@ impl BrainKernel {
             // (so `decision.rs` stays 100% fail-closed for untrusted HTTP `POST /decision` callers!).
             let is_probe = reversibility == ReversibilityClass::Reversible
                 && !snap.has_high_stakes_pause()
+                && !goal_already_reached
                 && ((!is_planned && state_samples < 3) || is_best_experiment || mcts_preferred.as_deref() == Some(prim.as_str()) || planned_next.as_deref() == Some(prim.as_str()));
-            cands.push(ActionCandidate {
+            let mut cand = ActionCandidate {
                 action_name: prim.clone(),
                 target_summary: "autonomous".to_string(),
                 required_primitive: Some(prim.clone()),
@@ -2231,7 +2431,9 @@ impl BrainKernel {
                 is_epistemic_probe: is_probe,
                 is_wait_inaction: false,
                 horizon_depth: 1,
-            });
+            };
+            Self::attach_grounded_target_parameters(&mut cand, current_features, &snap);
+            cands.push(cand);
         }
         // Always include explicit NO_ACTION/WAIT alternative (`docs/04 §4.3`).
         cands.push(ActionCandidate {
@@ -2621,6 +2823,7 @@ impl BrainKernel {
                     } else {
                         None
                     };
+                    let witness_features = concrete.clone();
                     let evs = self.world.commit_entity_with_unknown(
                         self.next_seq,
                         obs.monotonic_capture_clock,
@@ -2671,6 +2874,20 @@ impl BrainKernel {
                             &eid,
                             &mut emitted,
                             &mut faults,
+                        )?;
+                    } else if !trust_quarantined
+                        && status == EpistemicStatus::Observed
+                        && obs.channel_health == ChannelHealth::Ok
+                        && !obs_conf_is_unknown
+                        && obs_conf.get() >= 0.70
+                    {
+                        self.auto_resolve_witness_feature_contradictions(
+                            now_tick,
+                            &eid,
+                            &src_tag,
+                            obs_conf,
+                            &witness_features,
+                            &mut emitted,
                         )?;
                     }
                     if let Some(dets) = vis_dets {
@@ -3423,15 +3640,24 @@ impl BrainKernel {
         };
         let mut matched_effects: alloc::collections::BTreeMap<String, (f64, EpistemicStatus)> =
             alloc::collections::BTreeMap::new();
+        let mut grounded_entities_lex: Vec<(String, f64, EpistemicStatus)> = Vec::new();
+        let mut grounded_predicates_lex: Vec<(FeaturePredicate, f64, EpistemicStatus)> = Vec::new();
+        let mut feature_conflict_keys: Vec<String> = Vec::new();
         if stt_conf_sufficient {
+            let mut negate_next = false;
             for tok in &prep.candidate_tokens {
                 let norm = crate::lexicon::normalize_token(tok);
                 if norm.is_empty() {
                     continue;
                 }
+                let mut token_was_negator = false;
+                let mut token_best_ent: Option<(String, f64, EpistemicStatus)> = None;
+                let mut token_feats: Vec<(FeaturePredicate, f64, EpistemicStatus, bool)> = Vec::new();
                 for b in self.lexicon.bindings_for_token(&norm) {
                     if b.conditional_prob >= 0.40 && b.status != EpistemicStatus::Contradicted {
-                        if let Some(spec) = b.target_key.strip_prefix("effect:") {
+                        if b.target_key == "op:negate" {
+                            token_was_negator = true;
+                        } else if let Some(spec) = b.target_key.strip_prefix("effect:") {
                             let spec = spec.trim();
                             if !spec.is_empty() {
                                 let w = b.confidence.get();
@@ -3442,6 +3668,53 @@ impl BrainKernel {
                                     }
                                 }
                             }
+                        } else if let Some(eid) = b.target_key.strip_prefix("ent:") {
+                            let eid = eid.trim();
+                            if !eid.is_empty() {
+                                let w = b.confidence.get();
+                                if token_best_ent.as_ref().is_none_or(|(_, pw, _)| w > *pw) {
+                                    token_best_ent = Some((eid.to_string(), w, b.status));
+                                }
+                            }
+                        } else if let Some(mut pred) =
+                            FeaturePredicate::from_lexicon_target_key(&b.target_key)
+                        {
+                            let was_neg = negate_next;
+                            if was_neg {
+                                pred = pred.negate();
+                            }
+                            token_feats.push((pred, b.confidence.get(), b.status, was_neg));
+                        }
+                    }
+                }
+                let best_feat_conf = token_feats
+                    .iter()
+                    .map(|(_, w, _, _)| *w)
+                    .fold(0.0f64, f64::max);
+                if let Some((eid, ew, est)) = token_best_ent {
+                    if !grounded_entities_lex.iter().any(|(e, _, _)| e == &eid) {
+                        grounded_entities_lex.push((eid, ew, est));
+                    }
+                    if !negate_next && ew + 1e-6 >= best_feat_conf {
+                        token_feats.clear();
+                    }
+                }
+                if token_was_negator {
+                    negate_next = !negate_next;
+                } else if !token_feats.is_empty() {
+                    negate_next = false;
+                    for (pred, conf_w, st, _was_neg) in token_feats {
+                        if let Some((existing, _, _)) = grounded_predicates_lex
+                            .iter()
+                            .find(|(p, _, _)| p.key() == pred.key())
+                        {
+                            if existing.canonical_string() != pred.canonical_string()
+                                && !feature_conflict_keys.iter().any(|k| k == pred.key())
+                            {
+                                feature_conflict_keys.push(pred.key().to_string());
+                            }
+                        } else {
+                            grounded_predicates_lex.push((pred, conf_w, st));
                         }
                     }
                 }
@@ -3458,6 +3731,78 @@ impl BrainKernel {
             }
         }
         let mut effect_caveats = Vec::new();
+        if !prep.is_question
+            && stt_conf_sufficient
+            && prep.ambiguity_markers.is_empty()
+            && matched_effects.len() <= 1
+        {
+            if !feature_conflict_keys.is_empty() {
+                effect_caveats.push(alloc::format!(
+                    "ambiguous_feature_candidates:{}",
+                    feature_conflict_keys.join("|")
+                ));
+            } else if grounded_entities_lex.len() > 1 && !grounded_predicates_lex.is_empty() {
+                let ents: Vec<&str> = grounded_entities_lex
+                    .iter()
+                    .map(|(e, _, _)| e.as_str())
+                    .collect();
+                effect_caveats.push(alloc::format!(
+                    "ambiguous_entity_referents:{}",
+                    ents.join("|")
+                ));
+            } else if !grounded_predicates_lex.is_empty() {
+                let target_ent = grounded_entities_lex.first().map(|(e, _, _)| e.clone());
+                let ent_reality_ok = grounded_entities_lex.first().is_none_or(|(_, _, st)| {
+                    matches!(st, EpistemicStatus::Observed | EpistemicStatus::Verified)
+                });
+                let all_reality_grounded = ent_reality_ok
+                    && grounded_predicates_lex.iter().all(|(_, _, st)| {
+                        matches!(st, EpistemicStatus::Observed | EpistemicStatus::Verified)
+                    });
+                let criteria_str = grounded_predicates_lex
+                    .iter()
+                    .map(|(p, _, _)| {
+                        GoalCriterion {
+                            entity_id: target_ent.clone(),
+                            predicate: p.clone(),
+                        }
+                        .encode_clause()
+                    })
+                    .collect::<Vec<_>>()
+                    .join(" && ");
+                let gid = GoalId::new(alloc::format!(
+                    "lang-goal-{}",
+                    inbound.source_observation.as_str()
+                ));
+                if self.goals.get(&gid).is_none() {
+                    if let Ok(pev) = self.goals.propose(
+                        gid.clone(),
+                        GoalOrigin::ExtrinsicDirective,
+                        alloc::format!("Grounded directive: {}", prep.surface_text),
+                        "Symbolically grounded task frame from inbound utterance".to_string(),
+                        criteria_str,
+                        Vec::new(),
+                        alloc::format!("source_observation:{}", inbound.source_observation.as_str()),
+                    ) {
+                        emitted.push(self.stamp(tick, pev));
+                        if all_reality_grounded && !snap.has_high_stakes_pause() {
+                            if let Ok(aev) = self.goals.transition(
+                                &gid,
+                                GoalState::Active,
+                                "reality_grounded_lexicon_task_frame".to_string(),
+                                None,
+                            ) {
+                                emitted.push(self.stamp(tick, aev));
+                                effect_caveats
+                                    .push(alloc::format!("activated_goal:{}", gid.as_str()));
+                            }
+                        } else {
+                            effect_caveats.push(alloc::format!("proposed_goal:{}", gid.as_str()));
+                        }
+                    }
+                }
+            }
+        }
         let effect_question = if matched_effects.len() == 1 {
             let (spec, (_w, st)) = matched_effects.iter().next().unwrap();
             effect_caveats.push(alloc::format!("proposed_effect:{}", spec));
@@ -3597,6 +3942,151 @@ impl BrainKernel {
         Ok(self.stamp(tick, ev))
     }
 
+    /// Evaluates machine-checkable `GoalCriterion` clauses strictly against grounded
+    /// (`Observed` / `Verified`) entities in `SingleWorld`, returning the freshest corroborating
+    /// `ObservationId` iff EVERY clause holds (`docs/04 §2.2`).
+    pub fn evaluate_goal_criteria_in_world(
+        snap: &WorldSnapshot,
+        criteria: &[GoalCriterion],
+    ) -> Option<ObservationId> {
+        if criteria.is_empty() {
+            return None;
+        }
+        let mut best_obs: Option<(u64, ObservationId)> = None;
+        for crit in criteria {
+            if let Some(ref eid_str) = crit.entity_id {
+                let ent = snap.entities.get(&EntityId::new(eid_str.as_str()))?;
+                if !matches!(
+                    ent.status,
+                    EpistemicStatus::Observed | EpistemicStatus::Verified
+                ) {
+                    return None;
+                }
+                if crit.predicate.evaluate(&ent.features) != Some(true) {
+                    return None;
+                }
+                let obs = ObservationId::new(ent.provenance.as_str());
+                if best_obs
+                    .as_ref()
+                    .is_none_or(|(t, _)| ent.last_observed_tick.0 >= *t)
+                {
+                    best_obs = Some((ent.last_observed_tick.0, obs));
+                }
+            } else {
+                let key = crit.predicate.key();
+                let mut freshest_tick: Option<u64> = None;
+                for ent in snap.entities.values() {
+                    if matches!(
+                        ent.status,
+                        EpistemicStatus::Observed | EpistemicStatus::Verified
+                    ) && ent.features.contains_key(key)
+                    {
+                        freshest_tick = Some(
+                            freshest_tick
+                                .map(|t| t.max(ent.last_observed_tick.0))
+                                .unwrap_or(ent.last_observed_tick.0),
+                        );
+                    }
+                }
+                let max_t = freshest_tick?;
+                let mut any_match = false;
+                for ent in snap.entities.values() {
+                    if matches!(
+                        ent.status,
+                        EpistemicStatus::Observed | EpistemicStatus::Verified
+                    ) && ent.last_observed_tick.0 == max_t
+                        && ent.features.contains_key(key)
+                    {
+                        if crit.predicate.evaluate(&ent.features) != Some(true) {
+                            return None;
+                        }
+                        any_match = true;
+                        let obs = ObservationId::new(ent.provenance.as_str());
+                        if best_obs.as_ref().is_none_or(|(t, _)| max_t >= *t) {
+                            best_obs = Some((max_t, obs));
+                        }
+                    }
+                }
+                if !any_match {
+                    return None;
+                }
+            }
+        }
+        best_obs.map(|(_, obs)| obs)
+    }
+
+    /// Populates typed target parameters (`x`, `y`, `coords_physical`, `entity_id`) from grounded
+    /// World observations strictly when real observed coordinates exist (zero fabricated defaults!).
+    fn attach_grounded_target_parameters(
+        cand: &mut ActionCandidate,
+        current_features: &FeatureMap,
+        snap: &WorldSnapshot,
+    ) {
+        if let (Some(x), Some(y)) = (
+            current_features
+                .get("target_x")
+                .and_then(FeatureValue::as_num),
+            current_features
+                .get("target_y")
+                .and_then(FeatureValue::as_num),
+        ) {
+            cand.push_parameter("x", &alloc::format!("{:.2}", x));
+            cand.push_parameter("y", &alloc::format!("{:.2}", y));
+            if let Some(phys) = current_features
+                .get("coords_physical")
+                .and_then(FeatureValue::as_bool)
+            {
+                cand.push_parameter("coords_physical", if phys { "true" } else { "false" });
+            }
+            return;
+        }
+        let frame_w = current_features
+            .get("frame_width")
+            .or_else(|| current_features.get("width"))
+            .and_then(FeatureValue::as_num)
+            .filter(|w| *w > 1.0);
+        let frame_h = current_features
+            .get("frame_height")
+            .or_else(|| current_features.get("height"))
+            .and_then(FeatureValue::as_num)
+            .filter(|h| *h > 1.0);
+        if let Some(track) = snap
+            .entities
+            .values()
+            .filter(|e| {
+                e.id.as_str().starts_with("vis_track:")
+                    && matches!(
+                        e.status,
+                        EpistemicStatus::Observed | EpistemicStatus::Verified
+                    )
+            })
+            .max_by(|a, b| {
+                a.last_observed_tick
+                    .0
+                    .cmp(&b.last_observed_tick.0)
+                    .then_with(|| a.confidence.get().total_cmp(&b.confidence.get()))
+            })
+        {
+            if let (Some(cx), Some(cy)) = (
+                track.features.get("center_x").and_then(FeatureValue::as_num),
+                track.features.get("center_y").and_then(FeatureValue::as_num),
+            ) {
+                if (0.0..=1.0).contains(&cx) && (0.0..=1.0).contains(&cy) {
+                    if let (Some(fw), Some(fh)) = (frame_w, frame_h) {
+                        cand.push_parameter("x", &alloc::format!("{:.2}", cx * fw));
+                        cand.push_parameter("y", &alloc::format!("{:.2}", cy * fh));
+                        cand.push_parameter("coords_physical", "true");
+                        cand.push_parameter("entity_id", track.id.as_str());
+                    }
+                } else {
+                    cand.push_parameter("x", &alloc::format!("{:.2}", cx));
+                    cand.push_parameter("y", &alloc::format!("{:.2}", cy));
+                    cand.push_parameter("entity_id", track.id.as_str());
+                }
+            }
+        }
+    }
+
     pub fn transition_goal(
         &mut self,
         tick: MonotonicTick,
@@ -3605,6 +4095,37 @@ impl BrainKernel {
         rationale: String,
         verified_by_observation: Option<ObservationId>,
     ) -> Result<StampedEvent, KernelError> {
+        if next_state == GoalState::Achieved {
+            let reference = verified_by_observation.as_ref().ok_or_else(|| {
+                KernelError::IllegalEpistemicTransition(
+                    "goal completion needs observed evidence".into(),
+                )
+            })?;
+            let snap = self.world.snapshot();
+            let observed = snap.entities.values().any(|entity| {
+                entity.provenance.as_str() == reference.as_str()
+                    && matches!(
+                        entity.status,
+                        EpistemicStatus::Observed | EpistemicStatus::Verified
+                    )
+                    && entity.last_observed_tick <= tick
+            });
+            if !observed {
+                return Err(KernelError::IllegalEpistemicTransition(
+                    "completion evidence is absent, stale, contradicted or unverified".into(),
+                ));
+            }
+            if let Some(goal_rec) = self.goals.get(goal_id) {
+                let criteria = GoalCriterion::parse_criteria(&goal_rec.success_criteria);
+                if !criteria.is_empty()
+                    && Self::evaluate_goal_criteria_in_world(&snap, &criteria).is_none()
+                {
+                    return Err(KernelError::IllegalEpistemicTransition(
+                        "goal success_criteria predicates do not hold in grounded World".into(),
+                    ));
+                }
+            }
+        }
         let ev = self
             .goals
             .transition(goal_id, next_state, rationale, verified_by_observation)?;
@@ -3745,26 +4266,46 @@ impl BrainKernel {
         let commit_floor = self
             .metacognition
             .adjusted_commit_floor(domain_key, self.priors.autonomous_commit_confidence_floor);
-        let preferred_body = filtered_evaluated
-            .iter()
-            .filter(|(c, _, val)| !c.is_wait_inaction && val.tier_one_passed)
-            .max_by(|a, b| a.2.utility_score.total_cmp(&b.2.utility_score))
-            .and_then(|(c, _, _)| c.required_primitive.as_deref())
-            .and_then(|req_prim| {
-                snap.ready_bodies()
-                    .into_iter()
-                    .find(|b| b.primitives.iter().any(|p| p == req_prim))
-                    .map(|b| b.body_id.clone())
-            });
-
-        let mut decision_out = self.decision.decide(
+        let mut decision_out = self.decision.decide_with_body_resolver(
             tick,
             parent_goal,
             &filtered_evaluated,
             commit_floor,
             ambiguity_requires_clarification,
             deliberation_budget_exhausted,
-            preferred_body,
+            |candidate| {
+                let (_params, _pre, explicit_body) =
+                    candidate.extract_parameters_and_preconditions();
+                let body_hint = explicit_body.or_else(|| {
+                    snap.bodies
+                        .contains_key(&ultron_contracts::BodyId::new(
+                            candidate.target_summary.as_str(),
+                        ))
+                        .then(|| candidate.target_summary.clone())
+                });
+                match candidate.required_primitive.as_deref() {
+                    Some(primitive) => {
+                        if let Some(ref hint) = body_hint {
+                            if let Some(b) = snap.ready_bodies().into_iter().find(|body| {
+                                body.body_id.as_str() == hint
+                                    && body.primitives.iter().any(|p| p == primitive)
+                            }) {
+                                return Some(b.body_id.clone());
+                            }
+                        }
+                        snap.ready_bodies()
+                            .into_iter()
+                            .find(|body| body.primitives.iter().any(|p| p == primitive))
+                            .map(|body| body.body_id.clone())
+                    }
+                    None => body_hint.and_then(|hint| {
+                        snap.ready_bodies()
+                            .into_iter()
+                            .find(|body| body.body_id.as_str() == hint)
+                            .map(|body| body.body_id.clone())
+                    }),
+                }
+            },
         );
         if !pareto_rejected.is_empty() {
             self.decision.append_rejected_alternatives(
@@ -4527,6 +5068,90 @@ impl BrainKernel {
                         emitted.push(self.stamp(tick, ev));
                     }
                 }
+            }
+        }
+        Ok(())
+    }
+
+    /// Resolves open non-high-stakes feature contradictions on `eid` when a genuinely
+    /// independent third witness source (`witness_source != existing && witness_source != incoming`)
+    /// provides calibrated `Observed` evidence tipping `resolve_multi_claim_conflict` (`Law 12`).
+    fn auto_resolve_witness_feature_contradictions(
+        &mut self,
+        now_tick: MonotonicTick,
+        eid: &EntityId,
+        witness_source: &str,
+        witness_conf: Reliability,
+        witness_features: &FeatureMap,
+        emitted: &mut Vec<StampedEvent>,
+    ) -> Result<(), KernelError> {
+        let feat_prefix = format!("entity:{}:feat:", eid.as_str());
+        let open_feat_ctrs: Vec<_> = self
+            .world
+            .snapshot()
+            .contradictions
+            .values()
+            .filter(|c| {
+                !c.resolved
+                    && !c.high_stakes_paused
+                    && c.target_key.starts_with(&feat_prefix)
+                    && witness_source != c.existing_source_id
+                    && witness_source != c.incoming_source_id
+            })
+            .cloned()
+            .collect();
+        for ctr in open_feat_ctrs {
+            let Some(feat_key) = ctr.target_key.strip_prefix(&feat_prefix) else {
+                continue;
+            };
+            let Some(obs_val) = witness_features.get(feat_key) else {
+                continue;
+            };
+            let witness_claim = if ctr.existing_feature_value.as_ref() == Some(obs_val) {
+                Some((ctr.existing_claim.clone(), false))
+            } else if ctr.incoming_feature_value.as_ref() == Some(obs_val) {
+                Some((ctr.incoming_claim.clone(), true))
+            } else {
+                None
+            };
+            let Some((matched_claim, winning_is_incoming)) = witness_claim else {
+                continue;
+            };
+            let claims = [
+                ClaimEvidence {
+                    claim_value: ctr.existing_claim.clone(),
+                    source_id: ctr.existing_source_id.clone(),
+                    confidence: ctr.existing_confidence,
+                },
+                ClaimEvidence {
+                    claim_value: ctr.incoming_claim.clone(),
+                    source_id: ctr.incoming_source_id.clone(),
+                    confidence: ctr.incoming_confidence,
+                },
+                ClaimEvidence {
+                    claim_value: matched_claim.clone(),
+                    source_id: witness_source.to_string(),
+                    confidence: witness_conf,
+                },
+            ];
+            if let Some(res) = self.world.resolve_multi_claim_conflict(&claims, false)
+                && !res.pause_for_inquiry
+                && res.winning_claim == matched_claim
+            {
+                let ev = self.world.resolve_contradiction(
+                    self.next_seq,
+                    now_tick,
+                    &ctr.id,
+                    winning_is_incoming,
+                    format!(
+                        "independent_witness_corroborated:{}(w={:.2})",
+                        witness_source, res.winning_weight
+                    ),
+                )?;
+                let stamped = self.stamp(now_tick, ev);
+                let seq = stamped.seq;
+                emitted.push(stamped);
+                self.world.sync_cursor(seq, now_tick);
             }
         }
         Ok(())

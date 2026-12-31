@@ -401,6 +401,11 @@ fn test_tier_one_lock_goal_achieved_gate_and_identity_drift_guard() {
     assert!(brain
         .transition_goal(MonotonicTick(2), &gid, GoalState::Achieved, "assumed".into(), None)
         .is_err());
+    assert!(brain.transition_goal(MonotonicTick(2), &gid, GoalState::Achieved,
+        "unseen reference".into(), Some(ObservationId::new("obs-lamp-on"))).is_err());
+    brain.commit_world_entity(MonotonicTick(2), EntityId::new("verified-lamp"),
+        WorldStratum::ExternalEnvironment, "lamp".into(), BTreeMap::new(),
+        EpistemicStatus::Observed, r(0.99), ProvenanceId::new("obs-lamp-on"), 0.0, false).unwrap();
     brain
         .transition_goal(
             MonotonicTick(3),

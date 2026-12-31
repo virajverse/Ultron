@@ -34,6 +34,50 @@ pub struct ActionCandidate {
     pub horizon_depth: u32,
 }
 
+impl ActionCandidate {
+    pub const PARAM_TAG_PREFIX: &'static str = "param:";
+
+    /// Attaches a typed intent parameter (`param:<key>=<value>`) without polluting domain preconditions.
+    pub fn push_parameter(&mut self, key: &str, value: &str) {
+        let key = key.trim();
+        if key.is_empty() {
+            return;
+        }
+        let prefix = alloc::format!("{}{}=", Self::PARAM_TAG_PREFIX, key);
+        self.context_tags.retain(|t| !t.starts_with(&prefix));
+        self.context_tags
+            .push(alloc::format!("{}{}{}", prefix, "", value));
+    }
+
+    /// Splits `context_tags` into `(typed_parameters, clean_precondition_tags, explicit_target_body)`.
+    pub fn extract_parameters_and_preconditions(
+        &self,
+    ) -> (BTreeMap<String, String>, Vec<String>, Option<String>) {
+        let mut params = BTreeMap::new();
+        params.insert("target".to_string(), self.target_summary.clone());
+        let mut preconditions = Vec::new();
+        let mut explicit_body = None;
+        for tag in &self.context_tags {
+            if let Some(rest) = tag.strip_prefix(Self::PARAM_TAG_PREFIX) {
+                if let Some((k, v)) = rest.split_once('=') {
+                    let k = k.trim();
+                    if k == "target_body" {
+                        let b = v.trim();
+                        if !b.is_empty() {
+                            explicit_body = Some(b.to_string());
+                        }
+                    } else if !k.is_empty() {
+                        params.insert(k.to_string(), v.to_string());
+                    }
+                    continue;
+                }
+            }
+            preconditions.push(tag.clone());
+        }
+        (params, preconditions, explicit_body)
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct PredictedTrajectory {
     pub action_name: String,

@@ -307,4 +307,48 @@ fn test_eye_ml_sidecar_privacy_gate_and_real_yolov8_probe() {
     assert!(sum_upi.is_none());
     assert!(dets_upi.is_empty());
     assert!(obs_upi.contains("privacy_masked"));
+
+    // 3. F12: Fresh cold-start `YOLO_CONFIG_DIR` (where Ultralytics prints settings banners
+    //    during import) MUST NOT corrupt line-1 JSON handshake on stdout!
+    drop(sidecar);
+    let fresh_yolo_cfg = TempDir::new("yolo_cold_cfg");
+    let py2 = PathBuf::from(r"E:\Taliyo Tech\VirajVerse\Brain_Mind\.venv\Scripts\python.exe");
+    let script2 = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("sidecar").join("eye_ml_sidecar.py");
+    let model2 = PathBuf::from(r"E:\Taliyo Tech\VirajVerse\Brain_Mind\models\weights\vision\yolov8x.pt");
+    let mut cold_child = Command::new(&py2)
+        .args([
+            script2.to_str().unwrap(),
+            "--model",
+            model2.to_str().unwrap(),
+            "--device",
+            "cpu",
+            "--imgsz",
+            "320",
+        ])
+        .env("YOLO_CONFIG_DIR", &fresh_yolo_cfg.0)
+        .env("PYTHONVERBOSE", "0")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn cold-start eye sidecar");
+    {
+        use std::io::{BufRead, BufReader};
+        let mut line1 = String::new();
+        let mut reader = BufReader::new(cold_child.stdout.take().unwrap());
+        reader.read_line(&mut line1).expect("read cold-start line 1");
+        let parsed_l1 = ultron_connector::json::parse_json(line1.trim())
+            .expect("cold-start line 1 must be valid JSON (F12)");
+        assert_eq!(
+            parsed_l1
+                .as_obj()
+                .and_then(|o| o.get("ready"))
+                .and_then(|v| v.as_bool()),
+            Some(true),
+            "cold-start stdout handshake unexpected payload (F12): {:?}",
+            line1
+        );
+    }
+    let _ = cold_child.kill();
+    let _ = cold_child.wait();
 }

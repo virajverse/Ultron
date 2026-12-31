@@ -139,6 +139,22 @@ fn test_decision_context_features_and_goals_interrupt_stack_replay() {
             .transition_goal(MonotonicTick(2), &gp, GoalState::Active, "go".into(), None)
             .unwrap(),
     );
+    log.extend(
+        brain
+            .commit_world_entity(
+                MonotonicTick(2),
+                ultron_contracts::EntityId::new("e_done_ref"),
+                ultron_contracts::WorldStratum::ExternalEnvironment,
+                "state".into(),
+                std::collections::BTreeMap::new(),
+                ultron_contracts::EpistemicStatus::Observed,
+                ultron_contracts::Reliability::new(0.95).unwrap(),
+                ultron_contracts::ProvenanceId::new("o1"),
+                0.0,
+                false,
+            )
+            .unwrap(),
+    );
     log.push(
         brain
             .transition_goal(

@@ -6,6 +6,7 @@
 //!   merely dispatching an `ActionIntent`!
 
 use alloc::collections::BTreeMap;
+use alloc::format;
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
@@ -299,8 +300,15 @@ impl GoalSystem {
         why_matters: String,
         success_criteria: String,
     ) -> Option<KernelEvent> {
-        if self.goals.contains_key(&id) {
-            return None;
+        // Keep terminal history while allowing a later occurrence of an inquiry.
+        let base = id;
+        let mut id = base.clone();
+        let mut occurrence = 0usize;
+        while let Some(previous) = self.goals.get(&id) {
+            if !matches!(previous.state, GoalState::Achieved | GoalState::Failed
+                | GoalState::Abandoned | GoalState::Superseded) { return None; }
+            occurrence += 1;
+            id = GoalId::new(format!("{}#{}", base.as_str(), occurrence));
         }
         let rec = GoalRecord {
             id: id.clone(),

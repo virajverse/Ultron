@@ -18,6 +18,14 @@ os.environ["TRANSFORMERS_OFFLINE"] = "1"
 os.environ["YOLO_OFFLINE"] = "1"
 os.environ["ULTRALYTICS_AUTOINSTALL"] = "0"
 
+try:
+    _proto_fd = os.dup(sys.stdout.fileno())
+    os.dup2(sys.stderr.fileno(), sys.stdout.fileno())
+    _protocol_stdout = os.fdopen(_proto_fd, "w", encoding="utf-8", buffering=1)
+except Exception:
+    _protocol_stdout = sys.stdout
+sys.stdout = sys.stderr
+
 import numpy as np
 import torch
 from PIL import Image
@@ -25,8 +33,8 @@ from ultralytics import YOLO
 
 
 def emit(obj: dict):
-    sys.stdout.write(json.dumps(obj, ensure_ascii=False) + "\n")
-    sys.stdout.flush()
+    _protocol_stdout.write(json.dumps(obj, ensure_ascii=False) + "\n")
+    _protocol_stdout.flush()
 
 
 def load_depth_model(depth_dir: str, prefer_device: str):

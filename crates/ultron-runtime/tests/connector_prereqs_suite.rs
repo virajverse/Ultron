@@ -15,8 +15,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use ultron_contracts::{
-    AbortPolicy, ActionIntent, BodyId, IntentId, LanguageOutboundSpec, OutboundCommKind,
-    Reliability, ReversibilityClass, SafetyBounds, SelfId, hmac_sha256,
+    ActionIntent, BodyId, LanguageOutboundSpec, OutboundCommKind, SelfId, hmac_sha256,
 };
 use ultron_core::InnatePriors;
 use ultron_runtime::auth::{canonical_body_signing_message, encode_hex_lower};
@@ -107,24 +106,15 @@ fn sign_headers_kid(
     v
 }
 
-fn make_intent(id: &str, target_body: Option<&str>) -> ActionIntent {
-    ActionIntent {
-        intent_id: IntentId::new(id),
-        desired_effect: "move_test".to_string(),
-        parameters: BTreeMap::new(),
-        preconditions_expected: Vec::new(),
-        predicted_outcome_summary: "test".to_string(),
-        validity_timeout_ticks: 10,
-        reversibility_class: ReversibilityClass::Reversible,
-        safety_bounds: SafetyBounds {
-            max_duration_ticks: 10,
-            max_effort_ratio: Reliability::new(0.5).unwrap(),
-            allow_irreversible: false,
-            abort_on_reflex: true,
-        },
-        abort_policy: AbortPolicy::HaltImmediately,
-        target_body_selection: target_body.map(BodyId::new),
-    }
+fn make_intent(rt: &mut UltronRuntime, id: &str, target_body: Option<&str>) -> ActionIntent {
+    let body = target_body.unwrap_or("fixture_unassigned");
+    rt.handle_capability_json(&format!(r#"{{"body_id":"{body}","channels":["state"],"primitives":["{id}"]}}"#)).unwrap();
+    rt.handle_decision_json(&format!(r#"{{"action":"decide","candidates":[{{"action_name":"{id}","required_primitive":"{id}","reversibility":"Reversible","is_epistemic_probe":true}}]}}"#)).unwrap();
+    let mut intent = rt.brain().decision().pending_all().find(|p| p.intent.desired_effect == id).unwrap().intent.clone();
+    // Consume the auto-enqueued copy. This fixture then checks explicit transport routing.
+    rt.poll_outbound_json_for_body(256, Some(body));
+    intent.target_body_selection = target_body.map(BodyId::new);
+    intent
 }
 
 fn make_comm(kind: OutboundCommKind, text: &str, target_body: Option<&str>) -> LanguageOutboundSpec {
@@ -148,11 +138,13 @@ fn test_multi_body_intent_and_speech_isolation() {
     )
     .unwrap();
 
-    // Queue arm_1 intent + phone_1 speech + broadcast intent.
+    let arm = make_intent(&mut rt, "i_arm", Some("arm_1"));
+    let unassigned = make_intent(&mut rt, "i_any", None);
+    // Queue actual outstanding intents plus targeted speech.
     rt.enqueue_outbound(
         vec![
-            make_intent("i_arm", Some("arm_1")),
-            make_intent("i_any", None),
+            arm,
+            unassigned,
         ],
         Some(make_comm(
             OutboundCommKind::Report,
@@ -323,17 +315,19 @@ fn test_kid_rotation_revocation_epoch_and_long_poll() {
 
     thread::sleep(Duration::from_millis(80));
     // Push an intent for `cam_1` FIRST: `phone_1`'s `/intents/wait` MUST NOT consume it!
-    rt_for_push
-        .lock()
-        .unwrap()
-        .enqueue_outbound(vec![make_intent("i_cam_other", Some("cam_1"))], None);
+    {
+        let mut rt = rt_for_push.lock().unwrap();
+        let intent = make_intent(&mut rt, "i_cam_other", Some("cam_1"));
+        rt.enqueue_outbound(vec![intent], None);
+    }
     thread::sleep(Duration::from_millis(80));
     // Now push an intent for `phone_1`: `/intents/wait` wakes immediately!
     let push_time = Instant::now();
-    rt_for_push
-        .lock()
-        .unwrap()
-        .enqueue_outbound(vec![make_intent("i_phone_wake", Some("phone_1"))], None);
+    {
+        let mut rt = rt_for_push.lock().unwrap();
+        let intent = make_intent(&mut rt, "i_phone_wake", Some("phone_1"));
+        rt.enqueue_outbound(vec![intent], None);
+    }
     let (st_w, body_w) = wait_handle.join().unwrap();
     let wake_latency = push_time.elapsed();
     assert_eq!(st_w, 200, "{}", body_w);
@@ -460,8 +454,7 @@ fn test_kid_rotation_revocation_epoch_and_long_poll() {
 
 #[test]
 fn test_authority_isolation_operator_routes_and_core_guards() {
-    use std::collections::BTreeMap;
-    use ultron_contracts::{
+        use ultron_contracts::{
         EntityId, EpistemicStatus, LanguageInboundCandidate, MonotonicTick, ObservationId,
         ProvenanceId, Reliability, ReliabilityOrUnknown, SelfId, WorldStratum,
     };

@@ -6,9 +6,9 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
-pub const LN_2: f64 = 0.693_147_180_559_945_3;
-pub const SQRT_2: f64 = 1.414_213_562_373_095_1;
-pub const INV_SQRT_2: f64 = 0.707_106_781_186_547_6;
+pub const LN_2: f64 = core::f64::consts::LN_2;
+pub const SQRT_2: f64 = core::f64::consts::SQRT_2;
+pub const INV_SQRT_2: f64 = core::f64::consts::FRAC_1_SQRT_2;
 
 /// Clamps finite values to `[lo, hi]`, returning `fallback` on NaN.
 pub fn safe_clamp(x: f64, lo: f64, hi: f64, fallback: f64) -> f64 {

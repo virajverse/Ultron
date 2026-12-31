@@ -5,7 +5,8 @@
 
 use alloc::collections::BTreeMap;
 use alloc::format;
-use alloc::string::String;
+use alloc::string::{String, ToString};
+use alloc::vec::Vec;
 
 /// Typed structural feature value carried across the boundary or inside the World.
 #[derive(Clone, Debug, PartialEq)]
@@ -142,6 +143,209 @@ impl FeaturePredicate {
             Self::GtNum { key, threshold } => format!("{}>{:.4}", key, threshold),
             Self::LeNum { key, threshold } => format!("{}<={:.4}", key, threshold),
         }
+    }
+
+    /// Reconstructs a `FeaturePredicate` from a canonical lexicon target key (`feat:<key>=<val>`).
+    pub fn from_lexicon_target_key(target_key: &str) -> Option<Self> {
+        let rest = target_key.strip_prefix("feat:")?;
+        let (raw_key, raw_val) = rest.split_once('=')?;
+        let key = raw_key.trim();
+        if key.is_empty() || key.chars().any(char::is_whitespace) {
+            return None;
+        }
+        if let Some(b) = raw_val.strip_prefix("b:") {
+            match b {
+                "1" | "true" => Some(Self::EqBool {
+                    key: key.to_string(),
+                    expected: true,
+                }),
+                "0" | "false" => Some(Self::EqBool {
+                    key: key.to_string(),
+                    expected: false,
+                }),
+                _ => None,
+            }
+        } else {
+            raw_val
+                .strip_prefix("c:")
+                .filter(|s| !s.is_empty())
+                .map(|s| Self::EqCat {
+                    key: key.to_string(),
+                    expected: s.to_string(),
+                })
+        }
+    }
+
+    /// Parses machine-checkable predicates from a `success_criteria` expression (`a==true && b=='ok'`).
+    pub fn parse_criteria(criteria: &str) -> Vec<Self> {
+        GoalCriterion::parse_criteria(criteria)
+            .into_iter()
+            .map(|c| c.predicate)
+            .collect()
+    }
+}
+
+/// Entity-scoped or world-scoped machine-checkable goal completion criterion (`docs/04 §2.2`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct GoalCriterion {
+    pub entity_id: Option<String>,
+    pub predicate: FeaturePredicate,
+}
+
+impl GoalCriterion {
+    pub fn encode_clause(&self) -> String {
+        match &self.entity_id {
+            Some(eid) if !eid.is_empty() => {
+                format!("ent:{}|{}", eid, self.predicate.canonical_string())
+            }
+            _ => self.predicate.canonical_string(),
+        }
+    }
+
+    /// Parses `&&`- or `;`-separated machine-checkable clauses while ignoring unstructured prose.
+    pub fn parse_criteria(criteria: &str) -> Vec<Self> {
+        let mut out = Vec::new();
+        for semi_part in criteria.split(';') {
+            for raw_clause in semi_part.split("&&") {
+                if let Some(parsed) = Self::parse_single_clause(raw_clause.trim())
+                    && !out.contains(&parsed)
+                {
+                    out.push(parsed);
+                }
+            }
+        }
+        out
+    }
+
+    fn parse_single_clause(clause: &str) -> Option<Self> {
+        if clause.is_empty() {
+            return None;
+        }
+        // Scan outside quotes for the first comparison operator (`==`, `!=`, `<=`, `>`).
+        let bytes = clause.as_bytes();
+        let mut in_single = false;
+        let mut in_double = false;
+        let mut op_pos: Option<(usize, &'static str)> = None;
+        let mut i = 0usize;
+        while i < bytes.len() {
+            match bytes[i] {
+                b'\'' if !in_double => in_single = !in_single,
+                b'"' if !in_single => in_double = !in_double,
+                _ if !in_single && !in_double => {
+                    if i + 1 < bytes.len() && &bytes[i..i + 2] == b"==" {
+                        op_pos = Some((i, "=="));
+                        break;
+                    }
+                    if i + 1 < bytes.len() && &bytes[i..i + 2] == b"!=" {
+                        op_pos = Some((i, "!="));
+                        break;
+                    }
+                    if i + 1 < bytes.len() && &bytes[i..i + 2] == b"<=" {
+                        op_pos = Some((i, "<="));
+                        break;
+                    }
+                    if bytes[i] == b'>' {
+                        op_pos = Some((i, ">"));
+                        break;
+                    }
+                }
+                _ => {}
+            }
+            i += 1;
+        }
+        let (idx, op) = op_pos?;
+        let lhs = clause[..idx].trim();
+        let rhs = clause[idx + op.len()..].trim();
+        if lhs.is_empty() || rhs.is_empty() || lhs.chars().any(char::is_whitespace) {
+            return None;
+        }
+        let (entity_id, key) = if let Some(rest) = lhs.strip_prefix("ent:") {
+            let (eid, k) = rest.split_once('|')?;
+            let eid = eid.trim();
+            let k = k.trim();
+            if eid.is_empty() || k.is_empty() {
+                return None;
+            }
+            (Some(eid.to_string()), k.to_string())
+        } else if let Some((eid, k)) = lhs.split_once('.') {
+            let eid = eid.trim();
+            let k = k.trim();
+            if eid.is_empty() || k.is_empty() || k.contains('.') {
+                return None;
+            }
+            (Some(eid.to_string()), k.to_string())
+        } else {
+            (None, lhs.to_string())
+        };
+
+        let predicate = match op {
+            "==" | "!=" => {
+                if rhs == "true" {
+                    FeaturePredicate::EqBool {
+                        key,
+                        expected: op == "==",
+                    }
+                } else if rhs == "false" {
+                    FeaturePredicate::EqBool {
+                        key,
+                        expected: op != "==",
+                    }
+                } else if (rhs.starts_with('\'') && rhs.ends_with('\'') && rhs.len() >= 2)
+                    || (rhs.starts_with('"') && rhs.ends_with('"') && rhs.len() >= 2)
+                {
+                    let inner = &rhs[1..rhs.len() - 1];
+                    if op == "==" {
+                        FeaturePredicate::EqCat {
+                            key,
+                            expected: inner.to_string(),
+                        }
+                    } else {
+                        FeaturePredicate::NeCat {
+                            key,
+                            forbidden: inner.to_string(),
+                        }
+                    }
+                } else if !rhs.chars().any(char::is_whitespace)
+                    && rhs
+                        .chars()
+                        .all(|c| c.is_alphanumeric() || matches!(c, '_' | '-' | ':'))
+                    && !rhs.chars().next().is_some_and(|c| c.is_ascii_digit() || c == '-')
+                {
+                    if op == "==" {
+                        FeaturePredicate::EqCat {
+                            key,
+                            expected: rhs.to_string(),
+                        }
+                    } else {
+                        FeaturePredicate::NeCat {
+                            key,
+                            forbidden: rhs.to_string(),
+                        }
+                    }
+                } else {
+                    return None;
+                }
+            }
+            ">" => {
+                let n: f64 = rhs.parse().ok()?;
+                if !n.is_finite() {
+                    return None;
+                }
+                FeaturePredicate::GtNum { key, threshold: n }
+            }
+            "<=" => {
+                let n: f64 = rhs.parse().ok()?;
+                if !n.is_finite() {
+                    return None;
+                }
+                FeaturePredicate::LeNum { key, threshold: n }
+            }
+            _ => return None,
+        };
+        Some(Self {
+            entity_id,
+            predicate,
+        })
     }
 }
 

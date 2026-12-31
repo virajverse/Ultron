@@ -76,11 +76,21 @@ fn test_parse_downlink_messages_enforces_fail_closed_reversibility_and_priority(
                 "safety_bounds": {"max_duration_ticks": 1000, "abort_on_reflex": true},
                 "abort_policy": "ReturnToSafeState",
                 "target_body_selection": "laptop_1"
+            },
+            {
+                "intent_id": "int-click-2",
+                "desired_effect": "mouse_click",
+                "issued_at_tick": 17,
+                "reversibility_class": "PartiallyReversible",
+                "parameters": {"x": 340, "y": 250, "coords_physical": true, "button": "right"},
+                "safety_bounds": {"max_duration_ticks": 8, "max_effort_ratio": 0.5, "abort_on_reflex": true},
+                "abort_policy": "PauseAndReport",
+                "target_body_selection": "laptop_1"
             }
         ]
     }"#;
     let msgs = parse_downlink_messages(payload);
-    assert_eq!(msgs.len(), 3);
+    assert_eq!(msgs.len(), 4);
     assert_eq!(msgs[0], DownlinkMsg::AbortIntent("int-abort-1".into()));
     match &msgs[1] {
         DownlinkMsg::Speak {
@@ -127,6 +137,33 @@ fn test_parse_downlink_messages_enforces_fail_closed_reversibility_and_priority(
             assert_eq!(*abort_policy, AbortPolicyMode::ReturnToSafeState);
         }
         other => panic!("expected Action, got {:?}", other),
+    }
+    match &msgs[3] {
+        DownlinkMsg::Action {
+            intent_id,
+            effect,
+            x,
+            y,
+            coords_physical,
+            button,
+            issued_at_tick,
+            is_irreversible,
+            max_effort,
+            abort_policy,
+            ..
+        } => {
+            assert_eq!(intent_id, "int-click-2");
+            assert_eq!(effect, "mouse_click");
+            assert_eq!(*x, Some(340.0));
+            assert_eq!(*y, Some(250.0));
+            assert!(*coords_physical);
+            assert_eq!(button.as_deref(), Some("right"));
+            assert_eq!(*issued_at_tick, Some(17));
+            assert!(!*is_irreversible);
+            assert_eq!(*max_effort, Some(0.5));
+            assert_eq!(*abort_policy, AbortPolicyMode::PauseAndReport);
+        }
+        other => panic!("expected click Action, got {:?}", other),
     }
 }
 

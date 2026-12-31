@@ -5,22 +5,52 @@
 #[cfg(windows)]
 use windows::Win32::Foundation::POINT;
 #[cfg(windows)]
+use windows::Win32::System::LibraryLoader::{GetModuleHandleA, GetProcAddress};
+#[cfg(windows)]
 use windows::Win32::System::SystemInformation::GetTickCount;
 #[cfg(windows)]
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     GetAsyncKeyState, GetLastInputInfo, INPUT, INPUT_0, INPUT_KEYBOARD, INPUT_MOUSE,
-    KEYEVENTF_KEYUP, KEYEVENTF_UNICODE, LASTINPUTINFO, MOUSEEVENTF_ABSOLUTE, MOUSEEVENTF_LEFTDOWN,
-    MOUSEEVENTF_LEFTUP, MOUSEEVENTF_MOVE, MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP,
-    MOUSEINPUT, KEYBDINPUT, SendInput, VK_CONTROL, VK_MENU, VK_SHIFT,
+    KEYBDINPUT, KEYEVENTF_KEYUP, KEYEVENTF_UNICODE, LASTINPUTINFO, MOUSEEVENTF_ABSOLUTE,
+    MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, MOUSEEVENTF_MOVE, MOUSEEVENTF_RIGHTDOWN,
+    MOUSEEVENTF_RIGHTUP, MOUSEEVENTF_VIRTUALDESK, MOUSEINPUT, SendInput, VK_CONTROL, VK_MENU,
+    VK_SHIFT,
 };
 #[cfg(windows)]
 use windows::Win32::UI::WindowsAndMessaging::{
-    GetCursorPos, GetForegroundWindow, GetSystemMetrics, GetWindowTextW, SM_CXSCREEN, SM_CYSCREEN,
-    SetCursorPos,
+    GetCursorPos, GetForegroundWindow, GetSystemMetrics, GetWindowTextW, SM_CXSCREEN,
+    SM_CXVIRTUALSCREEN, SM_CYSCREEN, SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN,
+    SetCursorPos, SetProcessDPIAware,
 };
+#[cfg(windows)]
+use windows::core::s;
 
 use ultron_organ_manipulator::ActuatorBackend;
 use ultron_organ_manipulator::trajectory::Point2D;
+
+/// Enables Per-Monitor DPI Awareness V2 (`DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 = -4`)
+/// before any Win32 window/metric/DXGI call so physical screen pixels and cursor coordinates
+/// align 1:1 with zero 125%/150% DWM virtualization drift.
+pub fn enable_per_monitor_dpi_awareness() -> bool {
+    #[cfg(windows)]
+    unsafe {
+        if let Ok(user32) = GetModuleHandleA(s!("user32.dll")) {
+            if let Some(proc_addr) = GetProcAddress(user32, s!("SetProcessDpiAwarenessContext")) {
+                type FnSetDpiCtx = unsafe extern "system" fn(isize) -> i32;
+                let set_ctx: FnSetDpiCtx = std::mem::transmute(proc_addr);
+                // -4 = PER_MONITOR_AWARE_V2, -3 = PER_MONITOR_AWARE
+                if set_ctx(-4) != 0 || set_ctx(-3) != 0 {
+                    return true;
+                }
+            }
+        }
+        SetProcessDPIAware().as_bool()
+    }
+    #[cfg(not(windows))]
+    {
+        false
+    }
+}
 
 pub fn get_screen_resolution() -> (u32, u32) {
     #[cfg(windows)]
@@ -101,9 +131,14 @@ pub fn set_cursor_pos(x: i32, y: i32) -> Result<(), String> {
 pub fn send_mouse_move_abs(x: i32, y: i32) -> Result<(), String> {
     #[cfg(windows)]
     unsafe {
-        let (sw, sh) = get_screen_resolution();
-        let nx = ((x.clamp(0, sw as i32 - 1) as i64) * 65535) / (sw.saturating_sub(1).max(1) as i64);
-        let ny = ((y.clamp(0, sh as i32 - 1) as i64) * 65535) / (sh.saturating_sub(1).max(1) as i64);
+        let vx = GetSystemMetrics(SM_XVIRTUALSCREEN);
+        let vy = GetSystemMetrics(SM_YVIRTUALSCREEN);
+        let vw = GetSystemMetrics(SM_CXVIRTUALSCREEN).max(1);
+        let vh = GetSystemMetrics(SM_CYVIRTUALSCREEN).max(1);
+        let clamped_x = x.clamp(vx, vx + vw - 1);
+        let clamped_y = y.clamp(vy, vy + vh - 1);
+        let nx = (((clamped_x - vx) as i64) * 65535) / ((vw - 1).max(1) as i64);
+        let ny = (((clamped_y - vy) as i64) * 65535) / ((vh - 1).max(1) as i64);
         let input = INPUT {
             r#type: INPUT_MOUSE,
             Anonymous: INPUT_0 {
@@ -111,7 +146,7 @@ pub fn send_mouse_move_abs(x: i32, y: i32) -> Result<(), String> {
                     dx: nx as i32,
                     dy: ny as i32,
                     mouseData: 0,
-                    dwFlags: MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE,
+                    dwFlags: MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK,
                     time: 0,
                     dwExtraInfo: 0,
                 },

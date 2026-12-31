@@ -603,6 +603,20 @@ impl SingleWorld {
             requested_confidence
         };
         if let Some(existing) = self.relations.get(&relation_id) {
+            if existing.stratum != stratum
+                || existing.from_entity != from_entity
+                || existing.predicate != predicate
+                || existing.to_entity != to_entity
+                || existing.is_causal != is_causal
+            {
+                return Err(KernelError::DuplicateId(format!(
+                    "relation_id '{}' already bound to {} -[{}]-> {}",
+                    relation_id.as_str(),
+                    existing.from_entity.as_str(),
+                    existing.predicate,
+                    existing.to_entity.as_str()
+                )));
+            }
             let beats = bounded_conf.get() >= existing.confidence.get();
             if !existing.status.can_transition_to(status, beats) {
                 return Err(KernelError::IllegalEpistemicTransition(format!(

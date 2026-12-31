@@ -50,8 +50,9 @@ use ultron_win32_bridge::daemon_proto::{
     DownlinkMsg, decode_hex, parse_downlink_messages, parse_sense_context, validate_body_id,
 };
 use ultron_win32_bridge::desktop::{
-    DpiScale, Win32DesktopBackend, get_active_window_title, get_cursor_pos, get_screen_resolution,
-    is_kill_switch_pressed,
+    DpiScale, Win32DesktopBackend, enable_per_monitor_dpi_awareness, get_active_window_title,
+    get_cursor_pos, get_screen_resolution, is_kill_switch_pressed, send_mouse_click,
+    send_unicode_text,
 };
 use ultron_win32_bridge::power_hotplug::{OsEventWatcher, OsLifecycleEvent};
 use ultron_win32_bridge::screen_dxgi::{DxgiCaptureOutcome, DxgiDuplicator};
@@ -73,33 +74,46 @@ enum MouthCmd {
     Stop,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum OutcomeAck {
+    Applied,
+    AlreadySettledDuplicate,
+    Rejected(u16),
+}
+
 fn post_outcome_report(
     transport: &HttpJsonV1Transport,
     intent_id: &str,
     status: &str,
-    tick: u64,
+    _tick: u64,
     reflex_reason: Option<&str>,
     observed_post_state_ref: Option<&str>,
     observed_effects_json: &str,
     priority: &str,
-) -> Result<u16, String> {
+) -> Result<OutcomeAck, String> {
     let reason_json = reflex_reason.map(json_escape).unwrap_or_else(|| "null".to_string());
     let post_ref_json = observed_post_state_ref.map(json_escape).unwrap_or_else(|| "null".to_string());
     let body = format!(
-        "{{\"intent_id\":{},\"execution_status\":{},\"completion_clock\":{},\"reflex_reason\":{},\"observed_post_state_ref\":{},\"observed_effects\":{},\"priority\":{}}}",
+        "{{\"intent_id\":{},\"execution_status\":{},\"reflex_reason\":{},\"observed_post_state_ref\":{},\"observed_effects\":{},\"priority\":{}}}",
         json_escape(intent_id),
         json_escape(status),
-        tick,
         reason_json,
         post_ref_json,
         observed_effects_json,
         json_escape(priority),
     );
     let resp = transport.send_outcome(&body)?;
-    Ok(resp.status)
+    if resp.status == 200 || resp.status == 202 {
+        Ok(OutcomeAck::Applied)
+    } else if resp.status == 409 && resp.body.contains("duplicate_already_settled") {
+        Ok(OutcomeAck::AlreadySettledDuplicate)
+    } else {
+        Ok(OutcomeAck::Rejected(resp.status))
+    }
 }
 
 fn main() {
+    let _dpi_aware = enable_per_monitor_dpi_awareness();
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut endpoint = String::from("127.0.0.1:7979");
     let mut body_id = std::env::var("ULTRON_BODY_ID").unwrap_or_else(|_| "laptop_main".to_string());
@@ -370,7 +384,7 @@ fn main() {
     }
     let cap_channels: Vec<String> = live_channels.iter().map(|c| format!("\"{}\"", c)).collect();
     let cap_body = format!(
-        "{{\"body_id\":{},\"channels\":[{}],\"primitives\":[{{\"primitive_name\":\"mouse_move\",\"reversibility\":\"Reversible\"}},{{\"primitive_name\":\"speak_tts\",\"reversibility\":\"Reversible\"}},{{\"primitive_name\":\"set_online_tts\",\"reversibility\":\"PartiallyReversible\"}}]}}",
+        "{{\"body_id\":{},\"channels\":[{}],\"primitives\":[{{\"primitive_name\":\"mouse_move\",\"reversibility\":\"Reversible\"}},{{\"primitive_name\":\"mouse_click\",\"reversibility\":\"PartiallyReversible\"}},{{\"primitive_name\":\"key_type\",\"reversibility\":\"PartiallyReversible\"}},{{\"primitive_name\":\"speak_tts\",\"reversibility\":\"Reversible\"}},{{\"primitive_name\":\"set_online_tts\",\"reversibility\":\"PartiallyReversible\"}}]}}",
         json_escape(&body_id),
         cap_channels.join(",")
     );
@@ -437,15 +451,17 @@ fn main() {
     let estop_latched = Arc::new(AtomicBool::new(false));
     let estop_stop = Arc::clone(&stop);
     let estop_flag = Arc::clone(&estop_latched);
+    let motor_estop = Arc::clone(&runner.e_stop);
     let estop_cg = Arc::clone(&mouth_cancel_gen);
     let estop_thread = thread::spawn(move || {
         while !estop_stop.load(Ordering::Acquire) {
             if is_kill_switch_pressed() {
+                motor_estop.store(true, Ordering::Release);
                 estop_flag.store(true, Ordering::Release);
                 estop_cg.fetch_add(1, Ordering::AcqRel);
                 break;
             }
-            thread::sleep(Duration::from_millis(25));
+            thread::sleep(Duration::from_millis(1));
         }
     });
 
@@ -1021,7 +1037,7 @@ fn main() {
                     Some("local_estop_kill_switch".to_string()),
                     "critical",
                 ) {
-                    if let Ok(st) = post_outcome_report(
+                    if let Ok(ack) = post_outcome_report(
                         &transport,
                         &iid,
                         out.execution_status,
@@ -1031,7 +1047,7 @@ fn main() {
                         "{}",
                         out.priority,
                     ) {
-                        if st == 200 || st == 202 {
+                        if matches!(ack, OutcomeAck::Applied | OutcomeAck::AlreadySettledDuplicate) {
                             let _ = runner.mark_outcome_acked(&iid);
                         }
                     }
@@ -1058,8 +1074,8 @@ fn main() {
             }
         }
 
-        // Live consent reload (fail closed to ALL Deny on corrupt reload, zero overwrite!).
-        if loop_counter % 5 == 0 {
+        // Live consent reload on EVERY loop iteration (cheap local metadata check; fail closed on corruption!).
+        {
             let cur_mtime = std::fs::metadata(&consent_path)
                 .and_then(|m| m.modified())
                 .ok();
@@ -1171,7 +1187,7 @@ fn main() {
             if wasapi.is_some() { live_ch.push("mic_ambient"); }
             let ch_json: Vec<String> = live_ch.iter().map(|c| format!("\"{}\"", c)).collect();
             let recap_body = format!(
-                "{{\"body_id\":{},\"channels\":[{}],\"primitives\":[{{\"primitive_name\":\"mouse_move\",\"reversibility\":\"Reversible\"}},{{\"primitive_name\":\"speak_tts\",\"reversibility\":\"Reversible\"}},{{\"primitive_name\":\"set_online_tts\",\"reversibility\":\"PartiallyReversible\"}}]}}",
+                "{{\"body_id\":{},\"channels\":[{}],\"primitives\":[{{\"primitive_name\":\"mouse_move\",\"reversibility\":\"Reversible\"}},{{\"primitive_name\":\"mouse_click\",\"reversibility\":\"PartiallyReversible\"}},{{\"primitive_name\":\"key_type\",\"reversibility\":\"PartiallyReversible\"}},{{\"primitive_name\":\"speak_tts\",\"reversibility\":\"Reversible\"}},{{\"primitive_name\":\"set_online_tts\",\"reversibility\":\"PartiallyReversible\"}}]}}",
                 json_escape(&body_id),
                 ch_json.join(",")
             );
@@ -1277,7 +1293,7 @@ fn main() {
                             json_escape(sr.backend_used),
                             sr.used_lightweight_voice
                         );
-                        if let Ok(st) = post_outcome_report(
+                        if let Ok(ack) = post_outcome_report(
                             &transport,
                             &cmd.intent_id,
                             out.execution_status,
@@ -1287,9 +1303,15 @@ fn main() {
                             &eff_json,
                             out.priority,
                         ) {
-                            if st == 200 || st == 202 {
-                                let _ = runner.mark_outcome_acked(&cmd.intent_id);
-                                outcomes_sent += 1;
+                            match ack {
+                                OutcomeAck::Applied => {
+                                    let _ = runner.mark_outcome_acked(&cmd.intent_id);
+                                    outcomes_sent += 1;
+                                }
+                                OutcomeAck::AlreadySettledDuplicate => {
+                                    let _ = runner.mark_outcome_acked(&cmd.intent_id);
+                                }
+                                OutcomeAck::Rejected(_) => {}
                             }
                         }
                     }
@@ -1344,7 +1366,9 @@ fn main() {
                     x,
                     y,
                     coords_physical,
+                    button,
                     text,
+                    issued_at_tick: _,
                     is_irreversible,
                     allow_irreversible,
                     max_effort,
@@ -1356,7 +1380,7 @@ fn main() {
                 } => {
                     if let Some(ref target) = target_body_selection {
                         if target != &body_id {
-                            if let Ok(st) = post_outcome_report(
+                            if let Ok(OutcomeAck::Applied) = post_outcome_report(
                                 &transport,
                                 &intent_id,
                                 "RejectedPrecondition",
@@ -1366,15 +1390,13 @@ fn main() {
                                 "{}",
                                 "normal",
                             ) {
-                                if st == 200 || st == 202 {
-                                    outcomes_sent += 1;
-                                }
+                                outcomes_sent += 1;
                             }
                             continue;
                         }
                     }
                     let Some(max_effort_val) = max_effort else {
-                        if let Ok(st) = post_outcome_report(
+                        if let Ok(OutcomeAck::Applied) = post_outcome_report(
                             &transport,
                             &intent_id,
                             "RejectedPrecondition",
@@ -1384,9 +1406,7 @@ fn main() {
                             "{}",
                             "normal",
                         ) {
-                            if st == 200 || st == 202 {
-                                outcomes_sent += 1;
-                            }
+                            outcomes_sent += 1;
                         }
                         continue;
                     };
@@ -1402,7 +1422,7 @@ fn main() {
                         };
                         match parsed {
                             Err(reason) => {
-                                if let Ok(st) = post_outcome_report(
+                                if let Ok(OutcomeAck::Applied) = post_outcome_report(
                                     &transport,
                                     &intent_id,
                                     "RejectedPrecondition",
@@ -1412,9 +1432,7 @@ fn main() {
                                     "{}",
                                     "normal",
                                 ) {
-                                    if st == 200 || st == 202 {
-                                        outcomes_sent += 1;
-                                    }
+                                    outcomes_sent += 1;
                                 }
                             }
                             Ok(enabled) => {
@@ -1461,7 +1479,7 @@ fn main() {
                                 match exec_res {
                                     Ok(out) => {
                                         let eff_json = format!("{{\"online_tts_enabled\":{}}}", enabled);
-                                        if let Ok(st) = post_outcome_report(
+                                        if let Ok(ack) = post_outcome_report(
                                             &transport,
                                             &intent_id,
                                             out.execution_status,
@@ -1471,14 +1489,20 @@ fn main() {
                                             &eff_json,
                                             out.priority,
                                         ) {
-                                            if st == 200 || st == 202 {
-                                                let _ = runner.mark_outcome_acked(&intent_id);
-                                                outcomes_sent += 1;
+                                            match ack {
+                                                OutcomeAck::Applied => {
+                                                    let _ = runner.mark_outcome_acked(&intent_id);
+                                                    outcomes_sent += 1;
+                                                }
+                                                OutcomeAck::AlreadySettledDuplicate => {
+                                                    let _ = runner.mark_outcome_acked(&intent_id);
+                                                }
+                                                OutcomeAck::Rejected(_) => {}
                                             }
                                         }
                                     }
                                     Err(e) => {
-                                        if let Ok(st) = post_outcome_report(
+                                        if let Ok(OutcomeAck::Applied) = post_outcome_report(
                                             &transport,
                                             &intent_id,
                                             "Failed",
@@ -1488,9 +1512,7 @@ fn main() {
                                             "{}",
                                             "normal",
                                         ) {
-                                            if st == 200 || st == 202 {
-                                                outcomes_sent += 1;
-                                            }
+                                            outcomes_sent += 1;
                                         }
                                     }
                                 }
@@ -1520,7 +1542,7 @@ fn main() {
                                 active_title.as_deref(),
                             ) {
                                 Ok(Some(early)) => {
-                                    if let Ok(st) = post_outcome_report(
+                                    if let Ok(OutcomeAck::Applied) = post_outcome_report(
                                         &transport,
                                         &intent_id,
                                         early.execution_status,
@@ -1530,9 +1552,7 @@ fn main() {
                                         "{}",
                                         early.priority,
                                     ) {
-                                        if st == 200 || st == 202 {
-                                            outcomes_sent += 1;
-                                        }
+                                        outcomes_sent += 1;
                                     }
                                 }
                                 Ok(None) => {
@@ -1556,7 +1576,7 @@ fn main() {
                                                 Some("mouth_worker_queue_full".to_string()),
                                                 "normal",
                                             ) {
-                                                if let Ok(st) = post_outcome_report(
+                                                if let Ok(ack) = post_outcome_report(
                                                     &transport,
                                                     &intent_id,
                                                     out.execution_status,
@@ -1566,9 +1586,15 @@ fn main() {
                                                     "{}",
                                                     out.priority,
                                                 ) {
-                                                    if st == 200 || st == 202 {
-                                                        let _ = runner.mark_outcome_acked(&intent_id);
-                                                        outcomes_sent += 1;
+                                                    match ack {
+                                                        OutcomeAck::Applied => {
+                                                            let _ = runner.mark_outcome_acked(&intent_id);
+                                                            outcomes_sent += 1;
+                                                        }
+                                                        OutcomeAck::AlreadySettledDuplicate => {
+                                                            let _ = runner.mark_outcome_acked(&intent_id);
+                                                        }
+                                                        OutcomeAck::Rejected(_) => {}
                                                     }
                                                 }
                                             }
@@ -1576,7 +1602,7 @@ fn main() {
                                     }
                                 }
                                 Err(e) => {
-                                    if let Ok(st) = post_outcome_report(
+                                    if let Ok(OutcomeAck::Applied) = post_outcome_report(
                                         &transport,
                                         &intent_id,
                                         "Failed",
@@ -1586,14 +1612,12 @@ fn main() {
                                         "{}",
                                         "normal",
                                     ) {
-                                        if st == 200 || st == 202 {
-                                            outcomes_sent += 1;
-                                        }
+                                        outcomes_sent += 1;
                                     }
                                 }
                             }
                         } else {
-                            if let Ok(st) = post_outcome_report(
+                            if let Ok(OutcomeAck::Applied) = post_outcome_report(
                                 &transport,
                                 &intent_id,
                                 "RejectedPrecondition",
@@ -1603,9 +1627,7 @@ fn main() {
                                 "{}",
                                 "normal",
                             ) {
-                                if st == 200 || st == 202 {
-                                    outcomes_sent += 1;
-                                }
+                                outcomes_sent += 1;
                             }
                         }
                     } else if effect == "mouse_move" {
@@ -1637,7 +1659,7 @@ fn main() {
                             ) {
                                 Ok((out, steps)) => {
                                     let eff_json = format!("{{\"steps_executed\":{}}}", steps);
-                                    if let Ok(st) = post_outcome_report(
+                                    if let Ok(ack) = post_outcome_report(
                                         &transport,
                                         &intent_id,
                                         out.execution_status,
@@ -1647,15 +1669,20 @@ fn main() {
                                         &eff_json,
                                         out.priority,
                                     ) {
-                                        // Mark WAL Acked ONLY after HTTP 200/202 delivery succeeds!
-                                        if st == 200 || st == 202 {
-                                            let _ = runner.mark_outcome_acked(&intent_id);
-                                            outcomes_sent += 1;
+                                        match ack {
+                                            OutcomeAck::Applied => {
+                                                let _ = runner.mark_outcome_acked(&intent_id);
+                                                outcomes_sent += 1;
+                                            }
+                                            OutcomeAck::AlreadySettledDuplicate => {
+                                                let _ = runner.mark_outcome_acked(&intent_id);
+                                            }
+                                            OutcomeAck::Rejected(_) => {}
                                         }
                                     }
                                 }
                                 Err(e) => {
-                                    if let Ok(st) = post_outcome_report(
+                                    if let Ok(OutcomeAck::Applied) = post_outcome_report(
                                         &transport,
                                         &intent_id,
                                         "RejectedPrecondition",
@@ -1665,14 +1692,12 @@ fn main() {
                                         "{}",
                                         "normal",
                                     ) {
-                                        if st == 200 || st == 202 {
-                                            outcomes_sent += 1;
-                                        }
+                                        outcomes_sent += 1;
                                     }
                                 }
                             }
                         } else {
-                            if let Ok(st) = post_outcome_report(
+                            if let Ok(OutcomeAck::Applied) = post_outcome_report(
                                 &transport,
                                 &intent_id,
                                 "RejectedPrecondition",
@@ -1682,13 +1707,226 @@ fn main() {
                                 "{}",
                                 "normal",
                             ) {
-                                if st == 200 || st == 202 {
+                                outcomes_sent += 1;
+                            }
+                        }
+                    } else if effect == "mouse_click" {
+                        let right_btn = button
+                            .as_deref()
+                            .is_some_and(|b| b.eq_ignore_ascii_case("right"));
+                        let target_xy = match (x, y) {
+                            (Some(rx), Some(ry)) => Some(if coords_physical {
+                                dpi.physical_to_logical(rx, ry)
+                            } else {
+                                (rx, ry)
+                            }),
+                            _ => None,
+                        };
+                        let cmd = ExecutableCommand {
+                            intent_id: intent_id.clone(),
+                            actuator_id: "cursor".into(),
+                            capability: CapabilityKey::MouseKeyboard,
+                            coordination_group_id,
+                            allow_irreversible,
+                            is_irreversible,
+                            human_confirmed: false,
+                            effort_ratio: 0.25,
+                            max_effort_ratio: max_effort_val,
+                            max_duration_ms,
+                            abort_on_reflex,
+                            abort_policy,
+                        };
+                        let exec_res = runner.execute_in_context(
+                            &cmd,
+                            &consent,
+                            eye.link.identity.context,
+                            active_title.as_deref(),
+                            |estop| {
+                                if let Some((tx, ty)) = target_xy {
+                                    ultron_win32_bridge::desktop::set_cursor_pos(
+                                        tx.round() as i32,
+                                        ty.round() as i32,
+                                    )?;
+                                }
+                                if estop.load(Ordering::Acquire) {
+                                    return Err("local_estop_kill_switch".to_string());
+                                }
+                                send_mouse_click(right_btn)
+                            },
+                            || {
+                                let (cx, cy) = get_cursor_pos().ok()?;
+                                if let Some((tx, ty)) = target_xy {
+                                    if (cx as f64 - tx).abs() > 4.0
+                                        || (cy as f64 - ty).abs() > 4.0
+                                    {
+                                        return None;
+                                    }
+                                }
+                                Some(format!(
+                                    "click:{}:cursor={},{}",
+                                    if right_btn { "right" } else { "left" },
+                                    cx,
+                                    cy
+                                ))
+                            },
+                        );
+                        match exec_res {
+                            Ok(out) => {
+                                let eff_json = format!(
+                                    "{{\"button\":{}}}",
+                                    json_escape(if right_btn { "right" } else { "left" })
+                                );
+                                if let Ok(ack) = post_outcome_report(
+                                    &transport,
+                                    &intent_id,
+                                    out.execution_status,
+                                    cur_tick,
+                                    out.reflex_reason.as_deref(),
+                                    out.observed_post_state_ref.as_deref(),
+                                    &eff_json,
+                                    out.priority,
+                                ) {
+                                    match ack {
+                                        OutcomeAck::Applied => {
+                                            let _ = runner.mark_outcome_acked(&intent_id);
+                                            outcomes_sent += 1;
+                                        }
+                                        OutcomeAck::AlreadySettledDuplicate => {
+                                            let _ = runner.mark_outcome_acked(&intent_id);
+                                        }
+                                        OutcomeAck::Rejected(_) => {}
+                                    }
+                                }
+                            }
+                            Err(e) => {
+                                if let Ok(OutcomeAck::Applied) = post_outcome_report(
+                                    &transport,
+                                    &intent_id,
+                                    "Failed",
+                                    cur_tick,
+                                    Some(&e),
+                                    None,
+                                    "{}",
+                                    "normal",
+                                ) {
                                     outcomes_sent += 1;
                                 }
                             }
                         }
+                    } else if effect == "key_type" {
+                        match text.filter(|s| !s.is_empty()) {
+                            None => {
+                                if let Ok(OutcomeAck::Applied) = post_outcome_report(
+                                    &transport,
+                                    &intent_id,
+                                    "RejectedPrecondition",
+                                    cur_tick,
+                                    Some("missing_text"),
+                                    None,
+                                    "{}",
+                                    "normal",
+                                ) {
+                                    outcomes_sent += 1;
+                                }
+                            }
+                            Some(ref t) if t.chars().count() > 512 => {
+                                if let Ok(OutcomeAck::Applied) = post_outcome_report(
+                                    &transport,
+                                    &intent_id,
+                                    "RejectedPrecondition",
+                                    cur_tick,
+                                    Some("text_exceeds_512_chars"),
+                                    None,
+                                    "{}",
+                                    "normal",
+                                ) {
+                                    outcomes_sent += 1;
+                                }
+                            }
+                            Some(t) => {
+                                let cmd = ExecutableCommand {
+                                    intent_id: intent_id.clone(),
+                                    actuator_id: "keyboard".into(),
+                                    capability: CapabilityKey::MouseKeyboard,
+                                    coordination_group_id,
+                                    allow_irreversible,
+                                    is_irreversible,
+                                    human_confirmed: false,
+                                    effort_ratio: 0.25,
+                                    max_effort_ratio: max_effort_val,
+                                    max_duration_ms,
+                                    abort_on_reflex,
+                                    abort_policy,
+                                };
+                                let typed_units = Arc::new(AtomicU64::new(0));
+                                let typed_read = Arc::clone(&typed_units);
+                                let exec_res = runner.execute_in_context(
+                                    &cmd,
+                                    &consent,
+                                    eye.link.identity.context,
+                                    active_title.as_deref(),
+                                    |estop| {
+                                        if estop.load(Ordering::Acquire) {
+                                            return Err("local_estop_kill_switch".to_string());
+                                        }
+                                        let n = send_unicode_text(&t)?;
+                                        typed_units.store(n as u64, Ordering::Release);
+                                        Ok(())
+                                    },
+                                    || {
+                                        let n = typed_read.load(Ordering::Acquire);
+                                        if n > 0 {
+                                            Some(format!("keyboard:typed_utf16_units={}", n))
+                                        } else {
+                                            None
+                                        }
+                                    },
+                                );
+                                match exec_res {
+                                    Ok(out) => {
+                                        let n = typed_units.load(Ordering::Acquire);
+                                        let eff_json = format!("{{\"typed_units\":{}}}", n);
+                                        if let Ok(ack) = post_outcome_report(
+                                            &transport,
+                                            &intent_id,
+                                            out.execution_status,
+                                            cur_tick,
+                                            out.reflex_reason.as_deref(),
+                                            out.observed_post_state_ref.as_deref(),
+                                            &eff_json,
+                                            out.priority,
+                                        ) {
+                                            match ack {
+                                                OutcomeAck::Applied => {
+                                                    let _ = runner.mark_outcome_acked(&intent_id);
+                                                    outcomes_sent += 1;
+                                                }
+                                                OutcomeAck::AlreadySettledDuplicate => {
+                                                    let _ = runner.mark_outcome_acked(&intent_id);
+                                                }
+                                                OutcomeAck::Rejected(_) => {}
+                                            }
+                                        }
+                                    }
+                                    Err(e) => {
+                                        if let Ok(OutcomeAck::Applied) = post_outcome_report(
+                                            &transport,
+                                            &intent_id,
+                                            "Failed",
+                                            cur_tick,
+                                            Some(&e),
+                                            None,
+                                            "{}",
+                                            "normal",
+                                        ) {
+                                            outcomes_sent += 1;
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     } else {
-                        if let Ok(st) = post_outcome_report(
+                        if let Ok(OutcomeAck::Applied) = post_outcome_report(
                             &transport,
                             &intent_id,
                             "RejectedPrecondition",
@@ -1698,9 +1936,7 @@ fn main() {
                             "{}",
                             "normal",
                         ) {
-                            if st == 200 || st == 202 {
-                                outcomes_sent += 1;
-                            }
+                            outcomes_sent += 1;
                         }
                     }
                 }
@@ -1864,8 +2100,39 @@ fn main() {
         }
         if !suspended {
         if let Some(ref mut dup) = dxgi {
+            let screen_check = eye.link.check_capture_consent_in_context(
+                CapabilityKey::ScreenCapture,
+                intra.context,
+                active_title.as_deref(),
+            );
             if thermal_tier == Some(ThermalTier::Critical) {
                 // Critical thermal governor halts screen capture (`fps_cap == 0`).
+            } else if screen_check != PrivacyCheck::Permitted {
+                // Never acquire raw DXGI framebuffer after consent revocation or sensitive window mask (`F06`)!
+                saliency = SaliencyGate::new();
+                let (health_str, reason_str) = match screen_check {
+                    PrivacyCheck::Masked { reason, .. } => ("Occluded", reason),
+                    PrivacyCheck::Denied { reason } => ("Unavailable", reason),
+                    PrivacyCheck::Permitted => unreachable!(),
+                };
+                let abs_json = eye.link.build_absent_observation(
+                    "screen_frame",
+                    "screen_capture",
+                    CapabilityKey::ScreenCapture,
+                    health_str,
+                    reason_str,
+                    "consent_guard",
+                    now_unix_ns(),
+                    false,
+                );
+                if abs_json != last_eye_absent_key {
+                    last_eye_absent_key = abs_json.clone();
+                    if let Ok(st) = eye.link.send_observation(transport.as_ref(), &abs_json) {
+                        if st == 200 || st == 202 {
+                            sent_obs += 1;
+                        }
+                    }
+                }
             } else {
             match dup.capture_frame(100) {
                 Ok(DxgiCaptureOutcome::Frame(frame)) => {
@@ -2030,7 +2297,7 @@ fn main() {
         if loop_counter % 10 == 0 {
             // Retry durable `OutcomePendingAck` WAL entries so transient network drops never wedge WAL (`AUD-H38b`).
             for entry in runner.pending_ack_entries().into_iter().take(4) {
-                if let Ok(st) = post_outcome_report(
+                if let Ok(ack) = post_outcome_report(
                     &transport,
                     &entry.intent_id,
                     &entry.final_outcome_status,
@@ -2040,9 +2307,15 @@ fn main() {
                     "{}",
                     "normal",
                 ) {
-                    if st == 200 || st == 202 {
-                        let _ = runner.mark_outcome_acked(&entry.intent_id);
-                        outcomes_sent += 1;
+                    match ack {
+                        OutcomeAck::Applied => {
+                            let _ = runner.mark_outcome_acked(&entry.intent_id);
+                            outcomes_sent += 1;
+                        }
+                        OutcomeAck::AlreadySettledDuplicate => {
+                            let _ = runner.mark_outcome_acked(&entry.intent_id);
+                        }
+                        OutcomeAck::Rejected(_) => {}
                     }
                 }
             }

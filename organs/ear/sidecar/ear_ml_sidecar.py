@@ -18,6 +18,14 @@ import sys
 os.environ["HF_HUB_OFFLINE"] = "1"
 os.environ["TRANSFORMERS_OFFLINE"] = "1"
 
+try:
+    _proto_fd = os.dup(sys.stdout.fileno())
+    os.dup2(sys.stderr.fileno(), sys.stdout.fileno())
+    _protocol_stdout = os.fdopen(_proto_fd, "w", encoding="utf-8", buffering=1)
+except Exception:
+    _protocol_stdout = sys.stdout
+sys.stdout = sys.stderr
+
 import numpy as np
 import onnxruntime as ort
 from faster_whisper import WhisperModel
@@ -223,8 +231,8 @@ def has_repetitive_ngram(text: str, max_n: int = 4, min_repeats: int = 3) -> boo
 
 
 def emit(obj: dict):
-    sys.stdout.write(json.dumps(obj, ensure_ascii=False) + "\n")
-    sys.stdout.flush()
+    _protocol_stdout.write(json.dumps(obj, ensure_ascii=False) + "\n")
+    _protocol_stdout.flush()
 
 
 def main():

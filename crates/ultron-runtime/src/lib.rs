@@ -205,6 +205,20 @@ impl UltronRuntime {
         }
         let now_inst = Instant::now();
         let server_epoch = now_ms();
+        let min_async_seed = (brain.next_seq().0.saturating_add(1) << 20).max(server_epoch);
+        let _ = ASYNC_OBS_SEQ.fetch_max(min_async_seed, Ordering::AcqRel);
+
+        let mut pending_outbound_intents = VecDeque::new();
+        for pending in brain.decision().pending_all() {
+            if initial_tick
+                <= pending
+                    .issued_at_tick
+                    .0
+                    .saturating_add(pending.intent.validity_timeout_ticks)
+            {
+                pending_outbound_intents.push_back(pending.intent.clone());
+            }
+        }
 
         Ok(Self {
             priors,
@@ -220,7 +234,7 @@ impl UltronRuntime {
             outbound_notify: Arc::new((Mutex::new(0), Condvar::new())),
             active_waiters: Arc::new(AtomicUsize::new(0)),
             max_long_poll_waiters: (DEFAULT_WORKER_THREADS / 2).max(1),
-            pending_outbound_intents: VecDeque::new(),
+            pending_outbound_intents,
             pending_outbound_comm: VecDeque::new(),
             pending_aborts: VecDeque::new(),
             relation_counter: 0,
@@ -318,7 +332,7 @@ impl UltronRuntime {
 
     fn mint_obs_id(&mut self) -> String {
         self.obs_counter = self.obs_counter.saturating_add(1);
-        format!("obs-{}", self.obs_counter)
+        format!("obs-{}-{}", self.brain.next_seq().0, self.obs_counter)
     }
 
     fn record_faults(&mut self, faults: &[HealthFault]) {
@@ -449,7 +463,62 @@ impl UltronRuntime {
         self.record_faults(&runtime_faults);
         self.record_faults(&out.faults);
         self.record_persisted_events(out.emitted_events.len());
+        self.sync_aborts_from_events(&out.emitted_events);
+        self.queue_background_outputs(&out);
         Ok((batch_tick, out, runtime_faults))
+    }
+
+    fn sync_aborts_from_events(&mut self, events: &[StampedEvent]) {
+        let mut notified = false;
+        for se in events {
+            match &se.event {
+                KernelEvent::IntentCancelled { intent_id, reason } => {
+                    let target = self
+                        .pending_outbound_intents
+                        .iter()
+                        .find(|i| &i.intent_id == intent_id)
+                        .and_then(|i| i.target_body_selection.as_ref().map(|b| b.as_str().to_string()));
+                    self.pending_outbound_intents
+                        .retain(|i| &i.intent_id != intent_id);
+                    if self.pending_aborts.len() >= MAX_PENDING_OUTBOUND_INTENTS {
+                        self.pending_aborts.pop_front();
+                    }
+                    self.pending_aborts.push_back((
+                        intent_id.as_str().to_string(),
+                        "cancel".to_string(),
+                        reason.clone(),
+                        target,
+                    ));
+                    notified = true;
+                }
+                KernelEvent::IntentPreempted {
+                    intent_id,
+                    preempted_by,
+                } => {
+                    let target = self
+                        .pending_outbound_intents
+                        .iter()
+                        .find(|i| &i.intent_id == intent_id)
+                        .and_then(|i| i.target_body_selection.as_ref().map(|b| b.as_str().to_string()));
+                    self.pending_outbound_intents
+                        .retain(|i| &i.intent_id != intent_id);
+                    if self.pending_aborts.len() >= MAX_PENDING_OUTBOUND_INTENTS {
+                        self.pending_aborts.pop_front();
+                    }
+                    self.pending_aborts.push_back((
+                        intent_id.as_str().to_string(),
+                        "preempt".to_string(),
+                        preempted_by.clone(),
+                        target,
+                    ));
+                    notified = true;
+                }
+                _ => {}
+            }
+        }
+        if notified {
+            self.notify_outbound();
+        }
     }
 
     pub fn record_watchdog_faults(&mut self, faults: Vec<HealthFault>) {
@@ -1025,6 +1094,20 @@ impl UltronRuntime {
         let mut pushed = false;
         let mut overflow_intents = 0usize;
         for intent in intents {
+            let live = self.brain.decision().pending(&intent.intent_id).is_some_and(|p| {
+                self.server_tick
+                    <= p.issued_at_tick
+                        .0
+                        .saturating_add(intent.validity_timeout_ticks)
+            });
+            if !live
+                || self
+                    .pending_outbound_intents
+                    .iter()
+                    .any(|existing| existing.intent_id == intent.intent_id)
+            {
+                continue;
+            }
             if self.pending_outbound_intents.len() >= MAX_PENDING_OUTBOUND_INTENTS {
                 self.pending_outbound_intents.pop_front();
                 overflow_intents += 1;
@@ -1080,7 +1163,9 @@ impl UltronRuntime {
         if self
             .pending_outbound_intents
             .iter()
-            .any(|i| matches_intent(i.target_body_selection.as_ref()))
+            .any(|i| self.brain.decision().pending(&i.intent_id).is_some_and(|p|
+                self.server_tick <= p.issued_at_tick.0.saturating_add(i.validity_timeout_ticks))
+                && matches_intent(i.target_body_selection.as_ref()))
         {
             return true;
         }
@@ -1120,8 +1205,23 @@ impl UltronRuntime {
         let mut intents = Vec::new();
         let mut keep_intents = VecDeque::new();
         while let Some(i) = self.pending_outbound_intents.pop_front() {
+            let issued_opt = self
+                .brain
+                .decision()
+                .pending(&i.intent_id)
+                .filter(|pending| {
+                    self.server_tick
+                        <= pending
+                            .issued_at_tick
+                            .0
+                            .saturating_add(i.validity_timeout_ticks)
+                })
+                .map(|pending| pending.issued_at_tick.0);
+            let Some(issued_at_tick) = issued_opt else {
+                continue;
+            };
             if matches_intent(i.target_body_selection.as_ref()) && intents.len() < cap {
-                intents.push(action_intent_to_json(&i));
+                intents.push(action_intent_to_json_with_tick(&i, Some(issued_at_tick)));
             } else {
                 keep_intents.push_back(i);
             }
@@ -1790,7 +1890,7 @@ impl UltronRuntime {
                 .and_then(JsonVal::as_str)
                 .filter(|s| !s.is_empty())
                 .map(|s| s.to_string())
-                .unwrap_or_else(|| format!("rel-{}", self.relation_counter)),
+                .unwrap_or_else(|| format!("rel-{}-{}", self.brain.next_seq().0, self.relation_counter)),
         );
         let prov = ProvenanceId::new(
             obj.get("provenance")
@@ -1816,7 +1916,11 @@ impl UltronRuntime {
             Ok(v) => v,
             Err(e) => {
                 self.rollback_from_store(prev_tick);
-                return Err((400, format!("{:?}", e)));
+                let code = match e {
+                    ultron_contracts::KernelError::DuplicateId(_) => 409,
+                    _ => 400,
+                };
+                return Err((code, format!("{:?}", e)));
             }
         };
         if let Err(e) = self.store.append_batch(std::slice::from_ref(&ev)) {
@@ -1990,6 +2094,35 @@ impl UltronRuntime {
             }
         }
 
+        if let Some(pending) = self.brain.decision().pending(&rep.intent_id) {
+            if rep.monotonic_completion_clock.0 < pending.issued_at_tick.0 {
+                return Err((
+                    409,
+                    format!(
+                        "rejected_stale_tick: outcome clock {} precedes intent issued_at_tick {}",
+                        rep.monotonic_completion_clock.0, pending.issued_at_tick.0
+                    ),
+                ));
+            }
+        } else {
+            let already_settled = self
+                .brain
+                .memory()
+                .all()
+                .iter()
+                .any(|ep| ep.record.provenance.as_str() == rep.intent_id.as_str());
+            if already_settled {
+                return Err((
+                    409,
+                    "duplicate_already_settled: intent outcome was already recorded".to_string(),
+                ));
+            }
+            return Err((
+                409,
+                "rejected_unmatched_or_expired: intent is not pending; reconcile before retrying"
+                    .to_string(),
+            ));
+        }
         if mode == "direct" {
             let prev_tick = self.server_tick;
             let tick = self.next_server_tick();
@@ -2195,7 +2328,11 @@ impl UltronRuntime {
             Ok(v) => v,
             Err(e) => {
                 self.rollback_from_store(prev_tick);
-                return Err((400, format!("{:?}", e)));
+                let code = match e {
+                    ultron_contracts::KernelError::DuplicateId(_) => 409,
+                    _ => 400,
+                };
+                return Err((code, format!("{:?}", e)));
             }
         };
         if let Err(e) = self.store.append_batch(&out.emitted_events) {
@@ -2388,11 +2525,38 @@ impl UltronRuntime {
                     .and_then(JsonVal::as_str)
                     .unwrap_or("")
                     .to_string();
-                let success_criteria = obj
+                let mut success_criteria = obj
                     .get("success_criteria")
                     .and_then(JsonVal::as_str)
                     .unwrap_or("")
                     .to_string();
+                if let Some(arr) = obj.get("predicates").and_then(JsonVal::as_arr) {
+                    let mut clauses = Vec::with_capacity(arr.len());
+                    for item in arr {
+                        let pred = parse_feature_predicate(item)?;
+                        let entity_id = item
+                            .as_obj()
+                            .and_then(|o| o.get("entity_id"))
+                            .and_then(JsonVal::as_str)
+                            .filter(|s| !s.is_empty())
+                            .map(|s| s.to_string());
+                        clauses.push(
+                            ultron_contracts::GoalCriterion {
+                                entity_id,
+                                predicate: pred,
+                            }
+                            .encode_clause(),
+                        );
+                    }
+                    if !clauses.is_empty() {
+                        let joined = clauses.join(" && ");
+                        if success_criteria.trim().is_empty() {
+                            success_criteria = joined;
+                        } else {
+                            success_criteria = format!("{} && {}", success_criteria.trim(), joined);
+                        }
+                    }
+                }
                 let preconditions = obj
                     .get("preconditions")
                     .and_then(JsonVal::as_arr)
@@ -2522,7 +2686,11 @@ impl UltronRuntime {
             Ok(v) => v,
             Err(e) => {
                 self.rollback_from_store(prev_tick);
-                return Err((400, format!("{:?}", e)));
+                let code = match e {
+                    ultron_contracts::KernelError::DuplicateId(_) => 409,
+                    _ => 400,
+                };
+                return Err((code, format!("{:?}", e)));
             }
         };
         if let Err(e) = self.store.append_batch(std::slice::from_ref(&ev)) {
@@ -3542,7 +3710,7 @@ pub fn handle_connection_with_inbox(
         let hint_tick = tick_hint.load(Ordering::Acquire).saturating_add(1);
         let parsed = parse_observation_obj(obj, hint_tick, || {
             let seq = ASYNC_OBS_SEQ.fetch_add(1, Ordering::Relaxed);
-            format!("obs-async-{}", seq)
+            format!("obs-async-{}-{}", hint_tick, seq)
         });
         let (obs, prio, future_clock, high_stakes) = match parsed {
             Ok(p) => p,
@@ -4907,7 +5075,7 @@ fn parse_action_candidate(
         .get("horizon_depth")
         .and_then(JsonVal::as_u32)
         .unwrap_or(1);
-    Ok(ActionCandidate {
+    let mut cand = ActionCandidate {
         action_name,
         target_summary,
         required_primitive,
@@ -4920,7 +5088,31 @@ fn parse_action_candidate(
         is_epistemic_probe,
         is_wait_inaction,
         horizon_depth,
-    })
+    };
+    if let Some(tb) = obj
+        .get("target_body")
+        .and_then(JsonVal::as_str)
+        .filter(|s| !s.is_empty())
+    {
+        cand.push_parameter("target_body", tb);
+    }
+    if let Some(pobj) = obj.get("parameters").and_then(JsonVal::as_obj) {
+        for (k, v) in pobj {
+            match v {
+                JsonVal::Str(s) => cand.push_parameter(k, s),
+                JsonVal::Bool(b) => cand.push_parameter(k, if *b { "true" } else { "false" }),
+                JsonVal::Num(n) if n.is_finite() => cand.push_parameter(k, &json_num(*n)),
+                JsonVal::Null => {}
+                _ => {
+                    return Err((
+                        400,
+                        format!("candidate parameter '{}' must be str/num/bool", k),
+                    ));
+                }
+            }
+        }
+    }
+    Ok(cand)
 }
 
 fn parse_body_health(s: &str) -> Result<BodyHealth, (u16, String)> {
@@ -5070,6 +5262,10 @@ fn fault_to_json(f: &HealthFault) -> String {
 }
 
 fn action_intent_to_json(intent: &ActionIntent) -> String {
+    action_intent_to_json_with_tick(intent, None)
+}
+
+fn action_intent_to_json_with_tick(intent: &ActionIntent, issued_at_tick: Option<u64>) -> String {
     let params: Vec<String> = intent
         .parameters
         .iter()
@@ -5080,8 +5276,11 @@ fn action_intent_to_json(intent: &ActionIntent) -> String {
         .iter()
         .map(|p| json_escape(p))
         .collect();
+    let issued_part = issued_at_tick
+        .map(|t| format!(",\"issued_at_tick\":{}", t))
+        .unwrap_or_default();
     format!(
-        "{{\"intent_id\":{},\"desired_effect\":{},\"parameters\":{{{}}},\"preconditions_expected\":[{}],\"predicted_outcome_summary\":{},\"validity_timeout_ticks\":{},\"reversibility_class\":{},\"safety_bounds\":{{\"max_duration_ticks\":{},\"max_effort_ratio\":{},\"allow_irreversible\":{},\"abort_on_reflex\":{}}},\"abort_policy\":{},\"target_body_selection\":{}}}",
+        "{{\"intent_id\":{},\"desired_effect\":{},\"parameters\":{{{}}},\"preconditions_expected\":[{}],\"predicted_outcome_summary\":{},\"validity_timeout_ticks\":{},\"reversibility_class\":{},\"safety_bounds\":{{\"max_duration_ticks\":{},\"max_effort_ratio\":{},\"allow_irreversible\":{},\"abort_on_reflex\":{}}},\"abort_policy\":{},\"target_body_selection\":{}{}}}",
         json_escape(intent.intent_id.as_str()),
         json_escape(&intent.desired_effect),
         params.join(","),
@@ -5099,6 +5298,7 @@ fn action_intent_to_json(intent: &ActionIntent) -> String {
             .as_ref()
             .map(|b| json_escape(b.as_str()))
             .unwrap_or_else(|| "null".to_string()),
+        issued_part,
     )
 }
 

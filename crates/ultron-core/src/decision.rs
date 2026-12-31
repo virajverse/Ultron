@@ -157,6 +157,23 @@ impl DecisionEngine {
         deliberation_budget_exhausted: bool,
         preferred_body: Option<BodyId>,
     ) -> DecisionOutput {
+        self.decide_with_body_resolver(now_tick, parent_goal, candidates,
+            adjusted_commit_floor, ambiguity_requires_clarification,
+            deliberation_budget_exhausted, |_| preferred_body.clone())
+    }
+
+    /// Resolve the executing body from the final selected candidate, never a prior ranking.
+    #[allow(clippy::too_many_arguments)]
+    pub fn decide_with_body_resolver(
+        &mut self,
+        now_tick: MonotonicTick,
+        parent_goal: Option<GoalId>,
+        candidates: &[(ActionCandidate, PredictedTrajectory, ValueAssessment)],
+        adjusted_commit_floor: f64,
+        ambiguity_requires_clarification: bool,
+        deliberation_budget_exhausted: bool,
+        resolve_body: impl Fn(&ActionCandidate) -> Option<BodyId>,
+    ) -> DecisionOutput {
         self.decision_counter = self.decision_counter.saturating_add(1);
         let decision_id = format!("dec-{}", self.decision_counter);
 
@@ -379,13 +396,13 @@ impl DecisionEngine {
         let chosen_intent = if emit_intent {
             self.intent_counter = self.intent_counter.saturating_add(1);
             let iid = IntentId::new(format!("int-{}", self.intent_counter));
-            let mut params = BTreeMap::new();
-            params.insert("target".to_string(), chosen.0.target_summary.clone());
+            let (params, clean_preconditions, _explicit_body) =
+                chosen.0.extract_parameters_and_preconditions();
             let intent = ActionIntent {
                 intent_id: iid.clone(),
                 desired_effect: chosen.0.action_name.clone(),
                 parameters: params,
-                preconditions_expected: chosen.0.context_tags.clone(),
+                preconditions_expected: clean_preconditions,
                 predicted_outcome_summary: pred_summary.clone(),
                 validity_timeout_ticks: 20,
                 reversibility_class: chosen.0.reversibility,
@@ -402,7 +419,7 @@ impl DecisionEngine {
                     abort_on_reflex: true,
                 },
                 abort_policy: AbortPolicy::PauseAndReport,
-                target_body_selection: preferred_body,
+                target_body_selection: resolve_body(&chosen.0),
             };
             self.pending_intents.insert(
                 iid,

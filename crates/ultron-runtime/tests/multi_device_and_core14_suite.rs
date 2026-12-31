@@ -487,14 +487,34 @@ fn test_core14_endpoints_same_tick_contradiction_causal_learning_hmac_and_restar
             r#"{"action":"arbitrate","claims":[{"goal_id":"g_main","resource_key":"arm","priority":0.9},{"goal_id":"g_int","resource_key":"arm","priority":0.2}]}"#,
         );
         assert_eq!(st_arb, 200);
-        let (st_ach, _) = http_req(
-            addr,
-            "POST",
-            "/goals",
-            Some(token),
-            r#"{"action":"transition","goal_id":"g_main","state":"Achieved","rationale":"verified","verified_by_observation":"obs-1"}"#,
+        let (st_state_obs, state_obs_body) = http_req(addr, "GET", "/state", Some(token), "");
+        assert_eq!(st_state_obs, 200);
+        let state_obs_json = parse_json(&state_obs_body).unwrap();
+        let real_obs_ref = state_obs_json
+            .as_obj()
+            .unwrap()
+            .get("entities")
+            .unwrap()
+            .as_arr()
+            .unwrap()
+            .iter()
+            .find(|e| {
+                let st = e.as_obj().unwrap().get("status").unwrap().as_str().unwrap_or("");
+                st == "Observed" || st == "Verified"
+            })
+            .unwrap()
+            .as_obj()
+            .unwrap()
+            .get("provenance")
+            .unwrap()
+            .as_str()
+            .unwrap()
+            .to_string();
+        let ach_body = format!(
+            "{{\"action\":\"transition\",\"goal_id\":\"g_main\",\"state\":\"Achieved\",\"rationale\":\"verified\",\"verified_by_observation\":\"{real_obs_ref}\"}}"
         );
-        assert_eq!(st_ach, 200);
+        let (st_ach, ach_resp) = http_req(addr, "POST", "/goals", Some(token), &ach_body);
+        assert_eq!(st_ach, 200, "achieve failed: {ach_resp}");
 
         // 8. POST /decision (decide + plan_multi_step).
         let (st_d, resp_d) = http_req(
