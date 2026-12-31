@@ -127,3 +127,186 @@ fn test_min_jerk_exact_step_cap_bounds_errors_privacy_queue_and_estop() {
     assert_eq!(plant.read_calls.get(), reads_before);
     assert_eq!(steps3, 0);
 }
+
+#[test]
+fn test_universal_ndof_manipulator_drives_6dof_arm_and_custom_primitives_without_desktop_hardcoding() {
+    use std::collections::BTreeMap;
+    use std::sync::atomic::AtomicBool;
+    use ultron_organ_manipulator::trajectory::AxisBound;
+    use ultron_organ_manipulator::{
+        ActuationRequest, ActuationVerification, PrimitiveSpec, UniversalActuatorBackend,
+    };
+
+    struct SixDofArmBackend {
+        joints: Vec<f64>,
+        gripper_closed: bool,
+        axes: Vec<AxisBound>,
+        prims: Vec<PrimitiveSpec>,
+    }
+    impl UniversalActuatorBackend for SixDofArmBackend {
+        fn advertised_primitives(&self) -> &[PrimitiveSpec] {
+            &self.prims
+        }
+        fn axes(&self) -> &[AxisBound] {
+            &self.axes
+        }
+        fn read_axes(&self) -> Result<Vec<f64>, String> {
+            Ok(self.joints.clone())
+        }
+        fn move_to_axes(&mut self, waypoint: &[f64]) -> Result<(), String> {
+            self.joints = waypoint.to_vec();
+            Ok(())
+        }
+        fn invoke_primitive(
+            &mut self,
+            req: &ActuationRequest,
+            _e_stop: &AtomicBool,
+        ) -> Result<(), String> {
+            if req.primitive_name == "close_gripper" {
+                self.gripper_closed = true;
+            }
+            Ok(())
+        }
+        fn verify_effect(&self, req: &ActuationRequest) -> Option<ActuationVerification> {
+            if req.primitive_name == "close_gripper" && !self.gripper_closed {
+                return None;
+            }
+            Some(ActuationVerification {
+                post_state_ref: format!(
+                    "joints:{:.2},{:.2},{:.2},{:.2},{:.2},{:.2}:grip={}",
+                    self.joints[0],
+                    self.joints[1],
+                    self.joints[2],
+                    self.joints[3],
+                    self.joints[4],
+                    self.joints[5],
+                    self.gripper_closed
+                ),
+                observed_effects_json: format!("{{\"gripper_closed\":{}}}", self.gripper_closed),
+            })
+        }
+        fn active_privacy_label(&self) -> Option<String> {
+            None
+        }
+    }
+
+    let axes: Vec<AxisBound> = (0..6)
+        .map(|j| AxisBound {
+            name: format!("j{}", j),
+            min: -3.14,
+            max: 3.14,
+            max_step: 0.35,
+            tolerance: 0.01,
+        })
+        .collect();
+    let mut arm = SixDofArmBackend {
+        joints: vec![0.0; 6],
+        gripper_closed: false,
+        axes,
+        prims: vec![
+            PrimitiveSpec {
+                primitive_name: "move_joints".into(),
+                actuator_id: "arm_6dof".into(),
+                capability: CapabilityKey::MouseKeyboard,
+                reversibility: "Reversible",
+                nominal_effort: 0.3,
+                uses_trajectory_axes: true,
+            },
+            PrimitiveSpec {
+                primitive_name: "close_gripper".into(),
+                actuator_id: "arm_6dof".into(),
+                capability: CapabilityKey::MouseKeyboard,
+                reversibility: "PartiallyReversible",
+                nominal_effort: 0.2,
+                uses_trajectory_axes: false,
+            },
+        ],
+    };
+
+    let dir = TempDir::new("ndof6");
+    let mut runner = CommandRunner::new(dir.0.join("intent_wal.bin")).unwrap();
+    let mut consent = ConsentMatrix::default();
+    consent.set(CapabilityKey::MouseKeyboard, ConsentDecision::Allow);
+    let manip = ManipulatorOrgan::new_universal(OrganBridgeLink::new(
+        SenseIdentity::new("robot_arm_1", SenseOwner::SelfOwned, SenseContext::Industrial, None),
+        "manipulator",
+        "sid:arm",
+        consent,
+        None,
+        "CPU",
+    ));
+
+    let goal_joints = vec![1.2, -0.8, 0.5, -1.5, 0.4, 2.1];
+    let (out_move, _eff_move) = manip
+        .execute_universal(
+            &mut runner,
+            "int-arm-1",
+            None,
+            false,
+            false,
+            false,
+            0.8,
+            2000,
+            true,
+            AbortPolicyMode::PauseAndReport,
+            &mut arm,
+            &ActuationRequest {
+                primitive_name: "move_joints".into(),
+                target_axes: Some(goal_joints.clone()),
+                parameters: BTreeMap::new(),
+            },
+        )
+        .unwrap();
+    assert_eq!(out_move.execution_status, "ObservedEffect");
+    for (a, b) in arm.joints.iter().zip(goal_joints.iter()) {
+        assert!((a - b).abs() <= 1e-6);
+    }
+
+    let (out_grip, eff_grip) = manip
+        .execute_universal(
+            &mut runner,
+            "int-arm-2",
+            None,
+            false,
+            false,
+            false,
+            0.8,
+            2000,
+            true,
+            AbortPolicyMode::PauseAndReport,
+            &mut arm,
+            &ActuationRequest {
+                primitive_name: "close_gripper".into(),
+                target_axes: None,
+                parameters: BTreeMap::new(),
+            },
+        )
+        .unwrap();
+    assert_eq!(out_grip.execution_status, "ObservedEffect");
+    assert!(arm.gripper_closed);
+    assert!(eff_grip.contains("\"gripper_closed\":true"));
+
+    // Unadvertised primitive rejected dynamically!
+    assert!(
+        manip
+            .execute_universal(
+                &mut runner,
+                "int-arm-bad",
+                None,
+                false,
+                false,
+                false,
+                0.8,
+                2000,
+                true,
+                AbortPolicyMode::PauseAndReport,
+                &mut arm,
+                &ActuationRequest {
+                    primitive_name: "fire_laser".into(),
+                    target_axes: None,
+                    parameters: BTreeMap::new(),
+                },
+            )
+            .is_err()
+    );
+}

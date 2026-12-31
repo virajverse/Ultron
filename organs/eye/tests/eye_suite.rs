@@ -352,3 +352,171 @@ fn test_eye_ml_sidecar_privacy_gate_and_real_yolov8_probe() {
     let _ = cold_child.kill();
     let _ = cold_child.wait();
 }
+
+#[test]
+fn test_dynamic_eye_stream_registry_multi_source_consent_pregate_and_hot_detach() {
+    use std::sync::atomic::AtomicUsize;
+    use ultron_organ_eye::{EyeCaptureFrame, EyeSourceDescriptor, EyeStreamSource};
+
+    struct SyntheticEyeFeed {
+        desc: EyeSourceDescriptor,
+        frames: Vec<Vec<u8>>,
+        cursor: usize,
+        poll_count: Arc<AtomicUsize>,
+    }
+
+    impl EyeStreamSource for SyntheticEyeFeed {
+        fn descriptor(&self) -> &EyeSourceDescriptor {
+            &self.desc
+        }
+
+        fn poll_frame(&mut self) -> Result<EyeCaptureFrame, String> {
+            self.poll_count.fetch_add(1, Ordering::SeqCst);
+            if self.frames.is_empty() {
+                return Ok(EyeCaptureFrame::Idle);
+            }
+            let idx = self.cursor.min(self.frames.len() - 1);
+            self.cursor = self.cursor.saturating_add(1);
+            Ok(EyeCaptureFrame::Frame {
+                width: 64,
+                height: 48,
+                row_pitch: 64 * 4,
+                format: PixelFormat::Bgra32,
+                bytes: self.frames[idx].clone(),
+            })
+        }
+    }
+
+    let mut frame_a = vec![70u8; 64 * 48 * 4];
+    for y in 0..24 {
+        for x in 0..32 {
+            let o = (y * 64 + x) * 4;
+            frame_a[o] = 210;
+            frame_a[o + 1] = 190;
+            frame_a[o + 2] = 140;
+            frame_a[o + 3] = 255;
+        }
+    }
+    let mut frame_b = frame_a.clone();
+    for y in 24..48 {
+        for x in 32..64 {
+            let o = (y * 64 + x) * 4;
+            frame_b[o] = 245;
+            frame_b[o + 1] = 245;
+            frame_b[o + 2] = 245;
+            frame_b[o + 3] = 255;
+        }
+    }
+
+    let cam_polls = Arc::new(AtomicUsize::new(0));
+    let scr_polls = Arc::new(AtomicUsize::new(0));
+
+    let mut consent = ConsentMatrix::default();
+    consent.set(CapabilityKey::CameraRgb, ConsentDecision::Allow);
+    consent.set(CapabilityKey::ScreenCapture, ConsentDecision::Allow);
+    let id = SenseIdentity::new(
+        "body_cam0123456789ab",
+        SenseOwner::User("viraj".into()),
+        SenseContext::Office,
+        None,
+    );
+    let mut eye = EyeOrgan::new(
+        OrganBridgeLink::new(id, "eye", "sid:viraj", consent, None, "CPU"),
+        "camera_rgb",
+    );
+
+    eye.attach_source(Box::new(SyntheticEyeFeed {
+        desc: EyeSourceDescriptor {
+            source_id: "webcam_0".into(),
+            friendly_name: "USB FHD Webcam".into(),
+            channel_name: "camera_rgb".into(),
+            capability: CapabilityKey::CameraRgb,
+            entity_id: "visual_field:webcam_0".into(),
+            how_link: "mediafoundation_uvc".into(),
+            hardware_body_id: Some("body_cam0123456789ab".into()),
+        },
+        frames: vec![frame_a.clone(), frame_b],
+        cursor: 0,
+        poll_count: Arc::clone(&cam_polls),
+    }));
+    eye.attach_source(Box::new(SyntheticEyeFeed {
+        desc: EyeSourceDescriptor {
+            source_id: "display_primary".into(),
+            friendly_name: "Primary Display".into(),
+            channel_name: "screen_capture".into(),
+            capability: CapabilityKey::ScreenCapture,
+            entity_id: "visual_field".into(),
+            how_link: "dxgi".into(),
+            hardware_body_id: None,
+        },
+        frames: vec![frame_a.clone(), frame_a],
+        cursor: 0,
+        poll_count: Arc::clone(&scr_polls),
+    }));
+
+    assert_eq!(eye.attached_source_count(), 2);
+    assert_eq!(
+        eye.primary_hardware_body_id().as_deref(),
+        Some("body_cam0123456789ab")
+    );
+    assert_eq!(
+        eye.advertised_channels(),
+        vec!["camera_rgb".to_string(), "screen_capture".to_string()]
+    );
+
+    // Tick 1: both streams forward initial non-uniform scene independently.
+    let intra = IntraBodySignals::default();
+    let p1 = eye.poll_and_process_sources(Some("VS Code"), &intra, None);
+    assert_eq!(p1.len(), 2);
+    assert!(p1.iter().all(|o| o.observation_json.is_some()));
+
+    // Tick 2: webcam_0 has real motion -> forwarded; display_primary is identical -> deduplicated!
+    let p2 = eye.poll_and_process_sources(Some("VS Code"), &intra, None);
+    let cam_p2 = p2.iter().find(|o| o.source_id == "webcam_0").unwrap();
+    let scr_p2 = p2.iter().find(|o| o.source_id == "display_primary").unwrap();
+    assert!(
+        cam_p2
+            .observation_json
+            .as_deref()
+            .unwrap()
+            .contains("\"entity_id\":\"visual_field:webcam_0\"")
+    );
+    assert!(scr_p2.observation_json.is_none());
+    assert_eq!(eye.skipped_static_frames(), 1);
+
+    // Tick 3: Sensitive banking foreground window masks `ScreenCapture` BEFORE polling DXGI,
+    // while physical `CameraRgb` in `Office` is NOT blocked by window title!
+    let scr_before = scr_polls.load(Ordering::SeqCst);
+    let cam_before = cam_polls.load(Ordering::SeqCst);
+    let p3 = eye.poll_and_process_sources(Some("HDFC NetBanking Payment"), &intra, None);
+    assert_eq!(scr_polls.load(Ordering::SeqCst), scr_before);
+    assert_eq!(cam_polls.load(Ordering::SeqCst), cam_before + 1);
+    let scr_p3 = p3.iter().find(|o| o.source_id == "display_primary").unwrap();
+    assert!(
+        scr_p3
+            .observation_json
+            .as_deref()
+            .unwrap()
+            .contains("privacy_masked")
+    );
+
+    // Tick 4: Revoking `CameraRgb` consent stops `poll_frame` on `webcam_0` immediately and drops advertised channel!
+    eye.link.consent.revoke(CapabilityKey::CameraRgb);
+    assert_eq!(eye.advertised_channels(), vec!["screen_capture".to_string()]);
+    let cam_before_revoke = cam_polls.load(Ordering::SeqCst);
+    let p4 = eye.poll_and_process_sources(Some("VS Code"), &intra, None);
+    assert_eq!(cam_polls.load(Ordering::SeqCst), cam_before_revoke);
+    let cam_p4 = p4.iter().find(|o| o.source_id == "webcam_0").unwrap();
+    assert!(
+        cam_p4
+            .observation_json
+            .as_deref()
+            .unwrap()
+            .contains("\"channel_health\":\"Unavailable\"")
+    );
+
+    // Hot detach emits honest `Unavailable` observation and shrinks registry cleanly.
+    let detach_obs = eye.detach_source("webcam_0", "usb_unplugged").unwrap();
+    assert!(detach_obs.contains("usb_unplugged") && detach_obs.contains("Unavailable"));
+    assert_eq!(eye.attached_source_count(), 1);
+}

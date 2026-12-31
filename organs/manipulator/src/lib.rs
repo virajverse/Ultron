@@ -6,15 +6,20 @@
 
 pub mod trajectory;
 
-use std::cell::RefCell;
-use std::collections::VecDeque;
+use std::cell::{Cell, RefCell};
+use std::collections::{BTreeMap, VecDeque};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-use ultron_connector::command_runner::{CommandExecutionOutcome, CommandRunner, ExecutableCommand};
+use ultron_connector::command_runner::{
+    AbortPolicyMode, CommandExecutionOutcome, CommandRunner, ExecutableCommand,
+};
+use ultron_connector::consent::CapabilityKey;
 use ultron_organ_common::OrganBridgeLink;
 
-use crate::trajectory::{Point2D, WorkspaceBounds2D, plan_min_jerk_path};
+use crate::trajectory::{
+    AxisBound, Point2D, WorkspaceBounds2D, plan_min_jerk_nd, plan_min_jerk_path,
+};
 
 pub const MAX_MOTOR_QUEUE: usize = 64;
 
@@ -87,8 +92,53 @@ impl MotorQueue {
     }
 }
 
-/// Hardware/OS actuator adapter (Win32 `SendInput`/UIA, Android Accessibility, Blender bones,
-/// or robot servo controller). Always paired with real independent readback!
+/// Declarative primitive descriptor advertised dynamically by any `UniversalActuatorBackend`
+/// (desktop, robotic arm, gimbal, mobile touch, valve, etc. — zero hardcoded primitive switch!).
+#[derive(Clone, Debug, PartialEq)]
+pub struct PrimitiveSpec {
+    pub primitive_name: String,
+    pub actuator_id: String,
+    pub capability: CapabilityKey,
+    pub reversibility: &'static str,
+    pub nominal_effort: f64,
+    pub uses_trajectory_axes: bool,
+}
+
+/// Hardware-agnostic actuation envelope passed into `UniversalActuatorBackend`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ActuationRequest {
+    pub primitive_name: String,
+    pub target_axes: Option<Vec<f64>>,
+    pub parameters: BTreeMap<String, String>,
+}
+
+/// Independent post-action reality verification returned by `UniversalActuatorBackend::verify_effect`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ActuationVerification {
+    pub post_state_ref: String,
+    pub observed_effects_json: String,
+}
+
+/// Universal N-DoF capability-driven actuator trait: new bodies/actuators plug in by
+/// advertising their own `PrimitiveSpec`s and `AxisBound`s without changing `ManipulatorOrgan`!
+pub trait UniversalActuatorBackend {
+    fn advertised_primitives(&self) -> &[PrimitiveSpec];
+    fn axes(&self) -> &[AxisBound];
+    fn validate_request(&self, _req: &ActuationRequest) -> Result<(), String> {
+        Ok(())
+    }
+    fn read_axes(&self) -> Result<Vec<f64>, String>;
+    fn move_to_axes(&mut self, waypoint: &[f64]) -> Result<(), String>;
+    fn invoke_primitive(
+        &mut self,
+        req: &ActuationRequest,
+        e_stop: &AtomicBool,
+    ) -> Result<(), String>;
+    fn verify_effect(&self, req: &ActuationRequest) -> Option<ActuationVerification>;
+    fn active_privacy_label(&self) -> Option<String>;
+}
+
+/// Hardware/OS 2D actuator adapter (preserved for 2-axis backends).
 pub trait ActuatorBackend {
     fn read_pose(&self) -> Result<Point2D, String>;
     fn move_to_waypoint(&mut self, p: Point2D) -> Result<(), String>;
@@ -110,6 +160,164 @@ impl ManipulatorOrgan {
             max_step_px: 24.0,
             arrival_tolerance_px: 3.0,
         }
+    }
+
+    pub fn new_universal(link: OrganBridgeLink) -> Self {
+        Self {
+            link,
+            bounds: WorkspaceBounds2D {
+                min_x: 0.0,
+                min_y: 0.0,
+                max_x: 0.0,
+                max_y: 0.0,
+            },
+            max_step_px: 24.0,
+            arrival_tolerance_px: 3.0,
+        }
+    }
+
+    /// Executes ANY primitive dynamically advertised by `backend.advertised_primitives()`
+    /// across arbitrary N-DoF axes, strictly inside `CommandRunner::execute_in_context`!
+    #[allow(clippy::too_many_arguments)]
+    pub fn execute_universal<B: UniversalActuatorBackend>(
+        &self,
+        runner: &mut CommandRunner,
+        intent_id: &str,
+        coordination_group_id: Option<String>,
+        allow_irreversible: bool,
+        is_irreversible: bool,
+        human_confirmed: bool,
+        max_effort_ratio: f64,
+        max_duration_ms: u64,
+        abort_on_reflex: bool,
+        abort_policy: AbortPolicyMode,
+        backend: &mut B,
+        req: &ActuationRequest,
+    ) -> Result<(CommandExecutionOutcome, String), String> {
+        let spec = backend
+            .advertised_primitives()
+            .iter()
+            .find(|p| p.primitive_name == req.primitive_name)
+            .cloned()
+            .ok_or_else(|| format!("unsupported_primitive:{}", req.primitive_name))?;
+        backend.validate_request(req)?;
+
+        let axes_cfg = backend.axes().to_vec();
+        if spec.uses_trajectory_axes && req.target_axes.is_none() {
+            return Err("missing_target_axes".to_string());
+        }
+        if let Some(ref goal_axes) = req.target_axes {
+            if goal_axes.len() != axes_cfg.len() {
+                return Err(format!(
+                    "target_axes_dim_mismatch(got={},expected={})",
+                    goal_axes.len(),
+                    axes_cfg.len()
+                ));
+            }
+            for (idx, ax) in axes_cfg.iter().enumerate() {
+                ax.validate()?;
+                if !ax.contains(goal_axes[idx]) {
+                    return Err(format!(
+                        "axis '{}' target {:.2} outside bounds [{:.2}..={:.2}]",
+                        ax.name, goal_axes[idx], ax.min, ax.max
+                    ));
+                }
+            }
+        }
+
+        let cmd = ExecutableCommand {
+            intent_id: intent_id.to_string(),
+            actuator_id: spec.actuator_id.clone(),
+            capability: spec.capability,
+            coordination_group_id,
+            allow_irreversible,
+            is_irreversible,
+            human_confirmed,
+            effort_ratio: spec.nominal_effort,
+            max_effort_ratio,
+            max_duration_ms,
+            abort_on_reflex,
+            abort_policy,
+        };
+
+        let active_label = backend.active_privacy_label();
+        let backend_cell = RefCell::new(backend);
+        let effects_cell = RefCell::new(String::from("{}"));
+        let executed_steps = Cell::new(0usize);
+
+        let outcome = runner.execute_in_context(
+            &cmd,
+            &self.link.consent,
+            self.link.identity.context,
+            active_label.as_deref(),
+            |e_stop: &AtomicBool| {
+                let mut b = backend_cell
+                    .try_borrow_mut()
+                    .map_err(|_| "actuator backend borrow conflict".to_string())?;
+                let deadline = if cmd.max_duration_ms > 0 {
+                    Some(Instant::now() + Duration::from_millis(cmd.max_duration_ms))
+                } else {
+                    None
+                };
+                if let Some(ref goal_axes) = req.target_axes {
+                    if !axes_cfg.is_empty() {
+                        let start = b.read_axes()?;
+                        let waypoints = plan_min_jerk_nd(&start, goal_axes, &axes_cfg)?;
+                        for wp in &waypoints {
+                            if e_stop.load(Ordering::Acquire) {
+                                return Ok(());
+                            }
+                            if deadline.is_some_and(|dl| Instant::now() > dl) {
+                                return Ok(());
+                            }
+                            let live_lbl = b.active_privacy_label();
+                            if ultron_connector::consent::is_sensitive_window_title(
+                                live_lbl.as_deref(),
+                            ) && !cmd.human_confirmed
+                            {
+                                return Err("privacy_masked_mid_trajectory".to_string());
+                            }
+                            b.move_to_axes(wp)?;
+                            executed_steps.set(executed_steps.get() + 1);
+                        }
+                    }
+                }
+                if e_stop.load(Ordering::Acquire) {
+                    return Ok(());
+                }
+                if deadline.is_some_and(|dl| Instant::now() > dl) {
+                    return Ok(());
+                }
+                b.invoke_primitive(req, e_stop)
+            },
+            || {
+                let b = backend_cell.try_borrow().ok()?;
+                if let Some(ref goal_axes) = req.target_axes {
+                    if !axes_cfg.is_empty() {
+                        let actual = b.read_axes().ok()?;
+                        if actual.len() != axes_cfg.len() {
+                            return None;
+                        }
+                        for (idx, ax) in axes_cfg.iter().enumerate() {
+                            if (actual[idx] - goal_axes[idx]).abs() > ax.tolerance {
+                                return None;
+                            }
+                        }
+                    }
+                }
+                let ver = b.verify_effect(req)?;
+                if let Ok(mut ef) = effects_cell.try_borrow_mut() {
+                    if ver.observed_effects_json.trim().is_empty() || ver.observed_effects_json == "{}" {
+                        *ef = format!("{{\"steps_executed\":{}}}", executed_steps.get());
+                    } else {
+                        *ef = ver.observed_effects_json;
+                    }
+                }
+                Some(ver.post_state_ref)
+            },
+        )?;
+        let effects_json = effects_cell.into_inner();
+        Ok((outcome, effects_json))
     }
 
     /// Executes a smooth minimum-jerk move strictly INSIDE `CommandRunner::execute_in_context`:

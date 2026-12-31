@@ -4,10 +4,14 @@
 use ultron_connector::json::json_escape;
 use ultron_connector::transport::{ConnectorTransport, HttpAuthConfig, HttpJsonV1Transport};
 use ultron_win32_bridge::csprng::csprng_secret_hex_32;
+use ultron_win32_bridge::screen_dxgi::enumerate_win32_webcams;
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut body_id = String::from("laptop_main");
+    let mut explicit_body_id = false;
+    let mut from_webcam = false;
+    let mut camera_filter: Option<String> = None;
     let mut kid = String::from("k1");
     let mut endpoint: Option<String> = None;
     let mut allow_non_loopback = false;
@@ -17,6 +21,16 @@ fn main() {
         match args[i].as_str() {
             "--body-id" if i + 1 < args.len() => {
                 body_id = args[i + 1].clone();
+                explicit_body_id = true;
+                i += 2;
+            }
+            "--from-webcam" => {
+                from_webcam = true;
+                i += 1;
+            }
+            "--camera" if i + 1 < args.len() => {
+                from_webcam = true;
+                camera_filter = Some(args[i + 1].clone());
                 i += 2;
             }
             "--kid" if i + 1 < args.len() => {
@@ -38,6 +52,41 @@ fn main() {
             other => {
                 eprintln!("unknown argument: {}", other);
                 std::process::exit(2);
+            }
+        }
+    }
+    if from_webcam && !explicit_body_id {
+        match enumerate_win32_webcams() {
+            Ok(cams) => {
+                let picked = cams.iter().find(|c| {
+                    let ok_id = c.derived_body_id.is_some();
+                    let ok_flt = match camera_filter.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+                        Some(flt) => flt
+                            .parse::<usize>()
+                            .map(|idx| idx == c.index)
+                            .unwrap_or_else(|_| {
+                                c.friendly_name
+                                    .to_ascii_lowercase()
+                                    .contains(&flt.to_ascii_lowercase())
+                            }),
+                        None => !c.is_ir_sensor,
+                    };
+                    ok_id && ok_flt
+                }).or_else(|| cams.iter().find(|c| c.derived_body_id.is_some()));
+                match picked.and_then(|c| c.derived_body_id.clone().map(|id| (id, c.friendly_name.clone()))) {
+                    Some((hw_id, cname)) => {
+                        eprintln!("derived body_id={} from webcam '{}'", hw_id, cname);
+                        body_id = hw_id;
+                    }
+                    None => {
+                        eprintln!("no physical webcam with hardware fingerprint found for --from-webcam");
+                        std::process::exit(1);
+                    }
+                }
+            }
+            Err(e) => {
+                eprintln!("webcam enumeration failed: {}", e);
+                std::process::exit(1);
             }
         }
     }

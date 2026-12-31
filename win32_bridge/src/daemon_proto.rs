@@ -3,6 +3,8 @@
 
 #![forbid(unsafe_code)]
 
+use std::collections::BTreeMap;
+
 use ultron_connector::command_runner::AbortPolicyMode;
 use ultron_connector::json::{JsonVal, parse_json};
 use ultron_connector::registry::SenseContext;
@@ -23,9 +25,11 @@ pub enum DownlinkMsg {
         effect: String,
         x: Option<f64>,
         y: Option<f64>,
+        axes: Option<Vec<f64>>,
         coords_physical: bool,
         button: Option<String>,
         text: Option<String>,
+        extra_parameters: BTreeMap<String, String>,
         issued_at_tick: Option<u64>,
         is_irreversible: bool,
         allow_irreversible: bool,
@@ -207,6 +211,34 @@ pub fn parse_downlink_messages(json_text: &str) -> Vec<DownlinkMsg> {
             };
             let coords_physical = str_param("coord_space").as_deref() == Some("physical")
                 || bool_param("coords_physical") == Some(true);
+            let axes = params
+                .and_then(|p| p.get("axes"))
+                .and_then(JsonVal::as_arr)
+                .and_then(|arr| {
+                    let mut v = Vec::with_capacity(arr.len());
+                    for el in arr {
+                        let n = el
+                            .as_f64()
+                            .or_else(|| el.as_str().and_then(|s| s.parse::<f64>().ok()))?;
+                        if !n.is_finite() {
+                            return None;
+                        }
+                        v.push(n);
+                    }
+                    (!v.is_empty()).then_some(v)
+                });
+            let mut extra_parameters = BTreeMap::new();
+            if let Some(p_map) = params {
+                for (pk, pv) in p_map {
+                    if let Some(s) = pv.as_str() {
+                        extra_parameters.insert(pk.clone(), s.to_string());
+                    } else if let Some(n) = pv.as_f64() {
+                        extra_parameters.insert(pk.clone(), n.to_string());
+                    } else if let Some(b) = pv.as_bool() {
+                        extra_parameters.insert(pk.clone(), b.to_string());
+                    }
+                }
+            }
             let button = str_param("button");
             let issued_at_tick = io.get("issued_at_tick").and_then(JsonVal::as_u64);
             let rev_str = io.get("reversibility_class").and_then(JsonVal::as_str);
@@ -245,9 +277,11 @@ pub fn parse_downlink_messages(json_text: &str) -> Vec<DownlinkMsg> {
                 effect: effect.to_string(),
                 x: num_param("x"),
                 y: num_param("y"),
+                axes,
                 coords_physical,
                 button,
                 text: str_param("text"),
+                extra_parameters,
                 issued_at_tick,
                 is_irreversible,
                 allow_irreversible: allow_irrev,

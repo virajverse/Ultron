@@ -25,8 +25,13 @@ use windows::Win32::UI::WindowsAndMessaging::{
 #[cfg(windows)]
 use windows::core::s;
 
-use ultron_organ_manipulator::ActuatorBackend;
-use ultron_organ_manipulator::trajectory::Point2D;
+use ultron_connector::consent::CapabilityKey;
+use ultron_connector::json::json_escape;
+use ultron_organ_manipulator::trajectory::{AxisBound, Point2D};
+use ultron_organ_manipulator::{
+    ActuationRequest, ActuationVerification, ActuatorBackend, PrimitiveSpec,
+    UniversalActuatorBackend,
+};
 
 /// Enables Per-Monitor DPI Awareness V2 (`DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 = -4`)
 /// before any Win32 window/metric/DXGI call so physical screen pixels and cursor coordinates
@@ -309,8 +314,84 @@ pub fn get_idle_ms() -> u64 {
     0
 }
 
-/// Real Win32 `ActuatorBackend` for `ultron_organ_manipulator::ManipulatorOrgan`!
-pub struct Win32DesktopBackend;
+/// Real Win32 `ActuatorBackend` + N-DoF `UniversalActuatorBackend` for `ManipulatorOrgan`!
+/// Dynamically filters its advertised `PrimitiveSpec`s from the active `BodyProfile`
+/// so camera-only or restricted bodies advertise ZERO phantom desktop primitives!
+pub struct Win32DesktopBackend {
+    axes: Vec<AxisBound>,
+    primitives: Vec<PrimitiveSpec>,
+    last_typed_units: usize,
+}
+
+impl Default for Win32DesktopBackend {
+    fn default() -> Self {
+        let (w, h) = get_screen_resolution();
+        Self::new_with_allowed_primitives(w, h, None)
+    }
+}
+
+impl Win32DesktopBackend {
+    pub fn new_with_allowed_primitives(
+        screen_w: u32,
+        screen_h: u32,
+        allowed_filter: Option<&[String]>,
+    ) -> Self {
+        let axes = vec![
+            AxisBound {
+                name: "x".into(),
+                min: 0.0,
+                max: screen_w.saturating_sub(1) as f64,
+                max_step: 24.0,
+                tolerance: 4.0,
+            },
+            AxisBound {
+                name: "y".into(),
+                min: 0.0,
+                max: screen_h.saturating_sub(1) as f64,
+                max_step: 24.0,
+                tolerance: 4.0,
+            },
+        ];
+        let catalog = vec![
+            PrimitiveSpec {
+                primitive_name: "mouse_move".into(),
+                actuator_id: "cursor".into(),
+                capability: CapabilityKey::MouseKeyboard,
+                reversibility: "Reversible",
+                nominal_effort: 0.20,
+                uses_trajectory_axes: true,
+            },
+            PrimitiveSpec {
+                primitive_name: "mouse_click".into(),
+                actuator_id: "cursor".into(),
+                capability: CapabilityKey::MouseKeyboard,
+                reversibility: "PartiallyReversible",
+                nominal_effort: 0.25,
+                uses_trajectory_axes: false,
+            },
+            PrimitiveSpec {
+                primitive_name: "key_type".into(),
+                actuator_id: "keyboard".into(),
+                capability: CapabilityKey::MouseKeyboard,
+                reversibility: "PartiallyReversible",
+                nominal_effort: 0.25,
+                uses_trajectory_axes: false,
+            },
+        ];
+        let primitives = match allowed_filter {
+            Some(allowed) => catalog
+                .into_iter()
+                .filter(|p| allowed.iter().any(|a| a == &p.primitive_name))
+                .collect(),
+            None => catalog,
+        };
+        Self {
+            axes,
+            primitives,
+            last_typed_units: 0,
+        }
+    }
+}
 
 impl ActuatorBackend for Win32DesktopBackend {
     fn read_pose(&self) -> Result<Point2D, String> {
@@ -326,6 +407,127 @@ impl ActuatorBackend for Win32DesktopBackend {
     }
 
     fn active_window_title(&self) -> Option<String> {
+        get_active_window_title()
+    }
+}
+
+impl UniversalActuatorBackend for Win32DesktopBackend {
+    fn advertised_primitives(&self) -> &[PrimitiveSpec] {
+        &self.primitives
+    }
+
+    fn axes(&self) -> &[AxisBound] {
+        &self.axes
+    }
+
+    fn validate_request(&self, req: &ActuationRequest) -> Result<(), String> {
+        if req.primitive_name == "key_type" {
+            let text = req
+                .parameters
+                .get("text")
+                .filter(|s| !s.is_empty())
+                .ok_or_else(|| "missing_text".to_string())?;
+            if text.chars().count() > 512 {
+                return Err("text_exceeds_512_chars".to_string());
+            }
+        }
+        Ok(())
+    }
+
+    fn read_axes(&self) -> Result<Vec<f64>, String> {
+        let (x, y) = get_cursor_pos()?;
+        Ok(vec![x as f64, y as f64])
+    }
+
+    fn move_to_axes(&mut self, waypoint: &[f64]) -> Result<(), String> {
+        if waypoint.len() < 2 {
+            return Err("Win32DesktopBackend expects 2 axes [x, y]".to_string());
+        }
+        set_cursor_pos(waypoint[0].round() as i32, waypoint[1].round() as i32)
+    }
+
+    fn invoke_primitive(
+        &mut self,
+        req: &ActuationRequest,
+        e_stop: &std::sync::atomic::AtomicBool,
+    ) -> Result<(), String> {
+        use std::sync::atomic::Ordering;
+        self.last_typed_units = 0;
+        if e_stop.load(Ordering::Acquire) {
+            return Ok(());
+        }
+        match req.primitive_name.as_str() {
+            "mouse_move" => Ok(()),
+            "mouse_click" => {
+                let right = req
+                    .parameters
+                    .get("button")
+                    .is_some_and(|b| b.eq_ignore_ascii_case("right"));
+                send_mouse_click(right)
+            }
+            "key_type" => {
+                let text = req
+                    .parameters
+                    .get("text")
+                    .filter(|s| !s.is_empty())
+                    .ok_or_else(|| "missing_text".to_string())?;
+                if text.chars().count() > 512 {
+                    return Err("text_exceeds_512_chars".to_string());
+                }
+                let n = send_unicode_text(text)?;
+                self.last_typed_units = n;
+                Ok(())
+            }
+            other => Err(format!("unsupported_primitive:{}", other)),
+        }
+    }
+
+    fn verify_effect(&self, req: &ActuationRequest) -> Option<ActuationVerification> {
+        match req.primitive_name.as_str() {
+            "mouse_move" => {
+                let (cx, cy) = get_cursor_pos().ok()?;
+                Some(ActuationVerification {
+                    post_state_ref: format!("pose:{},{}", cx, cy),
+                    observed_effects_json: String::new(),
+                })
+            }
+            "mouse_click" => {
+                let (cx, cy) = get_cursor_pos().ok()?;
+                let btn = if req
+                    .parameters
+                    .get("button")
+                    .is_some_and(|b| b.eq_ignore_ascii_case("right"))
+                {
+                    "right"
+                } else {
+                    "left"
+                };
+                Some(ActuationVerification {
+                    post_state_ref: format!("click:{}:cursor={},{}", btn, cx, cy),
+                    observed_effects_json: format!("{{\"button\":{}}}", json_escape(btn)),
+                })
+            }
+            "key_type" => {
+                if self.last_typed_units > 0 {
+                    Some(ActuationVerification {
+                        post_state_ref: format!(
+                            "keyboard:typed_utf16_units={}",
+                            self.last_typed_units
+                        ),
+                        observed_effects_json: format!(
+                            "{{\"typed_units\":{}}}",
+                            self.last_typed_units
+                        ),
+                    })
+                } else {
+                    None
+                }
+            }
+            _ => None,
+        }
+    }
+
+    fn active_privacy_label(&self) -> Option<String> {
         get_active_window_title()
     }
 }

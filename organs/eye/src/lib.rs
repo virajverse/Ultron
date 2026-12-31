@@ -9,14 +9,70 @@ pub mod optics;
 pub mod retina;
 pub mod teacher;
 
+use std::collections::{BTreeMap, BTreeSet};
+
 use ultron_connector::consent::{CapabilityKey, PrivacyCheck};
 use ultron_connector::coupling::IntraBodySignals;
 use ultron_connector::json::{json_escape, json_num};
 use ultron_connector::registry::TriggerWhy;
+use ultron_connector::sensory_bridge::SaliencyGate;
 use ultron_connector::wire::{MsgType, now_unix_ns};
 use ultron_organ_common::OrganBridgeLink;
 
-use crate::retina::{RawImage, RetinaProcessor, RetinaSummary};
+use crate::retina::{PixelFormat, RawImage, RetinaProcessor, RetinaSummary};
+
+/// Metadata describing any dynamically attached visual stream (USB/UVC webcam, CSI camera,
+/// RTSP/ULTF stream, depth sensor, or desktop display — zero per-camera module sprawl!).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct EyeSourceDescriptor {
+    pub source_id: String,
+    pub friendly_name: String,
+    pub channel_name: String,
+    pub capability: CapabilityKey,
+    pub entity_id: String,
+    pub how_link: String,
+    pub hardware_body_id: Option<String>,
+}
+
+/// Frame outcome returned by a dynamically attached `EyeStreamSource`.
+#[derive(Debug)]
+pub enum EyeCaptureFrame {
+    Frame {
+        width: u32,
+        height: u32,
+        row_pitch: usize,
+        format: PixelFormat,
+        bytes: Vec<u8>,
+    },
+    Idle,
+    AccessLost,
+}
+
+/// Universal dynamic visual source contract: any OS/hardware visual provider discovers active
+/// feeds and plugs them directly into `EyeOrgan` without custom daemon loops.
+pub trait EyeStreamSource {
+    fn descriptor(&self) -> &EyeSourceDescriptor;
+    fn poll_frame(&mut self) -> Result<EyeCaptureFrame, String>;
+}
+
+/// Processed output emitted for one dynamically attached `EyeStreamSource` during `poll_sources`.
+#[derive(Debug)]
+pub struct EyePolledObservation {
+    pub source_id: String,
+    pub channel_name: String,
+    pub frame_dimensions: Option<(u32, u32)>,
+    pub summary: Option<RetinaSummary>,
+    pub detections: Vec<crate::teacher::VisionDetection>,
+    pub observation_json: Option<String>,
+    pub access_lost: bool,
+}
+
+struct AttachedEyeStream {
+    source: Box<dyn EyeStreamSource>,
+    retina: RetinaProcessor,
+    saliency: SaliencyGate,
+    last_absent_key: String,
+}
 
 pub struct EyeOrgan {
     pub retina: RetinaProcessor,
@@ -24,6 +80,8 @@ pub struct EyeOrgan {
     pub channel_name: String,
     pub motion_cell_threshold: f64,
     pub last_shm_error: Option<String>,
+    pub last_teacher_error: Option<String>,
+    streams: BTreeMap<String, AttachedEyeStream>,
 }
 
 impl EyeOrgan {
@@ -34,7 +92,93 @@ impl EyeOrgan {
             channel_name: channel_name.into(),
             motion_cell_threshold: 0.04,
             last_shm_error: None,
+            last_teacher_error: None,
+            streams: BTreeMap::new(),
         }
+    }
+
+    /// Dynamically attaches or replaces a visual stream directly on `EyeOrgan`.
+    pub fn attach_source(&mut self, source: Box<dyn EyeStreamSource>) {
+        let sid = source.descriptor().source_id.clone();
+        self.streams.insert(
+            sid,
+            AttachedEyeStream {
+                source,
+                retina: RetinaProcessor::new(16, 12),
+                saliency: SaliencyGate::new(),
+                last_absent_key: String::new(),
+            },
+        );
+    }
+
+    /// Detaches a visual stream by `source_id`, returning an honest `Unavailable` `AbsentSignal`
+    /// observation JSON so the Brain never holds stale beliefs from an unplugged camera.
+    pub fn detach_source(&mut self, source_id: &str, reason: &str) -> Option<String> {
+        let removed = self.streams.remove(source_id)?;
+        let desc = removed.source.descriptor();
+        Some(self.link.build_absent_observation(
+            &desc.entity_id,
+            &desc.channel_name,
+            desc.capability,
+            "Unavailable",
+            reason,
+            &desc.how_link,
+            now_unix_ns(),
+            false,
+        ))
+    }
+
+    /// Drops all currently attached dynamic streams (e.g., on OS suspend) and returns `Unavailable` notifications.
+    pub fn clear_sources(&mut self, reason: &str) -> Vec<String> {
+        let ids: Vec<String> = self.streams.keys().cloned().collect();
+        let mut out = Vec::with_capacity(ids.len());
+        for id in ids {
+            if let Some(obs) = self.detach_source(&id, reason) {
+                out.push(obs);
+            }
+        }
+        out
+    }
+
+    pub fn attached_source_count(&self) -> usize {
+        self.streams.len()
+    }
+
+    pub fn source_descriptors(&self) -> Vec<EyeSourceDescriptor> {
+        self.streams
+            .values()
+            .map(|s| s.source.descriptor().clone())
+            .collect()
+    }
+
+    /// Deduplicated sorted list of live visual channels currently attached & permitted on `EyeOrgan`
+    /// (e.g. `["camera_rgb"]` on a camera-only device, `["camera_rgb", "screen_capture"]` on a laptop).
+    pub fn advertised_channels(&self) -> Vec<String> {
+        let mut set = BTreeSet::new();
+        for s in self.streams.values() {
+            let desc = s.source.descriptor();
+            if self.link.consent.get(desc.capability)
+                == ultron_connector::consent::ConsentDecision::Allow
+            {
+                set.insert(desc.channel_name.clone());
+            }
+        }
+        set.into_iter().collect()
+    }
+
+    /// Returns the first deterministic hardware-derived `body_id` from attached camera hardware
+    /// (used when registering a pure standalone camera body without a manual `--body-id`).
+    pub fn primary_hardware_body_id(&self) -> Option<String> {
+        self.streams
+            .values()
+            .find_map(|s| s.source.descriptor().hardware_body_id.clone())
+    }
+
+    pub fn skipped_static_frames(&self) -> u64 {
+        self.streams
+            .values()
+            .map(|s| s.saliency.skipped_duplicates)
+            .sum()
     }
 
     /// Processes a raw frame safely:
@@ -213,7 +357,13 @@ impl EyeOrgan {
         let Some(t) = teacher else {
             return Ok((sum_opt, Vec::new(), obs));
         };
-        let dets = t.detect(img)?;
+        let dets = match t.detect(img) {
+            Ok(d) => d,
+            Err(e) => {
+                self.last_teacher_error = Some(e);
+                return Ok((sum_opt, Vec::new(), obs));
+            }
+        };
         if dets.is_empty() {
             return Ok((sum_opt, dets, obs));
         }
@@ -268,5 +418,225 @@ impl EyeOrgan {
             obs
         };
         Ok((sum_opt, dets, enriched))
+    }
+
+    /// Dynamically polls and processes EVERY visual stream attached to `EyeOrgan`:
+    /// - Enforces `ConsentMatrix` & privacy context BEFORE calling `poll_frame()` on any hardware!
+    /// - Maintains an independent `RetinaProcessor` & `SaliencyGate` per attached stream so
+    ///   multiple cameras + screen capture never cross-corrupt motion saliency!
+    pub fn poll_and_process_sources(
+        &mut self,
+        active_window_title: Option<&str>,
+        intra: &IntraBodySignals,
+        mut teacher: Option<&mut (dyn crate::teacher::VisionTeacher + '_)>,
+    ) -> Vec<EyePolledObservation> {
+        let source_ids: Vec<String> = self.streams.keys().cloned().collect();
+        let mut results = Vec::with_capacity(source_ids.len());
+        let coup = self.link.coupling_now(intra);
+
+        for sid in source_ids {
+            let Some(mut entry) = self.streams.remove(&sid) else {
+                continue;
+            };
+            let desc = entry.source.descriptor().clone();
+            // Screen capture masks on sensitive foreground window titles; physical camera masks
+            // strictly on sensitive contexts (`Payment` / `Bedroom`) or revoked `CameraRgb` consent!
+            let effective_title = if desc.capability == CapabilityKey::ScreenCapture {
+                active_window_title
+            } else {
+                None
+            };
+            let consent_check = if desc.capability == CapabilityKey::ScreenCapture
+                && coup.mask_screen_and_ocr
+            {
+                PrivacyCheck::Masked {
+                    channel_health: "Occluded",
+                    reason: "privacy_masked",
+                }
+            } else {
+                self.link.check_capture_consent_in_context(
+                    desc.capability,
+                    intra.context,
+                    effective_title,
+                )
+            };
+
+            if consent_check != PrivacyCheck::Permitted {
+                entry.saliency = SaliencyGate::new();
+                let (health_str, reason_str) = match consent_check {
+                    PrivacyCheck::Masked {
+                        channel_health,
+                        reason,
+                    } => (channel_health, reason),
+                    PrivacyCheck::Denied { reason } => ("Unavailable", reason),
+                    PrivacyCheck::Permitted => unreachable!(),
+                };
+                let abs = self.link.build_absent_observation(
+                    &desc.entity_id,
+                    &desc.channel_name,
+                    desc.capability,
+                    health_str,
+                    reason_str,
+                    &desc.how_link,
+                    now_unix_ns(),
+                    false,
+                );
+                let obs_opt = if abs != entry.last_absent_key {
+                    entry.last_absent_key = abs.clone();
+                    Some(abs)
+                } else {
+                    None
+                };
+                self.streams.insert(sid.clone(), entry);
+                results.push(EyePolledObservation {
+                    source_id: sid,
+                    channel_name: desc.channel_name,
+                    frame_dimensions: None,
+                    summary: None,
+                    detections: Vec::new(),
+                    observation_json: obs_opt,
+                    access_lost: false,
+                });
+                continue;
+            }
+
+            match entry.source.poll_frame() {
+                Ok(EyeCaptureFrame::Idle) => {
+                    self.streams.insert(sid, entry);
+                }
+                Ok(EyeCaptureFrame::AccessLost) => {
+                    let abs = self.link.build_absent_observation(
+                        &desc.entity_id,
+                        &desc.channel_name,
+                        desc.capability,
+                        "Unavailable",
+                        "device_access_lost",
+                        &desc.how_link,
+                        now_unix_ns(),
+                        false,
+                    );
+                    results.push(EyePolledObservation {
+                        source_id: sid,
+                        channel_name: desc.channel_name,
+                        frame_dimensions: None,
+                        summary: None,
+                        detections: Vec::new(),
+                        observation_json: Some(abs),
+                        access_lost: true,
+                    });
+                }
+                Err(_err) => {
+                    let abs = self.link.build_absent_observation(
+                        &desc.entity_id,
+                        &desc.channel_name,
+                        desc.capability,
+                        "Degraded",
+                        "capture_read_error",
+                        &desc.how_link,
+                        now_unix_ns(),
+                        false,
+                    );
+                    let obs_opt = if abs != entry.last_absent_key {
+                        entry.last_absent_key = abs.clone();
+                        Some(abs)
+                    } else {
+                        None
+                    };
+                    self.streams.insert(sid.clone(), entry);
+                    results.push(EyePolledObservation {
+                        source_id: sid,
+                        channel_name: desc.channel_name,
+                        frame_dimensions: None,
+                        summary: None,
+                        detections: Vec::new(),
+                        observation_json: obs_opt,
+                        access_lost: false,
+                    });
+                }
+                Ok(EyeCaptureFrame::Frame {
+                    width,
+                    height,
+                    row_pitch,
+                    format,
+                    bytes,
+                }) => {
+                    let raw_img = RawImage {
+                        width,
+                        height,
+                        row_pitch: Some(row_pitch),
+                        format,
+                        data: &bytes,
+                    };
+                    // Swap stream's dedicated `RetinaProcessor` & channel metadata in for processing!
+                    let prev_ch = std::mem::replace(&mut self.channel_name, desc.channel_name.clone());
+                    std::mem::swap(&mut self.retina, &mut entry.retina);
+                    let title_owned = effective_title.map(str::to_string);
+                    let proc_res = self.process_frame_with_teacher(
+                        &raw_img,
+                        desc.capability,
+                        title_owned,
+                        intra,
+                        match teacher {
+                            Some(ref mut t) => Some(&mut **t),
+                            None => None,
+                        },
+                    );
+                    std::mem::swap(&mut self.retina, &mut entry.retina);
+                    self.channel_name = prev_ch;
+
+                    match proc_res {
+                        Ok((sum_opt, dets, mut obs_json)) => {
+                            if desc.entity_id != "visual_field" {
+                                obs_json = obs_json.replacen(
+                                    "\"entity_id\":\"visual_field\",\"entity_key\":\"visual_field\"",
+                                    &format!(
+                                        "\"entity_id\":{},\"entity_key\":{}",
+                                        json_escape(&desc.entity_id),
+                                        json_escape(&desc.entity_id)
+                                    ),
+                                    1,
+                                );
+                            }
+                            let is_absent = obs_json.contains("\"absent_signal\"");
+                            let forward = match sum_opt {
+                                None => {
+                                    let changed = obs_json != entry.last_absent_key;
+                                    entry.last_absent_key = obs_json.clone();
+                                    changed
+                                }
+                                Some(ref sum) if sum.is_occluded || is_absent => {
+                                    let changed = obs_json != entry.last_absent_key;
+                                    entry.last_absent_key = obs_json.clone();
+                                    changed
+                                }
+                                Some(ref sum) => {
+                                    entry.last_absent_key.clear();
+                                    entry.saliency.should_forward_frame(
+                                        &desc.source_id,
+                                        &bytes,
+                                        sum.scene_diff_ratio,
+                                        0.001,
+                                    )
+                                }
+                            };
+                            self.streams.insert(sid.clone(), entry);
+                            results.push(EyePolledObservation {
+                                source_id: sid,
+                                channel_name: desc.channel_name,
+                                frame_dimensions: Some((width, height)),
+                                summary: sum_opt,
+                                detections: dets,
+                                observation_json: forward.then_some(obs_json),
+                                access_lost: false,
+                            });
+                        }
+                        Err(_) => {
+                            self.streams.insert(sid, entry);
+                        }
+                    }
+                }
+            }
+        }
+        results
     }
 }

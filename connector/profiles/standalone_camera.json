@@ -1,0 +1,22 @@
+{
+  "profile_id": "standalone_camera",
+  "expected_organs": ["eye"],
+  "default_channels": ["camera_rgb"],
+  "default_primitives": [],
+  "power_profile": "balanced",
+  "thermal_limits_c": { "warm": 65.0, "hot": 75.0, "critical": 82.0, "emergency": 90.0 },
+  "max_fps_by_tier": { "normal": 15, "warm": 8, "hot": 3, "critical": 0 },
+  "default_context": "office",
+  "auth_mode": "hmac_sha256",
+  "consent_defaults": {
+    "camera_rgb": "allow",
+    "screen_capture": "deny",
+    "mic_ambient": "deny",
+    "mic_stt": "deny",
+    "speaker_tts": "deny",
+    "mouse_keyboard": "deny",
+    "accessibility_ui": "deny",
+    "network_control": "deny",
+    "irreversible_actuation": "deny"
+  }
+}

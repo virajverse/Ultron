@@ -9,9 +9,11 @@
 //!    - `outbound_comm[]` -> `MouthOrgan` (`HybridMouthSynth`: optional `ultron voice` plugin -> offline `WindowsSapiSynth`)
 //!    - `outbound_intents[]` -> `CommandRunner` (`intent_wal.bin`) + `ManipulatorOrgan` (`DpiScale`!) + `POST /outcome`
 //! 5. Real **`WM_DEVICECHANGE` / `WM_POWERBROADCAST`** watcher thread.
-//! 6. Real **`DXGI Desktop Duplication` -> `EyeOrgan`** (`OsShmChannel` + privacy mask) +
+//! 6. Unified dynamic **`EyeStreamSource`s (MediaFoundation UVC Webcams + DXGI Desktop) -> `EyeOrgan`**
+//!    (zero per-camera module sprawl, dynamic capability registration, standalone camera-only support) +
 //!    **`WASAPI` live mic -> `EarOrgan`** (real `Mouth -> Ear` AEC coupling + alarm + barge-in)!
 
+use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
@@ -29,7 +31,6 @@ use ultron_connector::negotiation::{CapacityState, ThermalTier, effective_fps, n
 use ultron_connector::organ_memory::{LinkHwStats, OrganHwPreset, OrganMemoryStore};
 use ultron_connector::plugin_host::{PluginChannelHealth, SidecarPlugin};
 use ultron_connector::registry::{BodyProfile, SenseIdentity, SenseOwner};
-use ultron_connector::sensory_bridge::SaliencyGate;
 use ultron_connector::tf_tree::{Pose3D, TfTree};
 use ultron_connector::time_sync::TimeSync;
 use ultron_connector::transport::{ConnectorTransport, HttpAuthConfig, HttpJsonV1Transport};
@@ -41,8 +42,7 @@ use ultron_organ_ear::vad::VadState;
 use ultron_organ_eye::EyeOrgan;
 use ultron_organ_eye::local_vision_sidecar::{EyeMlSidecar, EyeSidecarConfig};
 use ultron_organ_eye::teacher::VisionTeacher;
-use ultron_organ_manipulator::ManipulatorOrgan;
-use ultron_organ_manipulator::trajectory::{Point2D, WorkspaceBounds2D};
+use ultron_organ_manipulator::{ActuationRequest, ManipulatorOrgan, UniversalActuatorBackend};
 use ultron_organ_mouth::edge_plugin::{EdgeTtsPluginConfig, HybridMouthSynth};
 use ultron_organ_mouth::{MouthOrgan, SpeechPriority, SpeechResult, UtteranceRequest};
 use ultron_win32_bridge::audio_wasapi::WasapiCapture;
@@ -51,11 +51,10 @@ use ultron_win32_bridge::daemon_proto::{
 };
 use ultron_win32_bridge::desktop::{
     DpiScale, Win32DesktopBackend, enable_per_monitor_dpi_awareness, get_active_window_title,
-    get_cursor_pos, get_screen_resolution, is_kill_switch_pressed, send_mouse_click,
-    send_unicode_text,
+    get_cursor_pos, get_screen_resolution, is_kill_switch_pressed,
 };
 use ultron_win32_bridge::power_hotplug::{OsEventWatcher, OsLifecycleEvent};
-use ultron_win32_bridge::screen_dxgi::{DxgiCaptureOutcome, DxgiDuplicator};
+use ultron_win32_bridge::screen_dxgi::{discover_win32_eye_sources, enumerate_win32_webcams};
 use ultron_win32_bridge::shm_win32::OsShmChannel;
 
 struct LiveMouthEnv {
@@ -112,20 +111,111 @@ fn post_outcome_report(
     }
 }
 
+fn build_dynamic_capability_json(
+    body_id: &str,
+    profile: &BodyProfile,
+    consent: &ConsentMatrix,
+    eye: &EyeOrgan,
+    has_live_mic: bool,
+    desktop_backend: &Win32DesktopBackend,
+    has_voice_plugin: bool,
+) -> String {
+    let mut ch_set: BTreeSet<String> = if profile.expected_organs.iter().any(|o| o == "eye") {
+        eye.advertised_channels().into_iter().collect()
+    } else {
+        BTreeSet::new()
+    };
+    if has_live_mic
+        && profile.expected_organs.iter().any(|o| o == "ear")
+        && consent.get(CapabilityKey::MicAmbient) == ConsentDecision::Allow
+    {
+        ch_set.insert("mic_ambient".to_string());
+    }
+    let ch_json: Vec<String> = ch_set.iter().map(|c| json_escape(c)).collect();
+
+    let mut prims: Vec<String> = Vec::new();
+    if profile.expected_organs.iter().any(|o| o == "manipulator") {
+        for spec in desktop_backend.advertised_primitives() {
+            if consent.get(spec.capability) == ConsentDecision::Allow {
+                prims.push(format!(
+                    "{{\"primitive_name\":{},\"reversibility\":{}}}",
+                    json_escape(&spec.primitive_name),
+                    json_escape(spec.reversibility),
+                ));
+            }
+        }
+    }
+    if profile.expected_organs.iter().any(|o| o == "mouth") {
+        if profile.default_primitives.iter().any(|p| p == "speak_tts")
+            && consent.get(CapabilityKey::SpeakerTts) == ConsentDecision::Allow
+        {
+            prims.push(
+                "{\"primitive_name\":\"speak_tts\",\"reversibility\":\"Reversible\"}".to_string(),
+            );
+        }
+        if (has_voice_plugin || profile.default_primitives.iter().any(|p| p == "set_online_tts"))
+            && consent.get(CapabilityKey::NetworkControl) == ConsentDecision::Allow
+        {
+            prims.push(
+                "{\"primitive_name\":\"set_online_tts\",\"reversibility\":\"PartiallyReversible\"}"
+                    .to_string(),
+            );
+        }
+    }
+
+    format!(
+        "{{\"body_id\":{},\"channels\":[{}],\"primitives\":[{}]}}",
+        json_escape(body_id),
+        ch_json.join(","),
+        prims.join(",")
+    )
+}
+
+fn derive_webcam_hardware_body_id(camera_filter: Option<&str>) -> Option<(String, String)> {
+    let cams = enumerate_win32_webcams().ok()?;
+    let picked = cams
+        .iter()
+        .find(|c| {
+            let ok_id = c.derived_body_id.is_some();
+            let ok_flt = match camera_filter.map(str::trim).filter(|s| !s.is_empty()) {
+                Some(flt) => flt
+                    .parse::<usize>()
+                    .map(|idx| idx == c.index)
+                    .unwrap_or_else(|_| {
+                        c.friendly_name
+                            .to_ascii_lowercase()
+                            .contains(&flt.to_ascii_lowercase())
+                    }),
+                None => !c.is_ir_sensor,
+            };
+            ok_id && ok_flt
+        })
+        .or_else(|| cams.iter().find(|c| c.derived_body_id.is_some()))?;
+    picked
+        .derived_body_id
+        .clone()
+        .map(|id| (id, picked.friendly_name.clone()))
+}
+
 fn main() {
     let _dpi_aware = enable_per_monitor_dpi_awareness();
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut endpoint = String::from("127.0.0.1:7979");
-    let mut body_id = std::env::var("ULTRON_BODY_ID").unwrap_or_else(|_| "laptop_main".to_string());
+    let env_body_id = std::env::var("ULTRON_BODY_ID").ok().filter(|s| !s.is_empty());
+    let mut explicit_body_id = env_body_id.is_some();
+    let mut body_id = env_body_id.unwrap_or_else(|| "laptop_main".to_string());
     let mut kid = std::env::var("ULTRON_KEY_ID").ok().filter(|s| !s.is_empty());
-    let mut profile_path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    let profiles_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .parent()
         .unwrap()
         .join("connector")
-        .join("profiles")
-        .join("windows_laptop.json");
+        .join("profiles");
+    let mut profile_path = profiles_dir.join("windows_laptop.json");
     let mut data_dir = PathBuf::from("ultron_connector_data");
     let mut run_ms: Option<u64> = None;
+    let mut allow_camera = false;
+    let mut camera_only = false;
+    let mut camera_filter: Option<String> = None;
     let mut allow_screen = false;
     let mut allow_mic = false;
     let mut allow_actuate = false;
@@ -157,7 +247,11 @@ fn main() {
     while i < args.len() {
         match args[i].as_str() {
             "--endpoint" if i + 1 < args.len() => { endpoint = args[i + 1].clone(); i += 2; }
-            "--body-id" if i + 1 < args.len() => { body_id = args[i + 1].clone(); i += 2; }
+            "--body-id" if i + 1 < args.len() => {
+                body_id = args[i + 1].clone();
+                explicit_body_id = true;
+                i += 2;
+            }
             "--kid" if i + 1 < args.len() => { kid = Some(args[i + 1].clone()); i += 2; }
             "--profile" if i + 1 < args.len() => { profile_path = PathBuf::from(&args[i + 1]); i += 2; }
             "--data-dir" if i + 1 < args.len() => { data_dir = PathBuf::from(&args[i + 1]); i += 2; }
@@ -188,6 +282,18 @@ fn main() {
                 i += 2;
             }
             "--plugin" if i + 1 < args.len() => { plugin_specs.push(args[i + 1].clone()); i += 2; }
+            "--allow-camera" => { allow_camera = true; i += 1; }
+            "--camera-only" => {
+                camera_only = true;
+                allow_camera = true;
+                profile_path = profiles_dir.join("standalone_camera.json");
+                i += 1;
+            }
+            "--camera" if i + 1 < args.len() => {
+                allow_camera = true;
+                camera_filter = Some(args[i + 1].clone());
+                i += 2;
+            }
             "--allow-screen" => { allow_screen = true; i += 1; }
             "--allow-mic" => { allow_mic = true; i += 1; }
             "--allow-actuate" => { allow_actuate = true; i += 1; }
@@ -211,6 +317,30 @@ fn main() {
             std::process::exit(2);
         }
     };
+    if profile.consent_defaults.get("camera_rgb").map(String::as_str) == Some("allow") {
+        allow_camera = true;
+    }
+    if profile.consent_defaults.get("screen_capture").map(String::as_str) == Some("allow") {
+        allow_screen = true;
+    }
+    if profile.consent_defaults.get("mic_ambient").map(String::as_str) == Some("allow") {
+        allow_mic = true;
+    }
+    if profile.consent_defaults.get("mouse_keyboard").map(String::as_str) == Some("allow") {
+        allow_actuate = true;
+    }
+    let is_eye_only_profile =
+        camera_only || (profile.expected_organs.len() == 1 && profile.expected_organs[0] == "eye");
+    if !explicit_body_id && (allow_camera || is_eye_only_profile) {
+        if let Some((hw_id, cam_name)) = derive_webcam_hardware_body_id(camera_filter.as_deref()) {
+            println!("derived immutable body_id={} from webcam '{}'", hw_id, cam_name);
+            body_id = hw_id;
+        }
+    }
+    if !validate_body_id(&body_id) {
+        eprintln!("invalid derived body_id '{}'", body_id);
+        std::process::exit(2);
+    }
     if profile.auth_mode != "hmac_sha256" {
         eprintln!(
             "refusing unsupported auth_mode '{}' in zero-dep HTTP daemon (docs/06 §7 requires proxy for TLS/mTLS)",
@@ -254,6 +384,10 @@ fn main() {
         ConsentMatrix::from_profile_defaults(&profile.consent_defaults)
     };
     let mut consent_dirty = !consent_path.exists();
+    if allow_camera && consent.get(CapabilityKey::CameraRgb) != ConsentDecision::Deny {
+        consent.set(CapabilityKey::CameraRgb, ConsentDecision::Allow);
+        consent_dirty = true;
+    }
     if allow_screen && consent.get(CapabilityKey::ScreenCapture) != ConsentDecision::Deny {
         consent.set(CapabilityKey::ScreenCapture, ConsentDecision::Allow);
         consent_dirty = true;
@@ -357,36 +491,59 @@ fn main() {
         },
     );
 
-    // Probe real OS hardware FIRST so POST /capability never advertises phantom channels!
+    // Probe real OS hardware FIRST and attach all permitted visual streams directly to `EyeOrgan`
+    // so `POST /capability` is 100% dynamic and never advertises phantom channels or hardcoded primitives!
     let os_watcher = OsEventWatcher::start().ok();
-    let mut dxgi = if allow_screen && consent.get(CapabilityKey::ScreenCapture) == ConsentDecision::Allow {
-        DxgiDuplicator::open_primary().ok()
-    } else {
-        None
-    };
-    let mut wasapi = if allow_mic && consent.get(CapabilityKey::MicAmbient) == ConsentDecision::Allow {
+    let default_ctx = parse_sense_context(&profile.default_context);
+    let identity = Arc::new(Mutex::new(SenseIdentity::new(
+        body_id.clone(),
+        SenseOwner::User("self".to_string()),
+        default_ctx,
+        None,
+    )));
+    let base_id = identity.lock().unwrap().clone();
+    let (lw, lh) = get_screen_resolution();
+    let mut dpi = DpiScale::from_dimensions(lw, lh, lw, lh);
+    let mut desktop_backend =
+        Win32DesktopBackend::new_with_allowed_primitives(lw, lh, Some(&profile.default_primitives));
+    let mut eye = EyeOrgan::new(
+        OrganBridgeLink::new(base_id.clone(), "eye", "local", consent.clone(), None, "CPU"),
+        "camera_rgb",
+    );
+    if profile.expected_organs.iter().any(|o| o == "eye") {
+        for src in discover_win32_eye_sources(
+            &consent,
+            &profile.default_channels,
+            allow_camera,
+            allow_screen,
+            camera_filter.as_deref(),
+        ) {
+            eye.attach_source(src);
+        }
+    }
+    let mut wasapi = if allow_mic
+        && profile.expected_organs.iter().any(|o| o == "ear")
+        && consent.get(CapabilityKey::MicAmbient) == ConsentDecision::Allow
+    {
         WasapiCapture::open_default_mic().ok()
     } else {
         None
     };
-    let mut kernel_shm = OsShmChannel::create_restricted(
+    let kernel_shm = OsShmChannel::create_restricted(
         &format!("Local\\ultron_{}_media", body_id),
         1024 * 1024,
     )
     .ok();
+    let mut kernel_shm = kernel_shm;
 
-    let mut live_channels: Vec<&str> = Vec::new();
-    if dxgi.is_some() {
-        live_channels.push("screen_capture");
-    }
-    if wasapi.is_some() {
-        live_channels.push("mic_ambient");
-    }
-    let cap_channels: Vec<String> = live_channels.iter().map(|c| format!("\"{}\"", c)).collect();
-    let cap_body = format!(
-        "{{\"body_id\":{},\"channels\":[{}],\"primitives\":[{{\"primitive_name\":\"mouse_move\",\"reversibility\":\"Reversible\"}},{{\"primitive_name\":\"mouse_click\",\"reversibility\":\"PartiallyReversible\"}},{{\"primitive_name\":\"key_type\",\"reversibility\":\"PartiallyReversible\"}},{{\"primitive_name\":\"speak_tts\",\"reversibility\":\"Reversible\"}},{{\"primitive_name\":\"set_online_tts\",\"reversibility\":\"PartiallyReversible\"}}]}}",
-        json_escape(&body_id),
-        cap_channels.join(",")
+    let cap_body = build_dynamic_capability_json(
+        &body_id,
+        &profile,
+        &consent,
+        &eye,
+        wasapi.is_some(),
+        &desktop_backend,
+        voice_plugin_url.is_some(),
     );
     let ts_shared = Arc::new(Mutex::new(TimeSync::new()));
     let cap_t0 = Instant::now();
@@ -429,13 +586,6 @@ fn main() {
     let _ = fsm.transition(OrganState::Ready, "cap_ok", now_unix_ms(), false);
     let _ = fsm.transition(OrganState::Streaming, "loop_start", now_unix_ms(), false);
     let fsm_shared = Arc::new(Mutex::new(fsm));
-    let default_ctx = parse_sense_context(&profile.default_context);
-    let identity = Arc::new(Mutex::new(SenseIdentity::new(
-        body_id.clone(),
-        SenseOwner::User("self".to_string()),
-        default_ctx,
-        None,
-    )));
 
     let (dl_tx, dl_rx) = mpsc::channel::<DownlinkMsg>();
     let mouth_cancel_gen = Arc::new(AtomicU64::new(0));
@@ -443,9 +593,7 @@ fn main() {
     let active_speech_id: Arc<Mutex<Option<(String, u64)>>> = Arc::new(Mutex::new(None));
     let mut in_flight_speak_intents: std::collections::BTreeMap<String, ExecutableCommand> =
         std::collections::BTreeMap::new();
-    let mut saliency = SaliencyGate::new();
     let mut loop_counter = 0u64;
-    let mut last_eye_absent_key = String::new();
 
     // Dedicated decoupled `1.2 s` heartbeat thread.
     let estop_latched = Arc::new(AtomicBool::new(false));
@@ -530,15 +678,6 @@ fn main() {
         }
     });
 
-    let (lw, lh) = get_screen_resolution();
-    let mut dpi = DpiScale::from_dimensions(lw, lh, lw, lh);
-    let mut desktop_backend = Win32DesktopBackend;
-
-    let base_id = identity.lock().unwrap().clone();
-    let mut eye = EyeOrgan::new(
-        OrganBridgeLink::new(base_id.clone(), "eye", "local", consent.clone(), None, "CPU"),
-        "screen_capture",
-    );
     // Reserve VRAM budget cleanly BEFORE spawning co-located GPU sidecars (`AUD-H03`, 8 GB RTX 5060 headroom).
     const EYE_YOLO_DEPTH_VRAM_MB: f64 = 1800.0;
     const EAR_INT8_VRAM_MB: f64 = 1100.0;
@@ -546,7 +685,7 @@ fn main() {
     let mut capacity = CapacityState::new(4096.0, vram_budget_mb, 100.0, 16.0);
     let mut eye_vram_reserved = 0.0f64;
     let mut ear_vram_reserved = 0.0f64;
-    let mut eye_sidecar = if enable_eye_sidecar && dxgi.is_some() {
+    let mut eye_sidecar = if enable_eye_sidecar && eye.attached_source_count() > 0 {
         let want_eye_gpu = eye_device != "cpu";
         let can_spawn_eye = !want_eye_gpu || capacity.vram_mb.try_reserve(EYE_YOLO_DEPTH_VRAM_MB);
         if !can_spawn_eye {
@@ -599,16 +738,19 @@ fn main() {
 
     // Wire `negotiation` (`CapacityState`, modality honesty, thermal governor),
     // `tf_tree` (synced with `/body/calibration`), `plugin_host`, and `diagnostics`!
-    if dxgi.is_some() {
-        let _ = capacity.sensor_channels.try_reserve(1.0);
+    let mut eye_reserved_slots = eye.attached_source_count() as f64;
+    if eye_reserved_slots > 0.0 {
+        let _ = capacity.sensor_channels.try_reserve(eye_reserved_slots);
     }
     if wasapi.is_some() {
         let _ = capacity.sensor_channels.try_reserve(1.0);
     }
+    let eye_adv = eye.advertised_channels();
     let avail_mods: Vec<&str> = {
-        let mut m = Vec::new();
-        if dxgi.is_some() { m.push("screen_capture"); }
-        if wasapi.is_some() { m.push("mic_ambient"); }
+        let mut m: Vec<&str> = eye_adv.iter().map(String::as_str).collect();
+        if wasapi.is_some() {
+            m.push("mic_ambient");
+        }
         m
     };
     let depth_neg = negotiate_modality("depth_map", &avail_mods, false);
@@ -963,25 +1105,27 @@ fn main() {
         }
     });
 
-    let manip_bounds = WorkspaceBounds2D {
-        min_x: 0.0,
-        min_y: 0.0,
-        max_x: lw.saturating_sub(1) as f64,
-        max_y: lh.saturating_sub(1) as f64,
-    };
-    let mut manip = ManipulatorOrgan::new(
-        OrganBridgeLink::new(base_id, "manipulator", "local", consent.clone(), None, "CPU"),
-        manip_bounds,
-    );
+    let manip = ManipulatorOrgan::new_universal(OrganBridgeLink::new(
+        base_id,
+        "manipulator",
+        "local",
+        consent.clone(),
+        None,
+        "CPU",
+    ));
+    let mut manip = manip;
 
     println!(
-        "ultron_connectord started body={} endpoint={} logical={}x{} dxgi={} wasapi={} shm={} voice_plugin={} piper={} ear_sidecar={} ear_ep={} eye_sidecar={} eye_ep={} eye_depth={} plugins={} tf_edges={} thermal={} target_fps={} depth_supported={} watcher={}",
+        "ultron_connectord started body={} profile={} endpoint={} logical={}x{} eye_sources={} eye_channels={:?} wasapi={} manip_prims={} shm={} voice_plugin={} piper={} ear_sidecar={} ear_ep={} eye_sidecar={} eye_ep={} eye_depth={} plugins={} tf_edges={} thermal={} target_fps={} depth_supported={} watcher={}",
         body_id,
+        profile.profile_id,
         endpoint,
         lw,
         lh,
-        dxgi.is_some(),
+        eye.attached_source_count(),
+        eye.advertised_channels(),
         wasapi.is_some(),
+        desktop_backend.advertised_primitives().len(),
         kernel_shm.is_some(),
         voice_plugin_url.is_some(),
         piper_attached,
@@ -1075,6 +1219,8 @@ fn main() {
         }
 
         // Live consent reload on EVERY loop iteration (cheap local metadata check; fail closed on corruption!).
+        let mut recap_needed = false;
+        let mut eye_resync_needed = false;
         {
             let cur_mtime = std::fs::metadata(&consent_path)
                 .and_then(|m| m.modified())
@@ -1099,11 +1245,13 @@ fn main() {
                         consent = deny_all;
                     }
                 }
+                eye.link.consent = consent.clone();
+                eye_resync_needed = true;
+                recap_needed = true;
             }
         }
 
         // 1. OS hotplug & sleep/wake events (re-probe hardware & re-send honest `/capability`!).
-        let mut recap_needed = false;
         if let Some(ref w) = os_watcher {
             while let Ok(ev) = w.rx.try_recv() {
                 if let (Ok(mut f), Ok(mut id)) = (fsm_shared.lock(), identity.lock()) {
@@ -1112,8 +1260,12 @@ fn main() {
                             let _ = handle_power_event(PowerRecoveryEvent::Suspend, &mut f, &mut id, now_unix_ms());
                             suspended = true;
                             mouth_cancel_gen.fetch_add(1, Ordering::AcqRel);
-                            if dxgi.take().is_some() {
-                                capacity.sensor_channels.release(1.0);
+                            for abs_obs in eye.clear_sources("power_suspend") {
+                                let _ = eye.link.send_observation(transport.as_ref(), &abs_obs);
+                            }
+                            if eye_reserved_slots > 0.0 {
+                                capacity.sensor_channels.release(eye_reserved_slots);
+                                eye_reserved_slots = 0.0;
                             }
                             if wasapi.take().is_some() {
                                 capacity.sensor_channels.release(1.0);
@@ -1129,17 +1281,10 @@ fn main() {
                         OsLifecycleEvent::PowerResume => {
                             let _ = handle_power_event(PowerRecoveryEvent::Resume, &mut f, &mut id, now_unix_ms());
                             suspended = false;
-                            if dxgi.is_none()
-                                && allow_screen
-                                && consent.get(CapabilityKey::ScreenCapture) == ConsentDecision::Allow
-                            {
-                                dxgi = DxgiDuplicator::open_primary().ok();
-                                if dxgi.is_some() {
-                                    let _ = capacity.sensor_channels.try_reserve(1.0);
-                                }
-                            }
+                            eye_resync_needed = true;
                             if wasapi.is_none()
                                 && allow_mic
+                                && profile.expected_organs.iter().any(|o| o == "ear")
                                 && consent.get(CapabilityKey::MicAmbient) == ConsentDecision::Allow
                             {
                                 wasapi = WasapiCapture::open_default_mic().ok();
@@ -1160,17 +1305,10 @@ fn main() {
         }
         for (_dev, _plugged) in hotplug_debouncer.flush_settled(now_unix_ms()) {
             if !suspended {
-                if dxgi.is_none()
-                    && allow_screen
-                    && consent.get(CapabilityKey::ScreenCapture) == ConsentDecision::Allow
-                {
-                    dxgi = DxgiDuplicator::open_primary().ok();
-                    if dxgi.is_some() {
-                        let _ = capacity.sensor_channels.try_reserve(1.0);
-                    }
-                }
+                eye_resync_needed = true;
                 if wasapi.is_none()
                     && allow_mic
+                    && profile.expected_organs.iter().any(|o| o == "ear")
                     && consent.get(CapabilityKey::MicAmbient) == ConsentDecision::Allow
                 {
                     wasapi = WasapiCapture::open_default_mic().ok();
@@ -1181,15 +1319,39 @@ fn main() {
             }
             recap_needed = true;
         }
+        if eye_resync_needed && !suspended {
+            let _ = eye.clear_sources("hardware_or_consent_resync");
+            if eye_reserved_slots > 0.0 {
+                capacity.sensor_channels.release(eye_reserved_slots);
+                eye_reserved_slots = 0.0;
+            }
+            eye.link.consent = consent.clone();
+            if profile.expected_organs.iter().any(|o| o == "eye") {
+                for src in discover_win32_eye_sources(
+                    &consent,
+                    &profile.default_channels,
+                    allow_camera,
+                    allow_screen,
+                    camera_filter.as_deref(),
+                ) {
+                    eye.attach_source(src);
+                }
+                eye_reserved_slots = eye.attached_source_count() as f64;
+                if eye_reserved_slots > 0.0 {
+                    let _ = capacity.sensor_channels.try_reserve(eye_reserved_slots);
+                }
+            }
+        }
         if recap_needed {
-            let mut live_ch: Vec<&str> = Vec::new();
-            if dxgi.is_some() { live_ch.push("screen_capture"); }
-            if wasapi.is_some() { live_ch.push("mic_ambient"); }
-            let ch_json: Vec<String> = live_ch.iter().map(|c| format!("\"{}\"", c)).collect();
-            let recap_body = format!(
-                "{{\"body_id\":{},\"channels\":[{}],\"primitives\":[{{\"primitive_name\":\"mouse_move\",\"reversibility\":\"Reversible\"}},{{\"primitive_name\":\"mouse_click\",\"reversibility\":\"PartiallyReversible\"}},{{\"primitive_name\":\"key_type\",\"reversibility\":\"PartiallyReversible\"}},{{\"primitive_name\":\"speak_tts\",\"reversibility\":\"Reversible\"}},{{\"primitive_name\":\"set_online_tts\",\"reversibility\":\"PartiallyReversible\"}}]}}",
-                json_escape(&body_id),
-                ch_json.join(",")
+            eye.link.consent = consent.clone();
+            let recap_body = build_dynamic_capability_json(
+                &body_id,
+                &profile,
+                &consent,
+                &eye,
+                wasapi.is_some(),
+                &desktop_backend,
+                voice_plugin_url.is_some(),
             );
             let recap_t0 = Instant::now();
             let recap_w0 = now_unix_ms() as f64;
@@ -1365,9 +1527,11 @@ fn main() {
                     effect,
                     x,
                     y,
+                    axes,
                     coords_physical,
                     button,
                     text,
+                    extra_parameters,
                     issued_at_tick: _,
                     is_irreversible,
                     allow_irreversible,
@@ -1630,152 +1794,51 @@ fn main() {
                                 outcomes_sent += 1;
                             }
                         }
-                    } else if effect == "mouse_move" {
-                        if let (Some(rx), Some(ry)) = (x, y) {
+                    } else if profile.expected_organs.iter().any(|o| o == "manipulator")
+                        && desktop_backend
+                            .advertised_primitives()
+                            .iter()
+                            .any(|p| p.primitive_name == effect)
+                    {
+                        let target_axes = if let Some(ax) = axes {
+                            Some(ax)
+                        } else if let (Some(rx), Some(ry)) = (x, y) {
                             let (lx, ly) = if coords_physical {
                                 dpi.physical_to_logical(rx, ry)
                             } else {
                                 (rx, ry)
                             };
-                            let cmd = ExecutableCommand {
-                                intent_id: intent_id.clone(),
-                                actuator_id: "cursor".into(),
-                                capability: CapabilityKey::MouseKeyboard,
-                                coordination_group_id,
-                                allow_irreversible,
-                                is_irreversible,
-                                human_confirmed: false,
-                                effort_ratio: 0.2,
-                                max_effort_ratio: max_effort_val,
-                                max_duration_ms,
-                                abort_on_reflex,
-                                abort_policy,
-                            };
-                            match manip.execute_move(
-                                &mut runner,
-                                &cmd,
-                                &mut desktop_backend,
-                                Point2D { x: lx, y: ly },
-                            ) {
-                                Ok((out, steps)) => {
-                                    let eff_json = format!("{{\"steps_executed\":{}}}", steps);
-                                    if let Ok(ack) = post_outcome_report(
-                                        &transport,
-                                        &intent_id,
-                                        out.execution_status,
-                                        cur_tick,
-                                        out.reflex_reason.as_deref(),
-                                        out.observed_post_state_ref.as_deref(),
-                                        &eff_json,
-                                        out.priority,
-                                    ) {
-                                        match ack {
-                                            OutcomeAck::Applied => {
-                                                let _ = runner.mark_outcome_acked(&intent_id);
-                                                outcomes_sent += 1;
-                                            }
-                                            OutcomeAck::AlreadySettledDuplicate => {
-                                                let _ = runner.mark_outcome_acked(&intent_id);
-                                            }
-                                            OutcomeAck::Rejected(_) => {}
-                                        }
-                                    }
-                                }
-                                Err(e) => {
-                                    if let Ok(OutcomeAck::Applied) = post_outcome_report(
-                                        &transport,
-                                        &intent_id,
-                                        "RejectedPrecondition",
-                                        cur_tick,
-                                        Some(&e),
-                                        None,
-                                        "{}",
-                                        "normal",
-                                    ) {
-                                        outcomes_sent += 1;
-                                    }
-                                }
-                            }
+                            Some(vec![lx, ly])
                         } else {
-                            if let Ok(OutcomeAck::Applied) = post_outcome_report(
-                                &transport,
-                                &intent_id,
-                                "RejectedPrecondition",
-                                cur_tick,
-                                Some("missing_xy"),
-                                None,
-                                "{}",
-                                "normal",
-                            ) {
-                                outcomes_sent += 1;
-                            }
-                        }
-                    } else if effect == "mouse_click" {
-                        let right_btn = button
-                            .as_deref()
-                            .is_some_and(|b| b.eq_ignore_ascii_case("right"));
-                        let target_xy = match (x, y) {
-                            (Some(rx), Some(ry)) => Some(if coords_physical {
-                                dpi.physical_to_logical(rx, ry)
-                            } else {
-                                (rx, ry)
-                            }),
-                            _ => None,
+                            None
                         };
-                        let cmd = ExecutableCommand {
-                            intent_id: intent_id.clone(),
-                            actuator_id: "cursor".into(),
-                            capability: CapabilityKey::MouseKeyboard,
+                        let mut params = extra_parameters;
+                        if let Some(b) = button {
+                            params.insert("button".into(), b);
+                        }
+                        if let Some(t) = text {
+                            params.insert("text".into(), t);
+                        }
+                        let req = ActuationRequest {
+                            primitive_name: effect,
+                            target_axes,
+                            parameters: params,
+                        };
+                        match manip.execute_universal(
+                            &mut runner,
+                            &intent_id,
                             coordination_group_id,
                             allow_irreversible,
                             is_irreversible,
-                            human_confirmed: false,
-                            effort_ratio: 0.25,
-                            max_effort_ratio: max_effort_val,
+                            false,
+                            max_effort_val,
                             max_duration_ms,
                             abort_on_reflex,
                             abort_policy,
-                        };
-                        let exec_res = runner.execute_in_context(
-                            &cmd,
-                            &consent,
-                            eye.link.identity.context,
-                            active_title.as_deref(),
-                            |estop| {
-                                if let Some((tx, ty)) = target_xy {
-                                    ultron_win32_bridge::desktop::set_cursor_pos(
-                                        tx.round() as i32,
-                                        ty.round() as i32,
-                                    )?;
-                                }
-                                if estop.load(Ordering::Acquire) {
-                                    return Err("local_estop_kill_switch".to_string());
-                                }
-                                send_mouse_click(right_btn)
-                            },
-                            || {
-                                let (cx, cy) = get_cursor_pos().ok()?;
-                                if let Some((tx, ty)) = target_xy {
-                                    if (cx as f64 - tx).abs() > 4.0
-                                        || (cy as f64 - ty).abs() > 4.0
-                                    {
-                                        return None;
-                                    }
-                                }
-                                Some(format!(
-                                    "click:{}:cursor={},{}",
-                                    if right_btn { "right" } else { "left" },
-                                    cx,
-                                    cy
-                                ))
-                            },
-                        );
-                        match exec_res {
-                            Ok(out) => {
-                                let eff_json = format!(
-                                    "{{\"button\":{}}}",
-                                    json_escape(if right_btn { "right" } else { "left" })
-                                );
+                            &mut desktop_backend,
+                            &req,
+                        ) {
+                            Ok((out, eff_json)) => {
                                 if let Ok(ack) = post_outcome_report(
                                     &transport,
                                     &intent_id,
@@ -1802,7 +1865,7 @@ fn main() {
                                 if let Ok(OutcomeAck::Applied) = post_outcome_report(
                                     &transport,
                                     &intent_id,
-                                    "Failed",
+                                    "RejectedPrecondition",
                                     cur_tick,
                                     Some(&e),
                                     None,
@@ -1810,118 +1873,6 @@ fn main() {
                                     "normal",
                                 ) {
                                     outcomes_sent += 1;
-                                }
-                            }
-                        }
-                    } else if effect == "key_type" {
-                        match text.filter(|s| !s.is_empty()) {
-                            None => {
-                                if let Ok(OutcomeAck::Applied) = post_outcome_report(
-                                    &transport,
-                                    &intent_id,
-                                    "RejectedPrecondition",
-                                    cur_tick,
-                                    Some("missing_text"),
-                                    None,
-                                    "{}",
-                                    "normal",
-                                ) {
-                                    outcomes_sent += 1;
-                                }
-                            }
-                            Some(ref t) if t.chars().count() > 512 => {
-                                if let Ok(OutcomeAck::Applied) = post_outcome_report(
-                                    &transport,
-                                    &intent_id,
-                                    "RejectedPrecondition",
-                                    cur_tick,
-                                    Some("text_exceeds_512_chars"),
-                                    None,
-                                    "{}",
-                                    "normal",
-                                ) {
-                                    outcomes_sent += 1;
-                                }
-                            }
-                            Some(t) => {
-                                let cmd = ExecutableCommand {
-                                    intent_id: intent_id.clone(),
-                                    actuator_id: "keyboard".into(),
-                                    capability: CapabilityKey::MouseKeyboard,
-                                    coordination_group_id,
-                                    allow_irreversible,
-                                    is_irreversible,
-                                    human_confirmed: false,
-                                    effort_ratio: 0.25,
-                                    max_effort_ratio: max_effort_val,
-                                    max_duration_ms,
-                                    abort_on_reflex,
-                                    abort_policy,
-                                };
-                                let typed_units = Arc::new(AtomicU64::new(0));
-                                let typed_read = Arc::clone(&typed_units);
-                                let exec_res = runner.execute_in_context(
-                                    &cmd,
-                                    &consent,
-                                    eye.link.identity.context,
-                                    active_title.as_deref(),
-                                    |estop| {
-                                        if estop.load(Ordering::Acquire) {
-                                            return Err("local_estop_kill_switch".to_string());
-                                        }
-                                        let n = send_unicode_text(&t)?;
-                                        typed_units.store(n as u64, Ordering::Release);
-                                        Ok(())
-                                    },
-                                    || {
-                                        let n = typed_read.load(Ordering::Acquire);
-                                        if n > 0 {
-                                            Some(format!("keyboard:typed_utf16_units={}", n))
-                                        } else {
-                                            None
-                                        }
-                                    },
-                                );
-                                match exec_res {
-                                    Ok(out) => {
-                                        let n = typed_units.load(Ordering::Acquire);
-                                        let eff_json = format!("{{\"typed_units\":{}}}", n);
-                                        if let Ok(ack) = post_outcome_report(
-                                            &transport,
-                                            &intent_id,
-                                            out.execution_status,
-                                            cur_tick,
-                                            out.reflex_reason.as_deref(),
-                                            out.observed_post_state_ref.as_deref(),
-                                            &eff_json,
-                                            out.priority,
-                                        ) {
-                                            match ack {
-                                                OutcomeAck::Applied => {
-                                                    let _ = runner.mark_outcome_acked(&intent_id);
-                                                    outcomes_sent += 1;
-                                                }
-                                                OutcomeAck::AlreadySettledDuplicate => {
-                                                    let _ = runner.mark_outcome_acked(&intent_id);
-                                                }
-                                                OutcomeAck::Rejected(_) => {}
-                                            }
-                                        }
-                                    }
-                                    Err(e) => {
-                                        if let Ok(OutcomeAck::Applied) = post_outcome_report(
-                                            &transport,
-                                            &intent_id,
-                                            "Failed",
-                                            cur_tick,
-                                            Some(&e),
-                                            None,
-                                            "{}",
-                                            "normal",
-                                        ) {
-                                            outcomes_sent += 1;
-                                        }
-                                    }
                                 }
                             }
                         }
@@ -2096,144 +2047,106 @@ fn main() {
             }
         }
 
-        // 4. Real DXGI Desktop Duplication -> `EyeOrgan` (consent-gated `VisionTeacher` + live `DpiScale`!).
+        // 4. Unified Dynamic `EyeOrgan` Polling (`0..N` Webcams + Desktop Display directly attached to `EyeOrgan`!).
         }
-        if !suspended {
-        if let Some(ref mut dup) = dxgi {
-            let screen_check = eye.link.check_capture_consent_in_context(
-                CapabilityKey::ScreenCapture,
-                intra.context,
-                active_title.as_deref(),
-            );
-            if thermal_tier == Some(ThermalTier::Critical) {
-                // Critical thermal governor halts screen capture (`fps_cap == 0`).
-            } else if screen_check != PrivacyCheck::Permitted {
-                // Never acquire raw DXGI framebuffer after consent revocation or sensitive window mask (`F06`)!
-                saliency = SaliencyGate::new();
-                let (health_str, reason_str) = match screen_check {
-                    PrivacyCheck::Masked { reason, .. } => ("Occluded", reason),
-                    PrivacyCheck::Denied { reason } => ("Unavailable", reason),
-                    PrivacyCheck::Permitted => unreachable!(),
-                };
-                let abs_json = eye.link.build_absent_observation(
-                    "screen_frame",
-                    "screen_capture",
-                    CapabilityKey::ScreenCapture,
-                    health_str,
-                    reason_str,
-                    "consent_guard",
-                    now_unix_ns(),
-                    false,
-                );
-                if abs_json != last_eye_absent_key {
-                    last_eye_absent_key = abs_json.clone();
-                    if let Ok(st) = eye.link.send_observation(transport.as_ref(), &abs_json) {
-                        if st == 200 || st == 202 {
+        if !suspended && thermal_tier != Some(ThermalTier::Critical) && eye.attached_source_count() > 0 {
+            let teacher_opt = eye_sidecar
+                .as_mut()
+                .map(|s| s as &mut dyn VisionTeacher);
+            let polled_list =
+                eye.poll_and_process_sources(active_title.as_deref(), &intra, teacher_opt);
+            if let Some(err) = eye.last_teacher_error.take() {
+                if eye_sidecar.is_some() {
+                    eprintln!(
+                        "warning: eye_sidecar failed ({}); disabling sidecar and continuing DSP-only",
+                        err
+                    );
+                    eye_sidecar = None;
+                    if eye_vram_reserved > 0.0 {
+                        capacity.vram_mb.release(eye_vram_reserved);
+                        eye_vram_reserved = 0.0;
+                    }
+                    eye_ep_str = "CPU".to_string();
+                    eye.link.active_ep = "CPU".to_string();
+                }
+            }
+            let mut any_access_lost = false;
+            for polled in polled_list {
+                if polled.channel_name == "screen_capture" {
+                    if let Some((fw, fh)) = polled.frame_dimensions {
+                        dpi = DpiScale::from_dimensions(lw, lh, fw, fh);
+                    }
+                }
+                if let Some(ref sum) = polled.summary {
+                    if let Some(f) = sum.focus_region {
+                        last_focus_region = Some(format!(
+                            "{}:{:.2},{:.2},{:.2},{:.2}",
+                            polled.source_id, f.x, f.y, f.w, f.h
+                        ));
+                    }
+                }
+                if let Some(ref obs_json) = polled.observation_json {
+                    match eye.link.send_observation(transport.as_ref(), obs_json) {
+                        Ok(st) if st == 200 || st == 202 => {
                             sent_obs += 1;
                         }
-                    }
-                }
-            } else {
-            match dup.capture_frame(100) {
-                Ok(DxgiCaptureOutcome::Frame(frame)) => {
-                    dpi = DpiScale::from_dimensions(lw, lh, frame.width, frame.height);
-                    let teacher_opt = eye_sidecar
-                        .as_mut()
-                        .map(|s| s as &mut dyn VisionTeacher);
-                    let mut eye_res = eye.process_frame_with_teacher(
-                        &frame.as_raw_image(),
-                        CapabilityKey::ScreenCapture,
-                        active_title.clone(),
-                        &intra,
-                        teacher_opt,
-                    );
-                    if let Err(ref e) = eye_res {
-                        if eye_sidecar.is_some() {
+                        Ok(st) => {
                             eprintln!(
-                                "warning: eye_sidecar failed ({}); disabling sidecar and falling back to DSP",
-                                e
+                                "warning: eye send_observation ({}) rejected HTTP {}",
+                                polled.source_id, st
                             );
-                            eye_sidecar = None;
-                            if eye_vram_reserved > 0.0 {
-                                capacity.vram_mb.release(eye_vram_reserved);
-                                eye_vram_reserved = 0.0;
-                            }
-                            eye_ep_str = "CPU".to_string();
-                            eye.link.active_ep = "CPU".to_string();
-                            eye_res = eye.process_frame_with_teacher(
-                                &frame.as_raw_image(),
-                                CapabilityKey::ScreenCapture,
-                                active_title,
-                                &intra,
-                                None,
-                            );
-                        } else {
-                            eprintln!("warning: eye DSP process_frame failed: {}", e);
                         }
-                    }
-                    if let Ok((sum_opt, _dets, obs_json)) = eye_res {
-                        let is_absent = obs_json.contains("\"absent_signal\"");
-                        let should_send = match sum_opt {
-                            None => {
-                                let changed = obs_json != last_eye_absent_key;
-                                last_eye_absent_key = obs_json.clone();
-                                changed
-                            }
-                            Some(ref sum) if sum.is_occluded || is_absent => {
-                                let changed = obs_json != last_eye_absent_key;
-                                last_eye_absent_key = obs_json.clone();
-                                changed
-                            }
-                            Some(ref sum) => {
-                                last_eye_absent_key.clear();
-                                last_focus_region = sum
-                                    .focus_region
-                                    .map(|f| format!("{:.2},{:.2},{:.2},{:.2}", f.x, f.y, f.w, f.h));
-                                saliency.should_forward_frame(
-                                    "screen_capture",
-                                    &frame.bgra_bytes,
-                                    sum.scene_diff_ratio,
-                                    0.001,
-                                )
-                            }
-                        };
-                        if should_send {
-                            match eye.link.send_observation(transport.as_ref(), &obs_json) {
-                                Ok(st) if st == 200 || st == 202 => {
-                                    sent_obs += 1;
-                                }
-                                Ok(st) => {
-                                    eprintln!("warning: eye send_observation rejected HTTP {}", st);
-                                }
-                                Err(e) => {
-                                    eprintln!("warning: eye send_observation error: {}", e);
-                                }
-                            }
+                        Err(e) => {
+                            eprintln!(
+                                "warning: eye send_observation ({}) error: {}",
+                                polled.source_id, e
+                            );
                         }
                     }
                 }
-                Ok(DxgiCaptureOutcome::Timeout) => {}
-                Ok(DxgiCaptureOutcome::AccessLost) => {
-                    eprintln!("DXGI_ERROR_ACCESS_LOST — releasing slot & reinitializing duplicator");
-                    drop(dxgi.take());
-                    capacity.sensor_channels.release(1.0);
-                    if let Ok(mut f) = fsm_shared.lock() {
-                        let _ = f.transition(OrganState::Recovering, "dxgi_access_lost", now_unix_ms(), false);
+                if polled.access_lost {
+                    any_access_lost = true;
+                }
+            }
+            if any_access_lost {
+                eprintln!("eye stream access lost — recovering dynamic visual sources & re-syncing /capability");
+                if let Ok(mut f) = fsm_shared.lock() {
+                    let _ = f.transition(OrganState::Recovering, "eye_access_lost", now_unix_ms(), false);
+                }
+                let _ = eye.clear_sources("recovering_after_access_lost");
+                if eye_reserved_slots > 0.0 {
+                    capacity.sensor_channels.release(eye_reserved_slots);
+                    eye_reserved_slots = 0.0;
+                }
+                if profile.expected_organs.iter().any(|o| o == "eye") {
+                    for src in discover_win32_eye_sources(
+                        &consent,
+                        &profile.default_channels,
+                        allow_camera,
+                        allow_screen,
+                        camera_filter.as_deref(),
+                    ) {
+                        eye.attach_source(src);
                     }
-                    dxgi = DxgiDuplicator::open_primary().ok();
-                    if dxgi.is_some() {
-                        let _ = capacity.sensor_channels.try_reserve(1.0);
+                    eye_reserved_slots = eye.attached_source_count() as f64;
+                    if eye_reserved_slots > 0.0 {
+                        let _ = capacity.sensor_channels.try_reserve(eye_reserved_slots);
                         if let Ok(mut f) = fsm_shared.lock() {
-                            let _ = f.transition(OrganState::Streaming, "dxgi_recovered", now_unix_ms(), false);
+                            let _ = f.transition(OrganState::Streaming, "eye_recovered", now_unix_ms(), false);
                         }
                     }
                 }
-                Err(e) => {
-                    eprintln!("DXGI error: {}", e);
-                }
+                let rec_cap = build_dynamic_capability_json(
+                    &body_id,
+                    &profile,
+                    &consent,
+                    &eye,
+                    wasapi.is_some(),
+                    &desktop_backend,
+                    voice_plugin_url.is_some(),
+                );
+                let _ = transport.send_capability(&rec_cap);
             }
-            }
-        }
         }
 
         // 5. Crash-isolated `plugin_host` polling (`ULTF` framed sidecars).
@@ -2329,7 +2242,7 @@ fn main() {
             let snap = OrganTelemetrySnapshot {
                 organ_id: body_id.clone(),
                 focus_region: last_focus_region.clone(),
-                ignored_count: saliency.skipped_duplicates,
+                ignored_count: eye.skipped_static_frames(),
                 noise_floor_db: last_noise_floor_db,
                 fatigue_score: 0.0,
                 actual_fps: (sent_obs as f64) / elapsed_s,
@@ -2373,7 +2286,7 @@ fn main() {
         let snap = OrganTelemetrySnapshot {
             organ_id: body_id.clone(),
             focus_region: last_focus_region.clone(),
-            ignored_count: saliency.skipped_duplicates,
+            ignored_count: eye.skipped_static_frames(),
             noise_floor_db: last_noise_floor_db,
             fatigue_score: 0.0,
             actual_fps: (sent_obs as f64) / elapsed_s,
@@ -2410,7 +2323,7 @@ fn main() {
         }
     }
     println!(
-        "ultron_connectord stopped cleanly screen_obs={} audio_obs={} ear_stt={} outcomes={} dpi={:.2}x{:.2} skipped_static={} nonce={}",
-        sent_obs, audio_obs, ear_stt_sent, outcomes_sent, dpi.scale_x, dpi.scale_y, saliency.skipped_duplicates, transport.current_nonce()
+        "ultron_connectord stopped cleanly eye_obs={} audio_obs={} ear_stt={} outcomes={} dpi={:.2}x{:.2} skipped_static={} nonce={}",
+        sent_obs, audio_obs, ear_stt_sent, outcomes_sent, dpi.scale_x, dpi.scale_y, eye.skipped_static_frames(), transport.current_nonce()
     );
 }
